@@ -246,6 +246,39 @@ body.tmode .cf{font-size:.7em;height:auto}
 body.tmode .p{min-height:2.4em;font-size:1em;padding:.3em .5em .3em .7em}
 body.tmode .p .leg{width:2.6em;font-size:.95em}
 body.tmode .champ{font-size:calc(var(--gf,16px) * 1.4)}
+/* Logo, größere Namen, Bewegung */
+.board{background:none!important;box-shadow:0 6px 18px rgba(0,0,0,.45),0 0 0 3px rgba(241,230,200,.25)!important;border-radius:50%;overflow:visible}
+.board svg{display:block;width:100%;height:100%}
+.board .rot{transform-origin:0 0;animation:spin 24s linear infinite}
+.board:hover .rot{animation-duration:3s}
+@keyframes spin{to{transform:rotate(360deg)}}
+body.tmode .board{width:64px;height:64px}
+body.tmode header{align-items:center}
+body.tmode h1{font-size:34px;background:linear-gradient(90deg,var(--cream),var(--gold),var(--cream));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 6s ease-in-out infinite}
+@keyframes shimmer{50%{background-position:100% 0}}
+body.tmode .gcard td:nth-child(2){font-size:1.12em;font-weight:600}
+body.tmode .gm span{font-size:1.12em;font-weight:600}
+body.tmode .gm .w{font-weight:900}
+tr.q td{font-weight:800}
+tr.q td:nth-child(2){color:#14572f}
+.intro>*{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
+.intro>*:nth-child(2){animation-delay:.07s}.intro>*:nth-child(3){animation-delay:.14s}.intro>*:nth-child(4){animation-delay:.21s}.intro>*:nth-child(5){animation-delay:.28s}.intro>*:nth-child(6){animation-delay:.35s}.intro>*:nth-child(n+7){animation-delay:.42s}
+@keyframes rise{from{opacity:0;transform:translateY(24px) scale(.97)}}
+.gm.fresh{animation:flash 1.6s ease-out}
+@keyframes flash{0%{background:#2fd17a;transform:scale(1.04)}100%{background:rgba(46,158,101,.12)}}
+.gm.live{animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{background:#ffe08a}}
+.gcard{transition:transform .2s,box-shadow .2s}
+body.tmode .gcard:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.45)}
+.chip,.tnext,button{transition:transform .12s,filter .15s,box-shadow .2s}
+.tnext:hover,.chip:hover{transform:translateY(-1px);filter:brightness(1.1)}
+.tnext.go{animation:glow 1.6s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 3px 0 #1d6b44,0 0 18px #2fd17a}}
+.dot.on{animation:beat 2s ease-in-out infinite}
+@keyframes beat{50%{box-shadow:0 0 0 6px rgba(47,209,122,.12),0 0 16px #2fd17a}}
+.ovl:not([hidden]) .ovlc{animation:pop .25s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{opacity:0;transform:scale(.94) translateY(10px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* Scheiben, Einstellungen, QR-Code */
 .dot{display:inline-block;flex:none;width:12px;height:12px;border-radius:50%;background:#9a9a8e;vertical-align:middle;margin-right:4px}
 .dot.on{background:#2fd17a;box-shadow:0 0 0 3px rgba(47,209,122,.3),0 0 12px #2fd17a}
@@ -324,7 +357,7 @@ body.boardmode #boardui[hidden]{display:none}
   </div>
 </div>
 <header>
-  <div class="board" aria-hidden="true"></div>
+  <div class="board" id="logo" aria-hidden="true"></div>
   <h1><span class="club"><img class="clubl" data-logo alt="" aria-hidden="true">CVJM Dettingen</span><span id="tname">Dartturnier</span></h1>
   <div class="tools noprint" id="tools"><button id="home" class="ghost">← Startseite</button><button id="fsb" class="ghost ic" data-d="fs" title="Vollbild" aria-label="Vollbild" hidden>⛶</button><button id="setb" class="ghost" data-d="set" hidden>⚙ Einstellungen</button><button id="save" class="ghost" title="Turnier als Datei speichern">💾 Speichern</button><button id="load" class="ghost" title="Gespeichertes Turnier laden">📂 Laden</button><input id="lf" type="file" accept=".json,application/json" hidden></div>
 </header>
@@ -2873,8 +2906,8 @@ function groupHTML(gi) {
   const ms = fixes(gi).map(([i, j, rd]) => {
     const k = gi + ':' + i + ':' + j, r = S.gres[k], pl = S.groups[gi];
     const h = lg() && rd !== last ? (last = rd, `<div class="rd">Runde ${rd + 1}</div>`) : '';
-    const dn = okG(r), w = dn ? winOf(r) : null, lv = liveOn('g:' + k);
-    return h + `<div class="gm${dn ? ' done' : ''}${lv ? ' live' : ''}"${lv ? ` title="läuft: ${esc(lv)}"` : ''}><span class="n1${gone(pl[i]) ? ' gone' : ''}${w === 'a' ? ' w' : ''}">${lv ? '🎯 ' : ''}${esc(pl[i])}</span>${inp('g', k, 'a', r)}<b>:</b>${inp('g', k, 'b', r)}<span class="${gone(pl[j]) ? 'gone' : ''}${w === 'b' ? ' w' : ''}">${esc(pl[j])}</span></div>`;
+    const dn = okG(r), w = dn ? winOf(r) : null, lv = liveOn('g:' + k), fresh = dn && PREVDONE && !PREVDONE.has(k);
+    return h + `<div class="gm${dn ? ' done' : ''}${lv ? ' live' : ''}${fresh ? ' fresh' : ''}"${lv ? ` title="läuft: ${esc(lv)}"` : ''}><span class="n1${gone(pl[i]) ? ' gone' : ''}${w === 'a' ? ' w' : ''}">${lv ? '🎯 ' : ''}${esc(pl[i])}</span>${inp('g', k, 'a', r)}<b>:</b>${inp('g', k, 'b', r)}<span class="${gone(pl[j]) ? 'gone' : ''}${w === 'b' ? ' w' : ''}">${esc(pl[j])}</span></div>`;
   }).join('');
   return `<div class="gcard"><h3>${lg() ? 'Tabelle und Spiele' : 'Gruppe ' + String.fromCharCode(65 + gi)}${SP().counter ? `<span class="fm">${fmt('v')}</span>` : ''}</h3><div>${tbl}${tn}</div><div class="gms">${ms}</div></div>`;
 }
@@ -3000,6 +3033,26 @@ function draw() {
   }
 }
 
+// Logo: Dartscheibe als SVG (Bristle-Board mit dünnen Drähten), dreht sich langsam
+function boardSVG() {
+  const N = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5], R = Math.PI / 180;
+  const pt = (r, a) => [(r * Math.sin(a * R)).toFixed(2), (-r * Math.cos(a * R)).toFixed(2)];
+  const seg = (r1, r2, a1, a2, f) => { const [x1, y1] = pt(r2, a1), [x2, y2] = pt(r2, a2), [x3, y3] = pt(r1, a2), [x4, y4] = pt(r1, a1);
+    return `<path d="M${x1} ${y1}A${r2} ${r2} 0 0 1 ${x2} ${y2}L${x3} ${y3}A${r1} ${r1} 0 0 0 ${x4} ${y4}Z" fill="${f}"/>`; };
+  let g = '<circle r="125" fill="#111"/>';
+  N.forEach((n, i) => {
+    const a1 = i * 18 - 9, a2 = a1 + 18, dark = i % 2 === 0, single = dark ? '#1b1b1b' : '#f1e4c3', ring = dark ? '#d3202a' : '#1f8a4c';
+    g += seg(16, 99, a1, a2, single) + seg(99, 107, a1, a2, ring) + seg(57, 65, a1, a2, ring);
+    const [tx, ty] = pt(116, i * 18);
+    g += `<text x="${tx}" y="${ty}" transform="rotate(${i * 18} ${tx} ${ty})" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" fill="#e9e9e9" font-family="Arial,sans-serif">${n}</text>`;
+  });
+  for (let i = 0; i < 20; i++) { const [x1, y1] = pt(16, i * 18 - 9), [x2, y2] = pt(107, i * 18 - 9); g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#c9c9c9" stroke-width=".6"/>`; }
+  [16, 57, 65, 99, 107].forEach(r => { g += `<circle r="${r}" fill="none" stroke="#c9c9c9" stroke-width=".7"/>`; });
+  g += '<circle r="16" fill="#1f8a4c" stroke="#c9c9c9" stroke-width=".7"/><circle r="6.5" fill="#d3202a" stroke="#c9c9c9" stroke-width=".7"/>';
+  return `<svg viewBox="-128 -128 256 256" class="spin"><defs><radialGradient id="shine" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><g class="rot">${g}</g><circle r="125" fill="url(#shine)"/><circle r="126" fill="none" stroke="#2a2a2a" stroke-width="3"/></svg>`;
+}
+$('logo').innerHTML = boardSVG();
+let PREVDONE = null, LASTPHASE = '';
 function render() {
   const hub = H.view === 'hub';
   document.body.classList.toggle('hubmode', hub); $('hubtop').hidden = !hub; $('hubfoot').hidden = !hub;
@@ -3016,6 +3069,8 @@ function render() {
   draw();
   if (f) { const el = document.querySelector('[data-id="' + f + '"]'); if (el) el.focus(); }
   syncBoards(); fitView();
+  if (S.phase !== LASTPHASE) { LASTPHASE = S.phase; PREVDONE = null; const w = $(S.phase === 'ko' ? 'bracket' : 'gwrap'); if (w && (S.phase === 'groups' || S.phase === 'ko')) { w.classList.remove('intro'); void w.offsetWidth; w.classList.add('intro'); } }
+  PREVDONE = new Set(Object.keys(S.gres).filter(k => okG(S.gres[k])));
 }
 
 // ---------- Eingaben ----------
@@ -3563,7 +3618,6 @@ function tbarHTML() { // kompakte Leiste: Scheiben mit Status, Fortschritt, KO-S
     chips = Object.entries(SES).map(([c, x]) => { const s = bstate(x);
       return `<button class="chip ${s.c}" data-d="${alive(x) && x.st !== 'run' && S.phase !== 'single' ? 'pickses' : 'set'}" data-c="${c}" title="Code ${c}">${dot(s.c)}<b>${esc(x.name)}</b> <span>${esc(s.t)}</span></button>`; }).join('')
       + DCW.filter(w => w.win && !w.win.closed && !w.done).map(w => `<span class="chip on">🎯 <b>Fenster</b> <span>${esc(w.p.join(' : '))}</span></span>`).join('');
-    if (!chips) chips = '<button class="chip" data-d="set">⚪ <b>Keine Scheibe</b> <span>– ⚙ → Scheibe verbinden</span></button>';
   }
   let prog = '';
   if (S.phase === 'groups') {
