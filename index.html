@@ -213,6 +213,39 @@ body.tmode .sdet,body.tmode .pdet{margin:0 0 10px}
 .chip.off{box-shadow:inset 0 0 0 2px #e0832a}
 .tnext{margin-left:auto;padding:7px 16px;background:var(--red);color:#fff;box-shadow:0 3px 0 var(--red2)}
 .ovlc .full{display:block;width:100%;margin-top:8px}
+/* Dashboard minimal: Nebensachen stecken im Einstellungs-Menü */
+body.tmode #groups>.bar,body.tmode #tour>.bar,body.tmode #ginfo,body.tmode #khint,body.tmode #groups .sdet,body.tmode #groups .pdet,body.tmode #tour .sdet,body.tmode #tour .pdet,body.tmode #groups>.row{display:none!important}
+body.tmode #tools #home,body.tmode #tools #save,body.tmode #tools #load{display:none}
+.tsp{flex:1}
+.prog{font-size:15px;color:var(--cream);opacity:.9}
+.tnext.go{background:var(--green);box-shadow:0 3px 0 #1d6b44}
+.osec{display:block;margin-top:6px;padding-top:10px;border-top:1px solid rgba(27,26,23,.15);font-size:15px}
+.otog{display:block;width:100%;margin-top:4px;padding:10px 12px;text-align:left;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(27,26,23,.2)}
+.osmall{margin:0;font-size:13px;color:#6b6656}
+.ochk{display:flex;gap:8px;align-items:center;font-weight:600}
+.ostat summary{cursor:pointer;font-weight:700}
+.ostat .tiles,.ostat table{font-size:13px}
+.pmin{box-shadow:none;border:1px solid rgba(27,26,23,.15)}
+.pmin h3{display:none}
+.ovlc{width:min(560px,100%)}
+/* Gruppen und KO: Größe wird per --gf an den Bildschirm angepasst */
+body.tmode .groups{font-size:var(--gf,16px);grid-template-columns:repeat(auto-fit,minmax(min(17em,100%),1fr));gap:.8em}
+body.tmode .gcard h3{font-size:1.15em;padding:.35em .7em}
+body.tmode .fm{font-size:.7em}
+body.tmode .gcard table{font-size:.9em;margin:.4em .5em 0;width:calc(100% - 1em)}
+body.tmode .gms{padding:.4em .5em .5em;margin-top:.4em;gap:.2em}
+body.tmode .gm{font-size:1em;grid-template-columns:1fr 2.4em .5em 2.4em 1fr;gap:.3em;padding:.15em .3em}
+body.tmode .gm .leg{width:2.4em;font-size:.95em;padding:.1em 0}
+body.tmode .tie{font-size:.75em}
+body.tmode .bracket{font-size:var(--gf,16px);gap:1.6em}
+body.tmode .col{width:14em}
+body.tmode .slot.top::after,body.tmode .slot.bot::after{right:-.8em;width:.8em}
+body.tmode .slot.in::before{left:-.8em;width:.8em}
+body.tmode .col h3{font-size:.85em}
+body.tmode .cf{font-size:.7em;height:auto}
+body.tmode .p{min-height:2.4em;font-size:1em;padding:.3em .5em .3em .7em}
+body.tmode .p .leg{width:2.6em;font-size:.95em}
+body.tmode .champ{font-size:calc(var(--gf,16px) * 1.4)}
 /* Scheiben, Einstellungen, QR-Code */
 .dot{display:inline-block;flex:none;width:12px;height:12px;border-radius:50%;background:#9a9a8e;vertical-align:middle;margin-right:4px}
 .dot.on{background:#2fd17a;box-shadow:0 0 0 3px rgba(47,209,122,.3),0 0 12px #2fd17a}
@@ -2982,7 +3015,7 @@ function render() {
   const a = document.activeElement, f = a && a.dataset && a.dataset.id;
   draw();
   if (f) { const el = document.querySelector('[data-id="' + f + '"]'); if (el) el.focus(); }
-  syncBoards();
+  syncBoards(); fitView();
 }
 
 // ---------- Eingaben ----------
@@ -3480,32 +3513,68 @@ function ovHTML() {
       + `<div class="codebox"><small>Code</small><b>${c}</b></div>`
       + `<div class="ovbtn"><button class="red" data-d="ovclose">Fertig</button><button data-d="qrnew">Weitere Scheibe verbinden</button>${x.seen ? '' : `<button class="ghost" data-d="rm" data-c="${c}">Abbrechen</button>`}</div></div>`;
   }
+  const run = S.phase === 'groups' || S.phase === 'ko', sec = t => `<b class="osec">${t}</b>`;
+  const tog = (k, t, body) => `<button class="otog" data-d="tog" data-k="${k}" aria-expanded="${!!OV[k]}">${OV[k] ? '▾' : '▸'} ${t}</button>` + (OV[k] ? body : '');
+  const back = S.phase === 'groups' ? (!lg() && S.assign === 'manual' ? 'Zurück zur Einteilung' : 'Zurück zur Spielerliste') : S.phase === 'ko' ? 'Zurück zu den Gruppen' : S.phase === 'single' ? 'Zurück zur Spielerliste' : '';
+  const bid = {groups: 'gback', ko: 'kback', single: 'sback'}[S.phase];
+  const info = S.phase === 'groups' ? $('ginfo').textContent : S.phase === 'ko' ? $('khint').textContent : '';
   return '<h3>Einstellungen</h3><div class="ovb">'
-    + `<b>Dartscheiben / iPads</b><div class="blist2">${boardRows(true)}</div>`
-    + '<div class="ovbtn"><button class="red" data-d="qrnew">📱 Scheibe verbinden</button></div>'
-    + `<p style="margin:6px 0 0;font-size:13px;color:#6b6656">${dot(RST === 'verbunden' ? 'on' : Object.keys(SES).length ? 'off' : 'wait')} Datenbank: ${esc(RST || '–')} · Firebase, braucht Internet</p>`
-    + `<b style="display:block;margin-top:16px">Anzeige</b><div class="ovbtn"><button data-d="fs">${isFS() ? '⤢ Vollbild beenden' : '⛶ Vollbild'}</button></div>`
-    + '<div class="ovbtn" style="margin-top:16px"><button class="ghost" style="color:var(--ink);box-shadow:inset 0 0 0 2px rgba(27,26,23,.3)" data-d="ovclose">Schließen</button></div></div>';
+    + (SP().counter ? sec('Dartscheiben / iPads') + `<div class="blist2">${boardRows(true)}</div>`
+      + '<div class="ovbtn"><button class="red" data-d="qrnew">📱 Scheibe verbinden</button></div>'
+      + `<p class="osmall">${dot(RST === 'verbunden' ? 'on' : Object.keys(SES).length ? 'off' : 'wait')} Datenbank: ${esc(RST || '–')} · Firebase, braucht Internet</p>` : '')
+    + (run ? tog('pm', 'Spieler nachmelden oder ausscheiden', `<div class="gcard pmin">${pmHTML()}</div>`) : '')
+    + (run ? sec('Ergebnisse') + `<label class="ochk"><input type="checkbox" data-d="man"${S.manual || !SP().counter ? ' checked' : ''}${SP().counter ? '' : ' disabled'}> Ergebnisse von Hand eintragen (ohne Dartcounter)</label>` : '')
+    + (run && SP().counter ? tog('st', 'Statistiken', `<div class="gcard pmin">${statsHTML()}</div>`) : '')
+    + (info ? tog('rg', 'Regeln: wer kommt weiter?', `<p class="osmall">${esc(info)}</p>`) : '')
+    + sec('Turnier') + '<div class="ovbtn">'
+    + '<button data-d="proxy" data-t="save">💾 Speichern</button><button data-d="proxy" data-t="load">📂 Laden</button>'
+    + (run ? '<button data-d="print">🖨 Drucken</button>' : '') + '</div>'
+    + '<div class="ovbtn">' + (back ? `<button data-d="proxy" data-t="${bid}">↩ ${back}</button>` : '') + '<button data-d="proxy" data-t="home">← Startseite</button></div>'
+    + sec('Anzeige') + `<div class="ovbtn"><button data-d="fs">${isFS() ? '⤢ Vollbild beenden' : '⛶ Vollbild'}</button></div>`
+    + '<div class="ovbtn" style="margin-top:8px"><button class="ghost" style="color:var(--ink);box-shadow:inset 0 0 0 2px rgba(27,26,23,.3)" data-d="ovclose">Schließen</button></div></div>';
 }
 let DOCKC = false; // Seitenleiste eingeklappt?
 function drawModal() { // Statusleiste über dem Spielplan; Fenster für Spielauswahl, QR-Code und Einstellungen
   if (BOARD) return;
-  const sport = H.view === 'sport', on = sport && SP().counter && (S.phase === 'groups' || S.phase === 'ko' || S.phase === 'single');
+  const sport = H.view === 'sport', on = sport && (S.phase === 'groups' || S.phase === 'ko' || (SP().counter && S.phase === 'single'));
   $('mdl').hidden = true; $('dockt').hidden = true; document.body.classList.remove('dockon');
   document.body.classList.toggle('tmode', sport && (S.phase === 'groups' || S.phase === 'ko' || S.phase === 'single' || S.phase === 'assign'));
   $('tbar').hidden = !on; if (on) $('tbar').innerHTML = tbarHTML();
-  const sb = $('setb'); if (sb) { sb.hidden = !sport || !SP().counter; const n = Object.values(SES).filter(alive).length; sb.innerHTML = `⚙ Einstellungen${n ? ` <span class="pill">${dot('on')}${n}</span>` : ''}`; }
+  const sb = $('setb'); if (sb) { sb.hidden = !sport; const n = Object.values(SES).filter(alive).length; sb.innerHTML = `⚙ Einstellungen${n ? ` <span class="pill">${dot('on')}${n}</span>` : ''}`; }
   const fb = $('fsb'); if (fb) { fb.hidden = !sport; fb.textContent = isFS() ? '⤢' : '⛶'; fb.title = isFS() ? 'Vollbild beenden' : 'Vollbild'; }
   if (!sport) { OV = null; MD = null; }
   const html = OV ? ovHTML() : MD ? (MD.k === 'start' ? startHTML() : pickHTML()) : '';
-  $('ovl').hidden = !html; $('ovlc').innerHTML = html || '';
+  const ae = document.activeElement, typing = ae && $('ovlc').contains(ae) && ae.tagName === 'INPUT' && ae.type === 'text';
+  $('ovl').hidden = !html; if (!typing) $('ovlc').innerHTML = html || '';
 }
-function tbarHTML() { // kompakte Leiste: Scheiben mit Status, laufende Fenster, nächstes Spiel
-  const chips = Object.entries(SES).map(([c, x]) => { const s = bstate(x);
-    return `<button class="chip ${s.c}" data-d="${alive(x) && x.st !== 'run' && S.phase !== 'single' ? 'pickses' : 'set'}" data-c="${c}" title="Code ${c}">${dot(s.c)}<b>${esc(x.name)}</b> <span>${esc(s.t)}</span></button>`; });
-  const win = DCW.filter(w => w.win && !w.win.closed && !w.done).map(w => `<span class="chip on">🎯 <b>Fenster</b> <span>${esc(w.p.join(' : '))}</span></span>`);
-  return (chips.join('') + win.join('') || '<button class="chip" data-d="set">⚪ <b>Keine Scheibe verbunden</b> <span>– Einstellungen → Scheibe verbinden</span></button>')
-    + (S.phase === 'single' ? '' : '<button class="tnext" data-d="pick">Nächstes Spiel ▸</button>');
+function fitView() { // Gruppen / KO-Baum so groß wie möglich, aber ohne Scrollen
+  const el = S.phase === 'groups' ? $('gwrap') : S.phase === 'ko' ? $('bracket') : null;
+  document.documentElement.style.removeProperty('--gf');
+  if (H.view !== 'sport' || !el || BOARD) return;
+  const de = document.documentElement, fits = () => de.scrollHeight <= innerHeight + 1 && (S.phase !== 'ko' || el.scrollWidth <= el.parentElement.clientWidth + 1);
+  let lo = 11, hi = 34;
+  while (hi - lo > 0.5) { const m = (lo + hi) / 2; de.style.setProperty('--gf', m + 'px'); if (fits()) lo = m; else hi = m; }
+  de.style.setProperty('--gf', lo + 'px');
+}
+let FITT = null; addEventListener('resize', () => { clearTimeout(FITT); FITT = setTimeout(fitView, 120); });
+function tbarHTML() { // kompakte Leiste: Scheiben mit Status, Fortschritt, KO-Start, nächstes Spiel
+  let chips = '';
+  if (SP().counter) {
+    chips = Object.entries(SES).map(([c, x]) => { const s = bstate(x);
+      return `<button class="chip ${s.c}" data-d="${alive(x) && x.st !== 'run' && S.phase !== 'single' ? 'pickses' : 'set'}" data-c="${c}" title="Code ${c}">${dot(s.c)}<b>${esc(x.name)}</b> <span>${esc(s.t)}</span></button>`; }).join('')
+      + DCW.filter(w => w.win && !w.win.closed && !w.done).map(w => `<span class="chip on">🎯 <b>Fenster</b> <span>${esc(w.p.join(' : '))}</span></span>`).join('');
+    if (!chips) chips = '<button class="chip" data-d="set">⚪ <b>Keine Scheibe</b> <span>– ⚙ → Scheibe verbinden</span></button>';
+  }
+  let prog = '';
+  if (S.phase === 'groups') {
+    let tot = 0, dn = 0; S.groups.forEach((pl, gi) => fixes(gi).forEach(([i, j]) => { tot++; if (okG(S.gres[gi + ':' + i + ':' + j]) || gone(pl[i]) || gone(pl[j])) dn++; }));
+    prog = dn < tot ? `<span class="prog"><b>${dn}/${tot}</b> Spiele fertig</span>` : '<button class="tnext go" data-d="proxy" data-t="kostart">KO-Phase starten ▸</button>';
+  } else if (S.phase === 'ko') {
+    const R = compute(), all = R.flat().filter(m => m.a && m.b && !m.bye), dn = all.filter(m => m.w).length;
+    prog = `<span class="prog"><b>${dn}/${R.flat().filter(m => !m.bye).length}</b> KO-Spiele</span>`;
+  }
+  const next = SP().counter && S.phase !== 'single' && pending().length ? '<button class="tnext" data-d="pick">Nächstes Spiel ▸</button>' : '';
+  return chips + '<span class="tsp"></span>' + prog + next;
 }
 document.addEventListener('click', e => {
   if (e.target.id === 'ovl' && !BOARD) { if (OV) OV = null; else MD = null; drawModal(); return; }
@@ -3519,6 +3588,9 @@ document.addEventListener('click', e => {
   else if (a === 'ovclose') { OV = null; drawModal(); }
   else if (a === 'rm') { const x = SES[b.dataset.c]; if (x && x.st === 'run' && !confirm(x.name + ' spielt gerade. Trotzdem trennen?')) return; removeBoard(b.dataset.c); if (OV && OV.k === 'qr') OV = null; render(); }
   else if (a === 'fs') toggleFS();
+  else if (a === 'proxy') { const t = b.dataset.t; if (t === 'home' || t === 'gback' || t === 'kback' || t === 'sback') OV = null; drawModal(); $(t).click(); drawModal(); }
+  else if (a === 'tog') { OV[b.dataset.k] = !OV[b.dataset.k]; drawModal(); }
+  else if (a === 'print') { OV = null; drawModal(); setTimeout(() => window.print(), 50); }
   else if (a === 'close') { MD = null; drawModal(); render(); }
   else if (a === 'grp') { MD.g = +b.dataset.g; drawModal(); }
   else if (a === 'local') { const mi = MD.mi; MD = null; drawModal(); openDC(mi.isG, mi.key); }
@@ -3532,6 +3604,7 @@ document.addEventListener('click', e => {
     else askStart(m.isG, m.key);
   }
 });
+document.addEventListener('change', e => { const t = e.target; if (t.dataset && t.dataset.d === 'man' && !BOARD) { S.manual = t.checked; save(); render(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && (OV || MD) && !BOARD) { if (OV) OV = null; else MD = null; drawModal(); } });
 
 // ---------- Scheiben-Modus (iPad): Seite mit #board öffnen (QR-Code), Spiele selbst auswählen ----------
