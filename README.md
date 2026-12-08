@@ -151,9 +151,10 @@ Im Ordner mit der Datei: `python -m http.server 8765`, dann
 
 ## Dartcounter auf der Scheibe (Stand Dezember 2026)
 
-- **Scoreboard wie bei Bühnenspielen:** Flagge, Name (rot = ist dran, gelber Punkt = hat Anwurf), Restpunkte im Ring (der Ring schrumpft mit), in der Mitte „First to …“ und Legs. Auf die Flagge tippen wechselt sie (wird pro Name gemerkt).
+- **Scoreboard wie bei Bühnenspielen:** Flagge, Name (rot = ist dran, gelber Punkt = hat Anwurf), Restpunkte im Ring (der Ring schrumpft mit), in der Mitte „First to …“ und Legs. Die Flaggen werden pro Spiel zufällig gewählt.
 - **Animationen:** Punkte zählen herunter, eingeworfene Punkte fliegen kurz auf, Bust lässt den Ring wackeln, große Einblendung bei 140+, 180, Leg und Game Shot.
 - **← Anderes Spiel:** Falsches Spiel gewählt? Oben links tippen. Das Spiel wird wieder freigegeben und die Spielliste erscheint (bei bereits eingetragenen Würfen kommt eine Rückfrage).
 - **Stimme:**
-  - Ansage (Caller): sagt jede Aufnahme an, „Bust“, „Game shot“ und „Name, du brauchst 40“, sobald ein Finish möglich ist. Abschaltbar im ⚙ des Dartcounters. Die beste vorhandene deutsche Stimme des Geräts wird genommen (auf dem iPad unter Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen eine „Erweitert/Premium“-Stimme laden).
+  - Ansage (Caller) auf Englisch im Stil von Russ Bray: „One hundred and eighty!“ (langgezogen), „No score!“ bei 0 und Bust, „Game shot! And the second leg!“, „Anna, you require 40.“ und „… to throw first. Game on!“. Abschaltbar im ⚙ des Dartcounters. Genommen wird die beste britische Männerstimme des Geräts (auf dem iPad unter Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Englisch (UK) z. B. „Daniel (Erweitert)“ laden).
   - Spracheingabe: Das Feld unter den Tasten zeigt live, was gehört wird, und danach eindeutig „✓ Erkannt: …“ oder „Nicht verstanden“. Im Hallen-Modus läuft ein Balken ab, bevor eingetragen wird. Während der Ansage hört das Mikro nicht zu.
+- **Ein iPad pro Code:** Jede Scheibe merkt sich das iPad, das sie zuerst verbunden hat. Scannt ein zweites iPad denselben QR-Code, wird es abgewiesen. Ist ein iPad verbunden, zeigt der QR-Dialog statt des Codes einen Haken und „📱 Nächste Scheibe verbinden“.
