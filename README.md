@@ -161,6 +161,21 @@ Im Ordner mit der Datei: `python -m http.server 8765`, dann
 - **Spiel starten ohne Rückfrage:** Ein Klick auf ein Spiel im Dashboard schickt es sofort auf die erste freie verbundene Scheibe. Ist keine frei, öffnet sich der Dartcounter direkt am Rechner.
 - **Dartcounter-Design:** schwarzer Hintergrund, weiße Schrift wie bei den Bühnen-Anzeigen.
 - **Caller:** Die Ansage ist in Teile zerlegt, damit Pausen und Dehnung wie bei Russ Bray entstehen („One hundred … and … eightyyy!“, „Game shot! … and the first leg!“, „Game on!“ zum Spielbeginn).
-- **Vollbild auf der Scheibe:** „⛶ Vollbild“ ist ein Schalter. Er bleibt an (auch nach Neuladen), bis er wieder gedrückt wird. Solange er an ist, passt der Dartcounter auf einen Bildschirm und Wischen scrollt nicht. Beendet das System das Vollbild (z. B. Wischgeste am iPad), geht es beim nächsten Tippen wieder rein. Im Querformat Scoreboard links, Eingabe rechts; auf dem Handy wird alles verdichtet.
+- **Vollbild auf der Scheibe:** „⛶ Vollbild“ ist ein Schalter, er bleibt an (auch nach Neuladen), bis er wieder gedrückt wird. Solange er an ist, passt der Dartcounter auf einen Bildschirm und Wischen scrollt nicht.
+- **Festes Vollbild am iPad/iPhone (empfohlen):** Safari lässt Webseiten nicht dauerhaft im Vollbild. Deshalb die Scheiben-Seite als App installieren: QR-Code scannen → Teilen ⬆ → „Zum Home-Bildschirm“ → App „CVJM Dart“ öffnen. Als App läuft sie immer im Vollbild ohne Browserleisten, mit dieser Scheibe. Zusätzlich Geführter Zugriff (Einstellungen › Bedienungshilfen), damit niemand die App verlässt. Beim Einschalten von Vollbild auf iPad/iPhone erklärt die Seite das selbst. Dazu gehören `manifest.webmanifest` und die Icons `icon-180.png`, `icon-192.png`, `icon-512.png` im Repo.
 - **Spracheingabe:** Der Knopf „🎤 Sprechen“ liegt im ⚙ des Dartcounters. Das Statusfeld erscheint nur, wenn das Mikro aktiv ist.
 - **Animationen im Dartcounter:** Glanz über dem Namen des Spielers am Zug, Wischer beim Spielerwechsel, pulsierender Ring, leuchtender Finish-Weg, Tasten federn beim Antippen.
+- **Stimme:** Browser erlauben Sprache erst nach einem Antippen. Der Dartcounter schaltet die Stimme beim ersten Tippen frei; im ⚙ gibt es „🔊 Ansage testen“. Am iPhone muss der Stumm-Schalter aus sein, sonst bleibt die Ansage still.
+
+## Automatischer Gesamttest
+
+Im Ordner `tests/` liegt ein Test, der alles in echten Browsern durchspielt: Dashboard in Chrome, zwei iPads (Safari-Engine) über die echte Firebase-Verbindung. Geprüft werden u. a. Turnier anlegen, QR, zwei Scheiben gleichzeitig, fremdes Gerät abweisen, Spiel wählen, „Anderes Spiel“, Vollbild ohne Scrollen (auch nach Neuladen), App-Modus, Dart-Anzeige, alle Russ-Bray-Ansagen, Ergebnis am Dashboard, Start ohne Rückfrage, Neuladen des Dashboards.
+
+```
+cd tests
+npm i
+npx playwright install chromium webkit
+node e2e.js
+```
+
+Er braucht `dart-turnier.html` im Ordner darüber (startet selbst einen lokalen Server auf Port 8765). `node icons.js` erzeugt die App-Icons neu.
