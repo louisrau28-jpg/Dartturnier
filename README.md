@@ -1,0 +1,136 @@
+# CVJM Dettingen – Turnier-App (Dart & mehr)
+
+Eine einzige HTML-Datei (`index.html`) für Turniere des CVJM Dettingen an der Erms:
+Dart, Fußball, Tischtennis, Volleyball, Tischkicker und andere Spiele. Mit Gruppenphase,
+zufälligen Gegnern, KO-Runde, Statistiken und eingebautem **Dartcounter**.
+Dartscheiben-iPads werden per **QR-Code** verbunden.
+
+- **Turnier-Rechner (Dashboard):** https://louisrau28-jpg.github.io/Dartturnier/
+- **Scheibe / iPad:** https://louisrau28-jpg.github.io/Dartturnier/#board  
+  (normalerweise nicht abtippen, sondern den QR-Code scannen)
+
+---
+
+## So läuft ein Turnier ab
+
+1. **Turnier-Rechner** (Laptop am Beamer o. Ä.): Seite öffnen → „Dartturnier“ wählen →
+   Spieler eintragen → Modus wählen → starten.
+2. **Vollbild:** im Dashboard rechts auf **⛶ Vollbild** (oder in den Einstellungen). Beenden mit `Esc`.
+3. **Scheiben verbinden:** im Dashboard auf **📱 Scheibe verbinden** (oder oben **⚙ Einstellungen** →
+   „Scheibe verbinden“). Es erscheint ein QR-Code mit 4-stelligem Code.
+4. **Am iPad:** QR-Code mit der Kamera scannen → Seite öffnet sich → einmal auf **⛶ Vollbild** tippen.
+   Sobald die Verbindung steht, leuchtet der Punkt **grün** – auf dem iPad und am Turnier-Rechner.
+5. **Spiel wählen am iPad:** Das iPad zeigt alle offenen Spiele, nach Gruppe/Runde sortiert.
+   Antippen → der Dartcounter startet. Spiele, die gerade auf einer anderen Scheibe laufen, sind gesperrt.
+   Hat ein Spieler schon 2 Spiele in Folge, steht ein ⚠-Hinweis dabei.
+6. **Spiel fertig:** Das Ergebnis (Legs, Schnitt, 180er, Finish) geht automatisch an den
+   Turnier-Rechner. Nach ein paar Sekunden zeigt das iPad wieder die Liste der nächsten Spiele,
+   oben steht das letzte Ergebnis.
+7. Weitere Scheibe? Einfach wieder „Scheibe verbinden“ – jede Scheibe bekommt ihren eigenen Code
+   (Scheibe 1, Scheibe 2, …).
+
+Am Turnier-Rechner kann man ein Spiel auch selbst starten (auf ein Ergebnisfeld tippen →
+„Auf Scheibe X spielen“ oder „Hier im Fenster spielen“).
+
+### Status-Punkte
+| Punkt | Bedeutung |
+|---|---|
+| 🟢 grün | verbunden |
+| ⚪ grau blinkend | wartet (QR-Code noch nicht gescannt / Turnier-Rechner noch nicht erreicht) |
+| 🟠 orange | Verbindung unterbrochen (kein Lebenszeichen seit über 70 Sekunden) |
+
+### Was passiert, wenn …
+- **… der Turnier-Rechner neu lädt / abstürzt?** Seite wieder öffnen → „Dartturnier“ anklicken.
+  Die Scheiben werden automatisch wieder verbunden, inzwischen fertige Ergebnisse werden übernommen.
+  (Die Turnierdaten liegen im Browser des Turnier-Rechners – immer denselben Rechner und Browser benutzen!)
+- **… ein iPad neu lädt?** Das laufende Spiel kommt automatisch zurück (Code steht in der Adresse).
+- **… eine Scheibe nicht mehr gebraucht wird?** Einstellungen → „Trennen“. Das iPad zeigt dann
+  wieder die Code-Eingabe.
+- **… das Internet weg ist?** Die Scheiben-Verbindung braucht Internet (Mobilfunk reicht).
+  Ohne Internet: Ergebnisse von Hand eintragen („Ergebnisse von Hand eintragen“) oder
+  „Hier im Fenster spielen“.
+
+### Sicherung
+Oben **💾 Speichern** lädt das Turnier als `.json`-Datei herunter, **📂 Laden** holt es zurück.
+Vor dem Turnier und zwischendurch einmal speichern schadet nicht.
+
+---
+
+## iPad als Kiosk einrichten (einmalig pro iPad)
+
+Eine Webseite darf das iPad nicht selbst „sperren“. Für echten Kiosk-Betrieb:
+
+1. **Bildschirm an lassen:** Einstellungen → Anzeige & Helligkeit → Automatische Sperre → *Nie*
+   (die Seite versucht es zusätzlich selbst per „Wake Lock“).
+2. **Optional als App auf den Home-Bildschirm:** Seite in Safari öffnen → Teilen → *Zum Home-Bildschirm*.
+   Dann startet sie ohne Adressleiste.
+3. **Geführter Zugriff (echter Kiosk):** Einstellungen → Bedienungshilfen → *Geführter Zugriff* einschalten,
+   Code festlegen. In der Dart-Seite dann **3× die Seitentaste/Home-Taste** drücken → *Starten*.
+   Das iPad bleibt in der Seite, bis man wieder 3× drückt und den Code eingibt.
+4. Für die Spracheingabe im Dartcounter beim ersten Mal das Mikrofon erlauben.
+
+---
+
+## Technik – damit wir nichts vergessen
+
+| Was | Wo |
+|---|---|
+| Quellcode / Hosting | GitHub-Repo **`louisrau28-jpg/Dartturnier`**, GitHub Pages aus Branch `main`, Ordner `/` (Hauptverzeichnis) |
+| Die App | `index.html` (alles in einer Datei: HTML, CSS, JavaScript, Dartcounter, QR-Code-Bibliothek) |
+| `.nojekyll` | leere Datei, **nicht löschen** – sonst versucht GitHub die Seite mit Jekyll umzubauen und die Veröffentlichung schlägt fehl |
+| Scheiben-Verbindung | **Firebase Realtime Database**, Projekt **`cvjm-dart`**, Standort Belgien (`europe-west1`) |
+| Datenbank-Adresse | `https://cvjm-dart-default-rtdb.europe-west1.firebasedatabase.app` |
+| Firebase-Konsole | https://console.firebase.google.com/project/cvjm-dart |
+| Kosten | kostenloser „Spark“-Tarif, keine Kreditkarte hinterlegt |
+
+### Wie die Verbindung funktioniert
+- Jede Scheibe hat einen 4-stelligen Code. Alle Nachrichten liegen in der Datenbank unter `/r/<code>`.
+- Turnier-Rechner → Scheibe: `list` (offene Spiele), `start` (Spiel starten), `hb_h` (Lebenszeichen alle 25 s), `msg`, `end` (getrennt).
+- Scheibe → Turnier-Rechner: `join`, `pick` (Spiel gewählt), `done` (Ergebnis + Statistik), `hb_b` (Lebenszeichen alle 25 s).
+- Die App nutzt nur die REST-Schnittstelle von Firebase (kein Firebase-SDK, kein API-Schlüssel nötig).
+- Beim Trennen einer Scheibe wird `/r/<code>` gelöscht.
+- In der Datenbank stehen nur Spielernamen, Spielstände und Statistiken der laufenden Spiele.
+
+### Sicherheitsregeln (Firebase → Realtime Database → Regeln)
+Falls sie jemals neu gesetzt werden müssen:
+
+```json
+{
+  "rules": {
+    "r": {
+      "$code": {
+        ".read": "$code.matches(/^[0-9]{4}$/)",
+        ".write": "$code.matches(/^[0-9]{4}$/)",
+        "$msg": {
+          ".validate": "!newData.exists() || (newData.child('from').isString() && newData.child('ts').val() === now && newData.child('t').isString())"
+        }
+      }
+    }
+  }
+}
+```
+Bedeutung: Niemand kann die ganze Datenbank auslesen; schreiben/lesen geht nur unter einem
+4-stelligen Code und nur im Nachrichtenformat der App.
+
+### Neue Version veröffentlichen
+1. Geänderte Datei als `index.html` ins Repo hochladen (GitHub-Webseite: Datei öffnen → ✏️ → Inhalt ersetzen → *Commit changes*,
+   oder mit `gh` / `git`).
+2. Nach ca. 1 Minute ist sie online (Repo → *Actions* → „pages build and deployment“ muss grün sein).
+3. Auf den iPads die Seite einmal neu laden.
+
+### Lokal testen
+Im Ordner mit der Datei: `python -m http.server 8765`, dann
+`http://127.0.0.1:8765/index.html` (Rechner) und in einem zweiten Tab
+`http://127.0.0.1:8765/index.html#board` (Scheibe) öffnen.
+
+### Speicherorte im Browser (localStorage)
+| Schlüssel | Inhalt |
+|---|---|
+| `dartturnier-v2` | das Dartturnier |
+| `cvjm-v1-<sportart>` | Turniere der anderen Sportarten |
+| `cvjm-ipad-ses` | verbundene Scheiben (Turnier-Rechner) |
+| `cvjm-board-code` | zuletzt benutzter Code (iPad) |
+| `cvjm-logo` | eigenes Logo |
+
+### Fremdcode
+- QR-Code-Erzeugung: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 von Kazuhiko Arase, MIT-Lizenz (in `index.html` eingebettet).
