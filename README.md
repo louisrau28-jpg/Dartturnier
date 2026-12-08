@@ -146,3 +146,5 @@ Im Ordner mit der Datei: `python -m http.server 8765`, dann
 
 ### Fremdcode
 - QR-Code-Erzeugung: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 von Kazuhiko Arase, MIT-Lizenz (in `index.html` eingebettet).
+
+- **Barlow Condensed** (SIL Open Font License) – Scoreboard-Schrift im Dashboard und Dartcounter, eingebettet als base64.
