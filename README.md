@@ -15,9 +15,15 @@ Dartscheiben-iPads werden per **QR-Code** verbunden.
 
 1. **Turnier-Rechner** (Laptop am Beamer o. Ä.): Seite öffnen → „Dartturnier“ wählen →
    Spieler eintragen → Modus wählen → starten.
-2. **Vollbild:** im Dashboard rechts auf **⛶ Vollbild** (oder in den Einstellungen). Beenden mit `Esc`.
-3. **Scheiben verbinden:** im Dashboard auf **📱 Scheibe verbinden** (oder oben **⚙ Einstellungen** →
-   „Scheibe verbinden“). Es erscheint ein QR-Code mit 4-stelligem Code.
+2. **Vollbild:** oben rechts auf das Symbol **⛶**. Beenden mit `Esc` oder nochmal aufs Symbol.
+3. **Scheiben verbinden:** oben rechts **⚙ Einstellungen** → **📱 Scheibe verbinden**.
+   Es erscheint ein QR-Code mit 4-stelligem Code.
+
+**Ansicht während des Turniers:** Alle Gruppen stehen nebeneinander auf einer Seite (ohne Scrollen).
+Darüber eine Leiste mit allen Scheiben (grün = verbunden, mit „frei“ oder „spielt A : B“) und rechts
+**Nächstes Spiel ▸**. Fertige Spiele sind grün hinterlegt (Sieger fett), laufende Spiele gelb mit 🎯.
+Ein Klick auf eine freie Scheibe in der Leiste wählt direkt ein Spiel für diese Scheibe.
+Gleichstand-Hinweise erscheinen erst, wenn alle Spiele einer Gruppe fertig sind.
 4. **Am iPad:** QR-Code mit der Kamera scannen → Seite öffnet sich → einmal auf **⛶ Vollbild** tippen.
    Sobald die Verbindung steht, leuchtet der Punkt **grün** – auf dem iPad und am Turnier-Rechner.
 5. **Spiel wählen am iPad:** Das iPad zeigt alle offenen Spiele, nach Gruppe/Runde sortiert.
