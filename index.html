@@ -113,7 +113,7 @@ tr.q td:first-child{box-shadow:inset 4px 0 var(--green);font-weight:700}
 .tiles div{background:#ebe0bf;border-radius:10px;padding:8px 12px;font-weight:700}
 .tiles small{display:block;font-weight:600;color:#6b6656}
 .statbox table{margin-bottom:16px}
-body.hubmode{--cvjm:#e2231a;display:flex;flex-direction:column;background:#fff;color:#1d1d1b}
+body.hubmode{--cvjm:#e40038;display:flex;flex-direction:column;background:#fff;color:#1d1d1b}
 body.hubmode::before,body.hubmode::after,body.hubmode header,body.hubmode>footer:not(#hubfoot){display:none}
 body.hubmode main{flex:1;width:100%;max-width:1160px}
 .hubtop{position:sticky;top:0;z-index:6;background:#fff;border-bottom:1px solid #e6e6e1}
@@ -246,6 +246,11 @@ body.tmode .cf{font-size:.7em;height:auto}
 body.tmode .p{min-height:2.4em;font-size:1em;padding:.3em .5em .3em .7em}
 body.tmode .p .leg{width:2.6em;font-size:.95em}
 body.tmode .champ{font-size:calc(var(--gf,16px) * 1.4)}
+/* CVJM-Schriftzug in den Farben von cvjm-dettingen.de (Rot #e40038 auf Weiß) */
+.club{display:flex!important;width:fit-content;padding:4px 12px 4px 8px;border-radius:999px;background:#fff;color:#1d1d1b!important;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.club .cv{color:#e40038;font-weight:900;letter-spacing:.04em}
+.club .dt{color:#1d1d1b;font-weight:700}
+body.tmode .club{padding:2px 10px 2px 6px}
 /* Logo, größere Namen, Bewegung */
 .board{background:none!important;box-shadow:0 6px 18px rgba(0,0,0,.45),0 0 0 3px rgba(241,230,200,.25)!important;border-radius:50%;overflow:visible}
 .board svg{display:block;width:100%;height:100%}
@@ -358,7 +363,7 @@ body.boardmode #boardui[hidden]{display:none}
 </div>
 <header>
   <div class="board" id="logo" aria-hidden="true"></div>
-  <h1><span class="club"><img class="clubl" data-logo alt="" aria-hidden="true">CVJM Dettingen</span><span id="tname">Dartturnier</span></h1>
+  <h1><span class="club"><img class="clubl" data-logo alt="" aria-hidden="true"><b class="cv">CVJM</b> <span class="dt">Dettingen</span></span><span id="tname">Dartturnier</span></h1>
   <div class="tools noprint" id="tools"><button id="home" class="ghost">← Startseite</button><button id="fsb" class="ghost ic" data-d="fs" title="Vollbild" aria-label="Vollbild" hidden>⛶</button><button id="setb" class="ghost" data-d="set" hidden>⚙ Einstellungen</button><button id="save" class="ghost" title="Turnier als Datei speichern">💾 Speichern</button><button id="load" class="ghost" title="Gespeichertes Turnier laden">📂 Laden</button><input id="lf" type="file" accept=".json,application/json" hidden></div>
 </header>
 
