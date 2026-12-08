@@ -19,11 +19,17 @@ Dartscheiben-iPads werden per **QR-Code** verbunden.
 3. **Scheiben verbinden:** oben rechts **⚙ Einstellungen** → **📱 Scheibe verbinden**.
    Es erscheint ein QR-Code mit 4-stelligem Code.
 
-**Ansicht während des Turniers:** Alle Gruppen stehen nebeneinander auf einer Seite (ohne Scrollen).
-Darüber eine Leiste mit allen Scheiben (grün = verbunden, mit „frei“ oder „spielt A : B“) und rechts
-**Nächstes Spiel ▸**. Fertige Spiele sind grün hinterlegt (Sieger fett), laufende Spiele gelb mit 🎯.
-Ein Klick auf eine freie Scheibe in der Leiste wählt direkt ein Spiel für diese Scheibe.
-Gleichstand-Hinweise erscheinen erst, wenn alle Spiele einer Gruppe fertig sind.
+**Ansicht während des Turniers (Dashboard):** bewusst nur das Nötigste.
+- Alle Gruppen (bzw. der KO-Baum) auf einer Seite, **automatisch so groß wie der Bildschirm** es erlaubt.
+- Leiste oben: alle Scheiben (grün = verbunden, „frei“ oder „spielt A : B“), wie viele Spiele fertig sind,
+  **Nächstes Spiel ▸** und – sobald alle Gruppenspiele fertig sind – **KO-Phase starten ▸**.
+- Fertige Spiele grün hinterlegt (Sieger fett), laufende Spiele gelb mit 🎯.
+- Klick auf eine freie Scheibe in der Leiste wählt direkt ein Spiel für diese Scheibe.
+- Gleichstand-Hinweise erscheinen erst, wenn alle Spiele einer Gruppe fertig sind.
+
+**Alles andere steckt in ⚙ Einstellungen:** Scheiben verbinden/trennen, Spieler nachmelden oder
+ausscheiden, Ergebnisse von Hand eintragen, Statistiken, Regeln, Speichern/Laden, Drucken,
+Zurück zur Spielerliste/zu den Gruppen, Startseite, Vollbild.
 4. **Am iPad:** QR-Code mit der Kamera scannen → Seite öffnet sich → einmal auf **⛶ Vollbild** tippen.
    Sobald die Verbindung steht, leuchtet der Punkt **grün** – auf dem iPad und am Turnier-Rechner.
 5. **Spiel wählen am iPad:** Das iPad zeigt alle offenen Spiele, nach Gruppe/Runde sortiert.
@@ -57,7 +63,7 @@ Am Turnier-Rechner kann man ein Spiel auch selbst starten (auf ein Ergebnisfeld 
   „Hier im Fenster spielen“.
 
 ### Sicherung
-Oben **💾 Speichern** lädt das Turnier als `.json`-Datei herunter, **📂 Laden** holt es zurück.
+Unter **⚙ Einstellungen → 💾 Speichern** lädt das Turnier als `.json`-Datei herunter, **📂 Laden** holt es zurück.
 Vor dem Turnier und zwischendurch einmal speichern schadet nicht.
 
 ---
