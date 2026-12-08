@@ -176,6 +176,43 @@ body.boardmode::before,body.boardmode::after{display:none}
 .bwait{margin:auto;padding:24px;font-size:22px;text-align:center}
 #bfr{flex:1;width:100%;border:0;background:#fff}
 #brc{text-align:center;letter-spacing:.3em}
+/* Turnieransicht kompakt: alles auf eine Seite */
+body.tmode header{padding:10px 20px 4px;gap:12px;max-width:none}
+body.tmode .board{width:42px;height:42px;box-shadow:inset 0 0 0 4px var(--red),0 0 0 3px var(--cream)}
+body.tmode h1{font-size:28px}
+body.tmode .club{font-size:13px;margin-bottom:3px}
+body.tmode .clubl{height:16px}
+body.tmode main{max-width:none;padding:6px 20px 20px}
+body.tmode>footer{display:none}
+body.tmode .tools button{padding:7px 12px;font-size:14px}
+.tools .ic{font-size:20px;line-height:1;padding:6px 12px}
+body.tmode .bar{margin:2px 0 6px;gap:8px}
+body.tmode .bar button{padding:6px 12px;font-size:14px}
+body.tmode .hint{margin:2px 0 8px;font-size:13px;max-width:none}
+body.tmode .groups{grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:12px;margin-bottom:12px}
+body.tmode .gcard{border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+body.tmode .gcard h3{padding:6px 12px;font-size:16px}
+body.tmode .fm{font-size:11px}
+body.tmode .gcard table{width:calc(100% - 16px);margin:6px 8px 0;font-size:13px}
+body.tmode th{padding:2px 3px}
+body.tmode td{padding:3px 3px}
+body.tmode tr.q td{background:rgba(46,158,101,.12)}
+body.tmode .gms{margin-top:6px;padding:6px 8px 8px;gap:3px}
+body.tmode .gm{grid-template-columns:1fr 34px 6px 34px 1fr;gap:4px;font-size:13px;padding:2px 4px;border-radius:6px}
+body.tmode .gm .leg{width:34px;padding:2px 0;font-size:13px}
+.gm.done{background:rgba(46,158,101,.12)}
+.gm.done .leg{border-color:transparent;background:transparent}
+.gm .w{font-weight:800}
+.gm.live{background:#fff1c9;box-shadow:inset 3px 0 #e0a72a}
+body.tmode .tie{margin:6px 8px 0;padding:6px 8px;font-size:12px}
+body.tmode .sdet,body.tmode .pdet{margin:0 0 10px}
+.tbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:14px;font-weight:600;background:rgba(241,230,200,.1);color:var(--cream);box-shadow:inset 0 0 0 1.5px var(--line)}
+.chip span{font-weight:400;opacity:.85}
+.chip.on{box-shadow:inset 0 0 0 2px #2fd17a;background:rgba(47,209,122,.14)}
+.chip.off{box-shadow:inset 0 0 0 2px #e0832a}
+.tnext{margin-left:auto;padding:7px 16px;background:var(--red);color:#fff;box-shadow:0 3px 0 var(--red2)}
+.ovlc .full{display:block;width:100%;margin-top:8px}
 /* Scheiben, Einstellungen, QR-Code */
 .dot{display:inline-block;flex:none;width:12px;height:12px;border-radius:50%;background:#9a9a8e;vertical-align:middle;margin-right:4px}
 .dot.on{background:#2fd17a;box-shadow:0 0 0 3px rgba(47,209,122,.3),0 0 12px #2fd17a}
@@ -256,10 +293,11 @@ body.boardmode #boardui[hidden]{display:none}
 <header>
   <div class="board" aria-hidden="true"></div>
   <h1><span class="club"><img class="clubl" data-logo alt="" aria-hidden="true">CVJM Dettingen</span><span id="tname">Dartturnier</span></h1>
-  <div class="tools noprint" id="tools"><button id="home" class="ghost">← Startseite</button><button id="setb" class="ghost" data-d="set" hidden>⚙ Einstellungen</button><button id="save" class="ghost" title="Turnier als Datei speichern">💾 Speichern</button><button id="load" class="ghost" title="Gespeichertes Turnier laden">📂 Laden</button><input id="lf" type="file" accept=".json,application/json" hidden></div>
+  <div class="tools noprint" id="tools"><button id="home" class="ghost">← Startseite</button><button id="fsb" class="ghost ic" data-d="fs" title="Vollbild" aria-label="Vollbild" hidden>⛶</button><button id="setb" class="ghost" data-d="set" hidden>⚙ Einstellungen</button><button id="save" class="ghost" title="Turnier als Datei speichern">💾 Speichern</button><button id="load" class="ghost" title="Gespeichertes Turnier laden">📂 Laden</button><input id="lf" type="file" accept=".json,application/json" hidden></div>
 </header>
 
 <main>
+  <div id="tbar" class="tbar noprint" hidden></div>
   <section id="hub" class="noprint">
     <div class="hero">
       <h2>CVJM Turnier</h2>
@@ -2782,10 +2820,16 @@ function table(gi) {
   return st.sort((x, y) => (gone(x.n) - gone(y.n)) || y.str - x.str || x.n.localeCompare(y.n));
 }
 
+function liveOn(id) { // läuft das Spiel gerade? Dann wo
+  if (typeof DCW === 'undefined') return '';
+  const w = DCW.find(x => x.id === id && x.win && !x.win.closed && !x.done); if (w) return 'Fenster';
+  const b = Object.values(SES).find(x => x.st === 'run' && x.mi && x.mi.id === id); return b ? b.name : '';
+}
 function groupHTML(gi) {
   const st = table(gi), q = qc(gi), dw = SP().draw;
   let tn = '';
-  if (q > 0 && q < act(gi)) {
+  const allDone = fixes(gi).every(([i, j]) => okG(S.gres[gi + ':' + i + ':' + j]) || gone(S.groups[gi][i]) || gone(S.groups[gi][j]));
+  if (q > 0 && q < act(gi) && allDone) { // Gleichstand erst melden, wenn die Gruppe fertig ist
     const a = st[q - 1], b = st[q];
     if (a.pts === b.pts && a.d === b.d && a.lf === b.lf && Math.abs(a.avg - b.avg) < 1e-9 && !!S.tb[a.n] === !!S.tb[b.n])
       tn = `<div class="tie">⚠ Gleichstand um Platz ${q} und ${q + 1}: ${esc(a.n)} und ${esc(b.n)} sind bei Punkten, Differenz${SP().counter ? ', Schnitt' : ''} und ${esc(SP().unit)} gleichauf.${SP().counter ? ' Trage den Ø ein (Häkchen „Ergebnisse von Hand eintragen“) oder entscheide per Stechen.' : ' Entscheide per Stechen.'}<br>Stechen gewonnen: <button data-tb="${esc(a.n)}" data-o="${esc(b.n)}">${esc(a.n)}</button><button data-tb="${esc(b.n)}" data-o="${esc(a.n)}">${esc(b.n)}</button></div>`;
@@ -2796,7 +2840,8 @@ function groupHTML(gi) {
   const ms = fixes(gi).map(([i, j, rd]) => {
     const k = gi + ':' + i + ':' + j, r = S.gres[k], pl = S.groups[gi];
     const h = lg() && rd !== last ? (last = rd, `<div class="rd">Runde ${rd + 1}</div>`) : '';
-    return h + `<div class="gm"><span class="n1${gone(pl[i]) ? ' gone' : ''}">${esc(pl[i])}</span>${inp('g', k, 'a', r)}<b>:</b>${inp('g', k, 'b', r)}<span${gone(pl[j]) ? ' class="gone"' : ''}>${esc(pl[j])}</span></div>`;
+    const dn = okG(r), w = dn ? winOf(r) : null, lv = liveOn('g:' + k);
+    return h + `<div class="gm${dn ? ' done' : ''}${lv ? ' live' : ''}"${lv ? ` title="läuft: ${esc(lv)}"` : ''}><span class="n1${gone(pl[i]) ? ' gone' : ''}${w === 'a' ? ' w' : ''}">${lv ? '🎯 ' : ''}${esc(pl[i])}</span>${inp('g', k, 'a', r)}<b>:</b>${inp('g', k, 'b', r)}<span class="${gone(pl[j]) ? 'gone' : ''}${w === 'b' ? ' w' : ''}">${esc(pl[j])}</span></div>`;
   }).join('');
   return `<div class="gcard"><h3>${lg() ? 'Tabelle und Spiele' : 'Gruppe ' + String.fromCharCode(65 + gi)}${SP().counter ? `<span class="fm">${fmt('v')}</span>` : ''}</h3><div>${tbl}${tn}</div><div class="gms">${ms}</div></div>`;
 }
@@ -2816,7 +2861,7 @@ function startGroups() {
     S.groups = Array.from({length: g}, () => []);
     p.forEach((n, i) => S.groups[i % g].push(n));
   }
-  S.gres = {}; S.kres = {}; S.mst = {}; S.mavg = {}; S.tb = {}; S.wd = []; S.seq = []; S.tid = Date.now(); S.phase = 'groups'; save(); render();
+  freeBoards(); S.gres = {}; S.kres = {}; S.mst = {}; S.mavg = {}; S.tb = {}; S.wd = []; S.seq = []; S.tid = Date.now(); S.phase = 'groups'; save(); render();
 }
 
 // ---------- KO-Phase ----------
@@ -2838,7 +2883,7 @@ function startKO() {
     let c = 0; for (let i = 0; i < size; i += 2) if (o[i] && o[i + 1] && o[i].g === o[i + 1].g) c++;
     if (c < bc) { bc = c; best = o; }
   }
-  S.order = best.map(x => x ? x.n : null); S.kres = {}; dropK(); S.wd0 = S.wd.slice(); S.seq = []; S.tid = Date.now(); S.phase = 'ko'; save(); render();
+  freeBoards(); S.order = best.map(x => x ? x.n : null); S.kres = {}; dropK(); S.wd0 = S.wd.slice(); S.seq = []; S.tid = Date.now(); S.phase = 'ko'; save(); render();
 }
 
 function compute() {
@@ -2967,12 +3012,12 @@ $('arand').onclick = () => { shuffle(S.players).forEach((p, i) => S.am[p] = i % 
 $('awrap').onchange = e => { const t = e.target; if (t.dataset.pi == null) return; S.am[S.players[+t.dataset.pi]] = +t.value; save(); render(); };
 $('astart').onclick = () => {
   S.groups = Array.from({length: S.ag}, (_, i) => S.players.filter(p => S.am[p] === i));
-  S.gres = {}; S.kres = {}; S.mst = {}; S.mavg = {}; S.tb = {}; S.wd = []; S.seq = []; S.tid = Date.now(); S.phase = 'groups'; save(); render();
+  freeBoards(); S.gres = {}; S.kres = {}; S.mst = {}; S.mavg = {}; S.tb = {}; S.wd = []; S.seq = []; S.tid = Date.now(); S.phase = 'groups'; save(); render();
 };
 $('clear').onclick = () => { if (confirm('Alle Spieler aus der Liste löschen?')) { S.players = []; save(); render(); } };
-$('gback').onclick = () => { if (confirm('Zurück? Alle Ergebnisse gehen dabei verloren.')) { S.phase = !lg() && S.assign === 'manual' ? 'assign' : 'setup'; S.gres = {}; S.kres = {}; S.mst = {}; S.mavg = {}; S.tb = {}; S.wd = []; S.seq = []; save(); render(); } };
+$('gback').onclick = () => { if (confirm('Zurück? Alle Ergebnisse gehen dabei verloren.')) { freeBoards(); S.phase = !lg() && S.assign === 'manual' ? 'assign' : 'setup'; S.gres = {}; S.kres = {}; S.mst = {}; S.mavg = {}; S.tb = {}; S.wd = []; S.seq = []; save(); render(); } };
 $('kostart').onclick = startKO;
-$('kback').onclick = () => { if (confirm('Zurück zu den Gruppen? Die KO-Ergebnisse gehen dabei verloren.')) { S.phase = 'groups'; S.kres = {}; dropK(); S.wd = (S.wd0 || []).slice(); S.seq = []; save(); render(); } };
+$('kback').onclick = () => { if (confirm('Zurück zu den Gruppen? Die KO-Ergebnisse gehen dabei verloren.')) { freeBoards(); S.phase = 'groups'; S.kres = {}; dropK(); S.wd = (S.wd0 || []).slice(); S.seq = []; save(); render(); } };
 document.querySelectorAll('.pr').forEach(b => b.onclick = () => window.print());
 
 document.addEventListener('change', e => {
@@ -3306,6 +3351,10 @@ function removeBoard(c) {
   delete SES[c]; saveSes();
 }
 function closeRelay() { Object.keys(SES).forEach(removeBoard); SES = {}; MD = null; OV = null; saveSes(); if ($('mdl')) $('mdl').hidden = true; if ($('ovl')) $('ovl').hidden = true; }
+function freeBoards() { // Phasenwechsel: laufende Spiele auf den Scheiben beenden
+  Object.entries(SES).forEach(([c, x]) => { if (x.st === 'run') { x.st = 'idle'; x.mi = null; rput(c, 'start', null); rput(c, 'msg', {t: 'msg', text: 'Das Spiel wurde am Turnier-Rechner beendet (neue Turnierphase).', stop: true}); } });
+  saveSes();
+}
 function sendStart(c, mi) {
   const x = SES[c]; if (!x) return;
   x.mi = mi; x.st = 'run'; saveSes(); logStart(mi);
@@ -3439,17 +3488,27 @@ function ovHTML() {
     + '<div class="ovbtn" style="margin-top:16px"><button class="ghost" style="color:var(--ink);box-shadow:inset 0 0 0 2px rgba(27,26,23,.3)" data-d="ovclose">Schließen</button></div></div>';
 }
 let DOCKC = false; // Seitenleiste eingeklappt?
-function drawModal() { // Seitenleiste neben dem Spielplan: Spielauswahl und Dashboard; dazu das Fenster für QR-Code und Einstellungen
+function drawModal() { // Statusleiste über dem Spielplan; Fenster für Spielauswahl, QR-Code und Einstellungen
   if (BOARD) return;
-  const on = H.view === 'sport' && SP().counter && (S.phase === 'groups' || S.phase === 'ko' || S.phase === 'single'), show = on && !DOCKC;
-  $('mdl').hidden = !show; $('dockt').hidden = !on; $('dockt').textContent = DOCKC ? '‹ Dashboard' : '›';
-  document.body.classList.toggle('dockon', show);
-  if (show) $('mdlc').innerHTML = (MD ? (MD.k === 'start' ? startHTML() : pickHTML()) : '') + dashHTML();
-  const sb = $('setb'); if (sb) { sb.hidden = H.view !== 'sport' || !SP().counter; const n = Object.values(SES).filter(alive).length; sb.innerHTML = `⚙ Einstellungen${n ? ` <span class="pill">${dot('on')}${n}</span>` : ''}`; }
-  if (OV && H.view !== 'sport') OV = null;
-  $('ovl').hidden = !OV; if (OV) $('ovlc').innerHTML = ovHTML() || ''; if (OV && !$('ovlc').innerHTML) $('ovl').hidden = true;
+  const sport = H.view === 'sport', on = sport && SP().counter && (S.phase === 'groups' || S.phase === 'ko' || S.phase === 'single');
+  $('mdl').hidden = true; $('dockt').hidden = true; document.body.classList.remove('dockon');
+  document.body.classList.toggle('tmode', sport && (S.phase === 'groups' || S.phase === 'ko' || S.phase === 'single' || S.phase === 'assign'));
+  $('tbar').hidden = !on; if (on) $('tbar').innerHTML = tbarHTML();
+  const sb = $('setb'); if (sb) { sb.hidden = !sport || !SP().counter; const n = Object.values(SES).filter(alive).length; sb.innerHTML = `⚙ Einstellungen${n ? ` <span class="pill">${dot('on')}${n}</span>` : ''}`; }
+  const fb = $('fsb'); if (fb) { fb.hidden = !sport; fb.textContent = isFS() ? '⤢' : '⛶'; fb.title = isFS() ? 'Vollbild beenden' : 'Vollbild'; }
+  if (!sport) { OV = null; MD = null; }
+  const html = OV ? ovHTML() : MD ? (MD.k === 'start' ? startHTML() : pickHTML()) : '';
+  $('ovl').hidden = !html; $('ovlc').innerHTML = html || '';
+}
+function tbarHTML() { // kompakte Leiste: Scheiben mit Status, laufende Fenster, nächstes Spiel
+  const chips = Object.entries(SES).map(([c, x]) => { const s = bstate(x);
+    return `<button class="chip ${s.c}" data-d="${alive(x) && x.st !== 'run' && S.phase !== 'single' ? 'pickses' : 'set'}" data-c="${c}" title="Code ${c}">${dot(s.c)}<b>${esc(x.name)}</b> <span>${esc(s.t)}</span></button>`; });
+  const win = DCW.filter(w => w.win && !w.win.closed && !w.done).map(w => `<span class="chip on">🎯 <b>Fenster</b> <span>${esc(w.p.join(' : '))}</span></span>`);
+  return (chips.join('') + win.join('') || '<button class="chip" data-d="set">⚪ <b>Keine Scheibe verbunden</b> <span>– Einstellungen → Scheibe verbinden</span></button>')
+    + (S.phase === 'single' ? '' : '<button class="tnext" data-d="pick">Nächstes Spiel ▸</button>');
 }
 document.addEventListener('click', e => {
+  if (e.target.id === 'ovl' && !BOARD) { if (OV) OV = null; else MD = null; drawModal(); return; }
   const b = e.target.closest('[data-m],[data-d]'); if (!b || BOARD) return;
   const a = b.dataset.m || b.dataset.d;
   if (a === 'pick') openPick(null);
@@ -3473,18 +3532,7 @@ document.addEventListener('click', e => {
     else askStart(m.isG, m.key);
   }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && OV && !BOARD) { OV = null; drawModal(); } });
-
-function dashHTML() {
-  if (!SP().counter || (S.phase !== 'groups' && S.phase !== 'ko' && S.phase !== 'single')) return '';
-  const run = DCW.filter(w => w.win && !w.win.closed && !w.done).map(w => `<div class="am"><span>🎯 ${esc(w.p[0])} : ${esc(w.p[1])}</span><i>Fenster</i></div>`);
-  return '<h3>Dashboard</h3><div class="pmadd dtop"><button class="red" data-d="qrnew">📱 Scheibe verbinden</button>'
-    + `<button data-d="fs" title="Vollbild ein/aus">${isFS() ? '⤢' : '⛶'} Vollbild</button>`
-    + (S.phase === 'single' ? '' : '<button data-d="pick">Nächstes Spiel wählen</button>') + '</div>'
-    + `<div class="gms"><b>Scheiben</b><div class="blist2">${boardRows(false)}</div>`
-    + '<b>Im Fenster</b>' + (run.join('') || '<i>Kein Spiel im Fenster.</i>')
-    + `<span style="font-size:13px;color:#6b6656">Datenbank: ${esc(RST || '–')} · Firebase, braucht Internet</span></div>`;
-}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && (OV || MD) && !BOARD) { if (OV) OV = null; else MD = null; drawModal(); } });
 
 // ---------- Scheiben-Modus (iPad): Seite mit #board öffnen (QR-Code), Spiele selbst auswählen ----------
 let BL = null, BMSG = '', BLAST = '', BHOST = 0, BVIEW = 'list', BTIMER = null;
@@ -3523,7 +3571,7 @@ function connectBoard() {
     else if (m.t === 'start' && (!BR.cur || BR.cur.id !== m.id)) { // neues Spiel vom Turnier-Rechner
       BR.cur = m; BMSG = ''; BVIEW = 'game'; clearTimeout(BTIMER);
       $('bfr').srcdoc = dcDoc(m.cfg, m.p.join(' gegen '));
-    } else if (m.t === 'msg' && !m._old) { BMSG = m.text; }
+    } else if (m.t === 'msg' && !m._old) { BMSG = m.text; if (m.stop) { BR.cur = null; BVIEW = 'list'; $('bfr').removeAttribute('srcdoc'); } }
     else if (m.t === 'end' && !m._old) { bend('Der Turnier-Rechner hat die Verbindung getrennt.'); return; }
     bdraw();
   }, bdraw);
