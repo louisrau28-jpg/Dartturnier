@@ -161,5 +161,6 @@ Im Ordner mit der Datei: `python -m http.server 8765`, dann
 - **Spiel starten ohne Rückfrage:** Ein Klick auf ein Spiel im Dashboard schickt es sofort auf die erste freie verbundene Scheibe. Ist keine frei, öffnet sich der Dartcounter direkt am Rechner.
 - **Dartcounter-Design:** schwarzer Hintergrund, weiße Schrift wie bei den Bühnen-Anzeigen.
 - **Caller:** Die Ansage ist in Teile zerlegt, damit Pausen und Dehnung wie bei Russ Bray entstehen („One hundred … and … eightyyy!“, „Game shot! … and the first leg!“, „Game on!“ zum Spielbeginn).
-- **Vollbild auf der Scheibe:** Mit „⛶ Vollbild“ passt der Dartcounter auf einen Bildschirm, Scrollen ist dann aus. Im Querformat (iPad quer) Scoreboard links, Eingabe rechts; auf dem Handy wird alles verdichtet. Auf dem iPhone (kein echtes Vollbild) schaltet der Knopf nur die Ansicht ohne Scrollen.
+- **Vollbild auf der Scheibe:** „⛶ Vollbild“ ist ein Schalter. Er bleibt an (auch nach Neuladen), bis er wieder gedrückt wird. Solange er an ist, passt der Dartcounter auf einen Bildschirm und Wischen scrollt nicht. Beendet das System das Vollbild (z. B. Wischgeste am iPad), geht es beim nächsten Tippen wieder rein. Im Querformat Scoreboard links, Eingabe rechts; auf dem Handy wird alles verdichtet.
+- **Spracheingabe:** Der Knopf „🎤 Sprechen“ liegt im ⚙ des Dartcounters. Das Statusfeld erscheint nur, wenn das Mikro aktiv ist.
 - **Animationen im Dartcounter:** Glanz über dem Namen des Spielers am Zug, Wischer beim Spielerwechsel, pulsierender Ring, leuchtender Finish-Weg, Tasten federn beim Antippen.
