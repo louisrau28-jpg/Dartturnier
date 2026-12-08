@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CVJM Dart">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>CVJM Dettingen Dartturnier</title>
+<style>
+/*@include app.css*/
+</style>
+</head>
+<body>
+<div id="hubtop" class="hubtop noprint" hidden>
+  <div class="in">
+    <a class="lg" href="https://www.cvjm-dettingen.de" target="_blank" rel="noopener" aria-label="CVJM Dettingen an der Erms">
+            <img id="logoimg" class="logo" data-logo alt="CVJM Logo"><span class="lt"><b>CVJM Dettingen</b><small>an der Erms</small></span>
+    </a>
+    <nav aria-label="Hauptmenü">
+      <a class="on" href="#" id="navhub">Turnier-Übersicht</a>
+      <a href="https://www.cvjm-dettingen.de/termine" target="_blank" rel="noopener">Termine ↗</a>
+      <a href="https://www.cvjm-dettingen.de/aktuelles" target="_blank" rel="noopener">Aktuelles ↗</a>
+      <a href="https://www.cvjm-dettingen.de/kontakt" target="_blank" rel="noopener">Kontakt ↗</a>
+    </nav>
+  </div>
+</div>
+<header>
+  <div class="board" id="logo" aria-hidden="true"></div>
+  <h1><span class="club">CVJM Dettingen an der Erms</span><span id="tname">Dartturnier</span></h1>
+  <div class="tools noprint" id="tools"><button id="home" class="ghost">← Startseite</button><button id="fsb" class="ghost ic" data-d="fs" title="Vollbild" aria-label="Vollbild" hidden>⛶</button><button id="setb" class="ghost" data-d="set" hidden>⚙ Einstellungen</button><button id="save" class="ghost" title="Turnier als Datei speichern">💾 Speichern</button><button id="load" class="ghost" title="Gespeichertes Turnier laden">📂 Laden</button><input id="lf" type="file" accept=".json,application/json" hidden></div>
+  <a class="cvmark" href="https://www.cvjm-dettingen.de" target="_blank" rel="noopener" title="cvjm-dettingen.de"><img class="logo" data-logo alt="CVJM Logo"><span class="lt"><b>CVJM Dettingen</b><small>an der Erms</small></span></a>
+</header>
+
+<main>
+  <div id="tbar" class="tbar noprint" hidden></div>
+  <section id="hub" class="noprint">
+    <div class="hero">
+      <h2>CVJM Turnier</h2>
+      <p>Die Übersicht aller Turniere des CVJM Dettingen. Wähle ein Turnier aus, trage Spieler ein und verwalte Gruppen, Spiele und Ergebnisse. Jedes Turnier wird getrennt gespeichert.</p>
+    </div>
+    <div id="hubgrid" class="hubgrid"></div>
+  </section>
+
+  <section id="setup" class="noprint">
+    <label class="fld">Turniername<input id="tn" type="text" maxlength="60" placeholder="z. B. Sommerturnier 2026" autocomplete="off"></label>
+    <div class="modes" role="radiogroup" aria-label="Turniermodus">
+      <label class="mode"><input type="radio" name="mode" value="groups"><span><b>Gruppenphase</b>Gruppen mit höchstens 5 Spielern, jeder gegen jeden. Danach KO-Runde.</span></label>
+      <label class="mode"><input type="radio" name="mode" value="league"><span><b>Zufällige Gegner</b>Jeder Spieler bekommt zufällige Gegner, standardmäßig 2 Spiele pro Spieler. Die Besten der Tabelle (4, 8 oder 16) spielen die KO-Runde.</span></label>
+      <label class="mode dmode"><input type="radio" name="mode" value="duel"><span><b>Eins gegen Eins</b>Ein einzelnes Spiel zwischen zwei Spielern, ohne Tabelle und KO-Runde.</span></label>
+      <label class="mode dmode"><input type="radio" name="mode" value="free"><span><b>Freies Spiel</b>2 bis 4 Spieler spielen gemeinsam ein Spiel, ganz ohne Turnier.</span></label>
+    </div>
+    <div class="add">
+      <input id="name" type="text" placeholder="Name des Spielers" autocomplete="off" aria-label="Name des Spielers">
+      <button id="add" class="red">Hinzufügen</button>
+    </div>
+    <p class="hint">Mit Enter hinzufügen. Mehrere Namen gehen auch auf einmal, durch Komma getrennt.</p>
+    <ul id="chips" class="chips"></ul>
+    <p id="info" class="hint"></p>
+    <div class="row" id="lopts"><label>Spiele pro Spieler: <select id="lgames"><option>2</option><option>3</option><option>4</option></select></label> <label>KO-Teilnehmer: <select id="lko"><option>4</option><option>8</option><option>16</option></select></label></div>
+    <div class="row" id="gopts">
+      <label>Gruppengröße: höchstens <select id="gsize"><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select> Spieler</label>
+      <label>Weiter pro Gruppe: <select id="adv"><option value="1">der Beste</option><option value="2">die besten 2</option><option value="3">die besten 3</option><option value="4">die besten 4</option></select></label>
+      <label><input id="fill" type="checkbox" checked> Freie KO-Plätze mit den besten Nichtqualifizierten auffüllen</label>
+    </div>
+    <div class="row" id="mixl"><label>Einteilung: <select id="assign"><option value="random">zufällig auslosen</option><option value="order">reihum nach Eingabe</option><option value="manual">selbst einteilen</option></select></label></div>
+    <div class="row" id="pwrow"><label>Punkte pro Sieg: <select id="pw"><option>1</option><option>2</option><option>3</option></select></label></div>
+    <div id="dcopts" class="dctab">
+      <p class="hint" style="margin:0 0 8px">Dartcounter: Format für jede Runde einzeln</p>
+      <table class="dct"><thead><tr><th></th><th>Punkte</th><th>Ausspielen</th><th>Best of (Legs)</th></tr></thead><tbody id="dcrows"></tbody></table>
+    </div>
+    <div class="row">
+      <button id="go" class="red" disabled>Gruppenphase starten</button>
+      <button id="clear" class="ghost">Liste leeren</button>
+    </div>
+  </section>
+
+  <section id="assign-sec" hidden class="noprint">
+    <div class="bar">
+      <button id="abackb" class="ghost">Zurück zur Spielerliste</button>
+      <button id="arand" class="ghost">Zufällig verteilen</button>
+    </div>
+    <p id="ainfo" class="hint"></p>
+    <div id="awrap" class="groups"></div>
+    <div class="row">
+      <button id="astart" class="red" disabled>Gruppenphase starten</button>
+      <span id="ahint" class="hint" style="margin:0"></span>
+    </div>
+  </section>
+
+  <section id="single" hidden>
+    <div class="bar noprint"><button id="sback" class="ghost">Zurück zur Spielerliste</button></div>
+    <div class="gcard">
+      <h3 id="sh">Spiel zusammenstellen</h3>
+      <div id="spick" class="gms"></div>
+      <div id="sfmt" class="sfmt"></div>
+      <div class="pmadd" style="padding-bottom:16px"><button id="sgo" class="red" disabled>Spiel starten</button><span id="shint" style="align-self:center;color:#6b6656"></span></div>
+    </div>
+    <div class="gcard" style="margin-top:18px"><h3>Gespielte Spiele</h3><div id="shist" class="gms"></div></div>
+  </section>
+
+  <section id="groups" hidden>
+    <div class="bar noprint">
+      <button id="gback" class="ghost">Zurück zur Spielerliste</button>
+      <label class="man-l"><input type="checkbox" class="man"> Ergebnisse von Hand eintragen</label>
+      <button class="ghost pr">Drucken</button>
+    </div>
+    <p id="ginfo" class="hint noprint"></p>
+    <div id="gwrap" class="groups"></div>
+    <details class="sdet"><summary>Statistiken</summary><div class="gcard statbox"></div></details>
+    <details class="pdet noprint"><summary>Spieler nachmelden oder ausscheiden</summary><div class="gcard pmbox"></div></details>
+    <div class="row noprint">
+      <button id="kostart" class="red" disabled>KO-Phase starten</button>
+      <span id="kohint" class="hint" style="margin:0"></span>
+    </div>
+  </section>
+
+  <section id="tour" hidden>
+    <div class="bar noprint">
+      <button id="kback" class="ghost">Zurück zu den Gruppen</button>
+      <label class="man-l"><input type="checkbox" class="man"> Ergebnisse von Hand eintragen</label>
+      <button class="ghost pr">Drucken</button>
+    </div>
+    <p id="khint" class="hint noprint">Tippe auf ein Ergebnisfeld, um das Spiel mit dem Dartcounter zu spielen. Wer mehr Legs hat, kommt weiter.</p>
+    <p id="lucky" class="hint noprint"></p>
+    <div id="champ"></div>
+    <div class="scroll"><div id="bracket" class="bracket"></div></div>
+    <details class="pdet noprint"><summary>Spieler nachmelden oder ausscheiden</summary><div class="gcard pmbox"></div></details>
+    <details class="sdet"><summary>Statistiken</summary><div class="gcard statbox"></div></details>
+  </section>
+</main>
+<aside id="mdl" class="dock noprint" hidden aria-label="Dashboard und Spielauswahl"><div id="mdlc" class="gcard"></div></aside>
+<button id="dockt" class="dockt noprint" hidden></button>
+<div id="ovl" class="ovl noprint" hidden role="dialog" aria-modal="true"><div id="ovlc" class="gcard ovlc"></div></div>
+<div id="boardui" hidden>
+  <div id="bguide" class="bguide" hidden><div class="bgc">
+    <h2>Festes Vollbild am iPad/iPhone</h2>
+    <p>Safari lässt Webseiten nicht dauerhaft im Vollbild. So geht es fest, ohne Leisten und ohne Rausfallen:</p>
+    <ol><li>Unten bzw. oben auf <b>Teilen</b> <span class="shr">⬆︎</span> tippen.</li><li><b>„Zum Home-Bildschirm“</b> wählen und <b>Hinzufügen</b>.</li><li>Die App <b>„CVJM Dart“</b> vom Home-Bildschirm öffnen. Sie startet direkt mit dieser Scheibe im Vollbild.</li></ol>
+    <p class="bgt">Damit niemand die App verlassen kann: Einstellungen › Bedienungshilfen › <b>Geführter Zugriff</b> an, in der App dreimal die Seitentaste drücken.</p>
+    <button class="red" data-gx="1">Verstanden</button></div></div>
+  <div class="bbar"><i id="bdot" class="dot wait" aria-hidden="true"></i><b id="bst">Scheibe verbinden</b><button id="bfs" class="ghost">⛶ Vollbild</button><button id="bdis" class="ghost" hidden>Trennen</button></div>
+  <p id="bmsg" class="bmsg" hidden></p>
+  <div id="bcon" class="bcon">
+    <h2>Scheibe verbinden</h2>
+    <p style="margin:0">Den QR-Code am Turnier-Rechner scannen (Einstellungen → Scheibe verbinden) oder den Code eingeben.</p>
+    <label>Code vom Turnier-Rechner (4 Ziffern)<input id="brc" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"></label>
+    <button id="bgo" class="red">Verbinden</button>
+  </div>
+  <div id="blist" class="blist" hidden></div>
+  <iframe id="bfr" title="Dartcounter" allow="microphone" hidden></iframe>
+</div>
+<footer class="noprint"><i class="tri"></i>Gut Pfeil!</footer>
+<footer id="hubfoot" class="hubfoot noprint" hidden>
+  <div class="in">
+    <b>CVJM Dettingen an der Erms e.V.</b>
+    <nav>
+      <a href="https://www.cvjm-dettingen.de" target="_blank" rel="noopener">cvjm-dettingen.de</a>
+      <a href="https://www.cvjm-dettingen.de/impressum" target="_blank" rel="noopener">Impressum</a>
+      <a href="https://www.cvjm-dettingen.de/datenschutz" target="_blank" rel="noopener">Datenschutz</a>
+      <button id="logobtn" class="lnk" title="Eigenes oder offizielles CVJM-Logo aus einer Bilddatei einsetzen">Logo ändern</button>
+    </nav>
+    <input id="logof" type="file" accept="image/*" hidden>
+  </div>
+</footer>
+
+<script>
+/*@include vendor/qrcode.js*/
+</script>
+<script>
+/*@include app.js*/
+</script>
+</body>
+</html>
