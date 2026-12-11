@@ -346,7 +346,8 @@ window.onerror=function(m,s,l){try{var d=document.createElement('div');d.style.c
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let cfg={n:2,start:501,legs:3,dout:true,names:['Spieler 1','Spieler 2','Spieler 3','Spieler 4']},G=null,hist=[];
-function save(){try{localStorage.setItem(DCFG.key,JSON.stringify({cfg,G,hist}))}catch(e){}}
+function save(){try{localStorage.setItem(DCFG.key,JSON.stringify({cfg,G,hist}))}catch(e){}
+  try{if(G&&G.done===null)(window.opener||parent).postMessage({dc:'live',st:G.p.map(p=>({t:p.tot,n:p.turns,m:p.n180||0,h:p.hf||0,l:p.bl||0}))},'*')}catch(e){}} // Schnitt live ans Dashboard
 try{const s=JSON.parse(localStorage.getItem(DCFG.key));if(s){Object.assign(cfg,s.cfg);G=s.G||null;hist=s.hist||[]}}catch(e){}
 
 /* Finish-Vorschläge */
