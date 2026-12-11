@@ -386,4 +386,25 @@ body.tmode .col h3{text-transform:uppercase;letter-spacing:.06em;font-weight:800
 .qrdone{width:160px;height:160px;margin:6px auto 10px;border-radius:50%;background:#1f8a4c;color:#fff;display:grid;place-items:center;font-size:90px;font-weight:900;animation:qrd .5s cubic-bezier(.2,.8,.2,1)}@keyframes qrd{from{transform:scale(.3);opacity:0}}
 .bguide{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.82);display:grid;place-items:center;padding:16px}.bguide[hidden]{display:none}
 .bgc{background:#111;color:#fff;border:2px solid #333;border-radius:16px;max-width:520px;padding:20px 22px;font-size:18px;line-height:1.4;animation:qrd .4s cubic-bezier(.2,.8,.2,1)}
-.bgc h2{margin:0 0 8px;font-size:24px}.bgc ol{padding-left:22px;margin:10px 0}.bgc li{margin:6px 0}.bgc .bgt{color:#bbb;font-size:15px}.bgc .shr{display:inline-block;border:1px solid #666;border-radius:6px;padding:0 6px}.bgc button{width:100%;margin-top:8px;font-size:18px;padding:12px}
+.bgc h2{margin:0 0 8px;font-size:24px}.bgc ol{padding-left:22px;margin:10px 0}.bgc li{margin:6px 0}.bgc .bgt{color:#bbb;font-size:15px}.bgc .shr{display:inline-block;border:1px solid #666;border-radius:6px;padding:0 6px}.bgc button{width:100%;margin-top:8px;font-size:18px;padding:12px}/* Siegerehrung */
+#cer{position:fixed;inset:0;z-index:200;background:radial-gradient(ellipse at 50% 20%,#2a3044,#0b0d14 70%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:24px;animation:cerin .5s ease;font-family:"Barlow Condensed","Arial Narrow",sans-serif}
+#cer h2{margin:0;font:800 clamp(2rem,6vw,4.4rem)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em;text-align:center}
+#cer .csub{margin:.2em 0 2vh;color:#ffd23f;font:700 clamp(1rem,2.6vw,1.6rem) "Barlow Condensed",sans-serif;letter-spacing:.4em;text-transform:uppercase}
+#cer .cx{position:absolute;top:14px;right:18px;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:50%;width:48px;height:48px;font-size:28px;cursor:pointer;z-index:3}
+.cpod{display:flex;align-items:flex-end;justify-content:center;gap:clamp(6px,1.5vw,18px);width:min(900px,96vw);height:min(52vh,460px)}
+.cerst{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.cnm{text-align:center;font:800 clamp(1.1rem,3.4vw,2.4rem)/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;margin-bottom:10px;opacity:0;animation:cnm .6s ease forwards}
+.cbl{height:var(--h);border-radius:10px 10px 0 0;display:grid;place-items:start center;padding-top:12px;transform-origin:bottom;transform:scaleY(0);animation:cbl .9s cubic-bezier(.2,.8,.2,1) forwards;box-shadow:inset 0 -30px 50px rgba(0,0,0,.25)}
+.cbl b{font:800 clamp(2.5rem,8vw,6rem)/1 "Barlow Condensed",sans-serif;color:rgba(0,0,0,.55)}
+.s1 .cbl{background:linear-gradient(180deg,#f6dd7a,#c9a227);animation-delay:1.2s}.s1 .cnm{animation-delay:1.9s;color:#ffd23f;font-size:clamp(1.4rem,4.4vw,3.2rem)}
+.s2 .cbl{background:linear-gradient(180deg,#eef2f5,#8e9aa6);animation-delay:.6s}.s2 .cnm{animation-delay:1.3s}
+.s3 .cbl{background:linear-gradient(180deg,#e2a76b,#a0602a);animation-delay:0s}.s3 .cnm{animation-delay:.7s}
+.chl{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:3vh;opacity:0;animation:cnm .6s ease 2.6s forwards}
+.chl div{background:rgba(255,255,255,.08);border-radius:12px;padding:10px 18px;text-align:center;min-width:150px}
+.chl small{display:block;color:#aab;font-size:.95rem;text-transform:uppercase;letter-spacing:.1em}.chl b{display:block;font-size:2rem;color:#ffd23f}.chl span{font-size:1.1rem}
+.cconf{position:absolute;inset:0;pointer-events:none}.cconf i{position:absolute;top:-4%;width:10px;height:16px;animation:cconf linear infinite}
+@keyframes cerin{from{opacity:0}}@keyframes cbl{to{transform:scaleY(1)}}@keyframes cnm{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}@keyframes cconf{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){#cer *{animation-duration:.01s!important;animation-delay:0s!important}.cconf{display:none}}
+.cerb{margin-left:10px;font-size:.8em;padding:4px 12px;border-radius:8px;border:0;background:#1b1a17;color:#ffd23f;cursor:pointer}
+.urkl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.urkl button{font-size:.9rem;padding:6px 10px}
+@media print{#cer{display:none}}
