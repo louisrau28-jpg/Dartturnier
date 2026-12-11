@@ -134,6 +134,21 @@ h1{display:none}#newg,#rem{display:none!important}.row2{grid-template-columns:1f
 .pend b{font-size:3.4rem}
 .pend .bar{grid-column:1/-1;height:6px;background:var(--gn);border-radius:3px;transform-origin:left;animation:bar 2.5s linear forwards}
 @keyframes bar{to{transform:scaleX(0)}}
+.o180{position:fixed;inset:0;z-index:25;pointer-events:none;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 55%,rgba(40,0,10,.55),rgba(0,0,0,.92) 70%);animation:o180bg 3s ease forwards}
+.o180 .beam{position:absolute;bottom:-10%;width:22vw;height:140vh;transform-origin:50% 100%;background:linear-gradient(0deg,rgba(255,215,90,.55),transparent 80%);filter:blur(6px);mix-blend-mode:screen}
+.o180 .b1{left:5%;animation:sweepL 1.4s ease-in-out 2 alternate}.o180 .b2{right:5%;animation:sweepR 1.4s ease-in-out 2 alternate}
+.o180 .b3{left:39%;background:linear-gradient(0deg,rgba(255,40,80,.5),transparent 80%);animation:sweepL 1s ease-in-out 3 alternate}
+.o180 .num{position:relative;font:800 clamp(7rem,42vw,26rem)/.85 "Barlow Condensed",sans-serif;letter-spacing:-.02em;background:linear-gradient(100deg,#ffc400 20%,#fffbe6 40%,#ffe066 50%,#ffc400 70%);-webkit-text-fill-color:transparent;background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 28px rgba(255,170,0,.8));animation:n180 3s cubic-bezier(.2,.8,.2,1) forwards,sh180 1.1s linear .35s 3}
+.o180 .who{position:absolute;bottom:14%;left:0;right:0;text-align:center;font:700 clamp(1.4rem,5vw,3rem) "Barlow Condensed",sans-serif;color:#fff;letter-spacing:.3em;text-transform:uppercase;animation:wh180 3s ease forwards}
+.o180 .fl{position:absolute;inset:0;background:#fff;opacity:0;animation:fl180 3s steps(1) forwards}
+.o180 i{position:absolute;top:-5%;width:10px;height:16px;animation:cf180 2.6s linear forwards}
+@keyframes o180bg{0%{opacity:0}8%{opacity:1}85%{opacity:1}100%{opacity:0}}
+@keyframes n180{0%{transform:scale(3) rotate(-6deg);opacity:0}14%{transform:scale(.92);opacity:1}22%{transform:scale(1.06);opacity:1}30%,82%{transform:scale(1);opacity:1}100%{transform:scale(1.6);opacity:0}}
+@keyframes sh180{from{background-position:100% 0}to{background-position:-200% 0}}
+@keyframes sweepL{from{transform:rotate(-28deg)}to{transform:rotate(22deg)}}@keyframes sweepR{from{transform:rotate(28deg)}to{transform:rotate(-22deg)}}
+@keyframes wh180{0%,20%{opacity:0;transform:translateY(30px)}32%,82%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes fl180{0%{opacity:0}12%{opacity:.85}15%{opacity:0}24%{opacity:.6}27%{opacity:0}}
+@keyframes cf180{to{transform:translateY(115vh) rotate(720deg)}}
 @media (prefers-reduced-motion:reduce){.sb,.fx b,.fx.gold::before,.pop,.sbp.cur .dart,.ring .rem.tick,.sbp.bust .ring,#win .card,.hear.live::before{animation:none!important}.ring .ra{transition:none}}
 
 /* Schwarz mit weißer Schrift wie bei den Bühnen-Anzeigen */
@@ -427,7 +442,7 @@ function render(){
   if(g.done!==null){
     stopMic();const w=g.p[g.done];
     $('wt').textContent='🏆 '+w.name+' gewinnt das Match';
-    $('ws').textContent=g.p.map(p=>p.name+' '+p.legs).join(', ')+' Legs';try{(window.opener||parent).postMessage({dc:'done',a:g.p[0].legs,b:g.p[1].legs,ls:g.p.map(p=>p.legs),st:g.p.map(p=>({t:p.tot,n:p.turns,m:p.n180||0,h:p.hf||0}))},'*')}catch(e){}
+    $('ws').textContent=g.p.map(p=>p.name+' '+p.legs).join(', ')+' Legs';try{(window.opener||parent).postMessage({dc:'done',a:g.p[0].legs,b:g.p[1].legs,ls:g.p.map(p=>p.legs),st:g.p.map(p=>({t:p.tot,n:p.turns,m:p.n180||0,h:p.hf||0,l:p.bl||0}))},'*')}catch(e){}
   }else if(matchMedia('(pointer:fine)').matches&&!document.documentElement.classList.contains('fit'))$('pts').focus({preventScroll:true});
   renderDarts();
   if(FXQ){const q=FXQ;FXQ=null;runFx(q)}
@@ -487,11 +502,16 @@ function sbRender(g){
   if(g.p.length===2){setTxt($('sl0'),g.p[0].legs);setTxt($('sl1'),g.p[1].legs);$('sft').textContent='FIRST TO '+g.c.legs;$('slg').textContent='LEG '+g.leg}
 }
 function bigFx(t,c){if(RM.matches)return;const d=document.createElement('div');d.className='fx '+(c||'');d.innerHTML='<b>'+t+'</b>';document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
+function show180(n){if(RM.matches){bigFx('180','gold');return}
+  const d=document.createElement('div');d.className='o180';
+  let c='';const C=['#ffd23f','#ff2d55','#fff','#22c55e','#3b82f6'];for(let k=0;k<60;k++)c+=`<i style="left:${Math.random()*100}%;background:${C[k%5]};animation-delay:${(.3+Math.random()*1.2).toFixed(2)}s"></i>`;
+  d.innerHTML='<div class="beam b1"></div><div class="beam b2"></div><div class="beam b3"></div><div class="fl"></div>'+c+'<div class="num">180</div><div class="who"></div>';
+  d.querySelector('.who').textContent=n||'';document.body.appendChild(d);setTimeout(()=>d.remove(),3100)}
 function runFx(q){
   const el=$('sp'+q.i),p=G.p[q.i];if(!el)return;
   if(q.bust){el.classList.remove('bust');void el.offsetWidth;el.classList.add('bust');bigFx('Bust')}
   else if(!RM.matches){const r=el.querySelector('.ring'),d=document.createElement('span');d.className='pop';d.textContent=q.s?'−'+q.s:'0';r.appendChild(d);setTimeout(()=>d.remove(),1400)}
-  if(q.win)bigFx(G.done!==null?'Game shot':'Leg!','gold');else if(!q.bust&&q.s===180)bigFx('180','gold');else if(!q.bust&&q.s>=140)bigFx(q.s);
+  if(q.win)bigFx(G.done!==null?'Game shot':'Leg!','gold');else if(!q.bust&&q.s===180)show180(p.name);else if(!q.bust&&q.s>=140)bigFx(q.s);
   const ORD=['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth','thirteenth'];
   const P=[]; // [Text, Tempo, Tonhöhe]
   if(q.bust||(!q.win&&q.s===0))P.push(['No score!',0.7,0.8]);
