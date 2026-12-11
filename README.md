@@ -220,3 +220,9 @@ Ablauf: in `src/` ändern → `python build.py` → `cd tests && node e2e.js` �
 - **Auswertung mit QR-Code:** Diese Seite zeigt alle Spieler mit Platz und einem QR-Code. Wer den Code scannt, bekommt die eigene Urkunde aufs Handy und kann sie speichern.
 - Wird ein Ergebnis von Hand eingetragen, gibt das die Scheibe frei, auf der dieses Spiel gerade läuft.
 - **⚙ › Testlauf simulieren:** Spielt das Turnier mit Zufallsergebnissen durch, wahlweise bis zur Gruppenphase, bis Viertel- oder Halbfinale oder komplett. Dabei lassen sich eine Höchstzahl an Spielen und das Tempo einstellen.
+
+## Passwort, Live-Schnitt, Turnierfinale
+- Das Dashboard fragt beim Öffnen nach dem Passwort, einmal pro Browser-Sitzung. In der Seite steht nur ein Hash davon (in `src/app.js` die Konstante `PWH`). iPads (`#board`) und Urkunden-Links (`#urk`) fragen nicht nach dem Passwort.
+- Der Schnitt (Ø) aktualisiert sich live während des Spiels, in den Gruppen und in der KO-Ansicht.
+- Platzierung in der KO-Phase: Wer in derselben Runde ausscheidet, wird standardmäßig nach dem Average platziert. Die Reihenfolge lässt sich unter ⚙ einstellen.
+- Am Turnierende erscheint zuerst groß der Turniersieger mit Konfetti. Danach folgt automatisch die Siegerehrung, danach die Urkunden-Auswahl mit QR-Codes.
