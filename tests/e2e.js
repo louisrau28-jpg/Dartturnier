@@ -9,6 +9,7 @@ const http = require('http');
 const BASE = 'http://localhost:8765/dart-turnier.html';
 const R = []; let fails = 0;
 const ok = (name, cond, info = '') => { R.push([cond ? 'OK  ' : 'FEHL', name, info]); if (!cond) fails++; console.log((cond ? '  ✓ ' : '  ✗ ') + name + (info ? '  (' + info + ')' : '')); };
+const pwc = async c => { c = await c; await c.addInitScript(() => sessionStorage.setItem('cvjm-pw', 'c6f476b9f0ff469c3b107f73957f5b4724b1be73ea9aebf2868c25be79aff172')); return c; }; // Passwort-Sperre im Test überspringen
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function until(fn, ms = 15000, step = 250) { const t = Date.now(); while (Date.now() - t < ms) { try { const v = await fn(); if (v) return v; } catch (e) {} await sleep(step); } return null; }
 const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.statusCode === 200); }).on('error', () => r(false)));
@@ -22,7 +23,7 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
 
   // ---------- Dashboard ----------
   console.log('\nDashboard');
-  const host = await (await cr.newContext({viewport: {width: 1366, height: 768}})).newPage(); watch(host, 'Dashboard');
+  const host = await (await pwc(cr.newContext({viewport: {width: 1366, height: 768}}))).newPage(); watch(host, 'Dashboard');
   await host.goto(BASE); await host.evaluate(() => localStorage.clear()); await host.reload();
   await host.locator('button', {hasText: 'Dartturnier'}).first().click();
   const inp = host.locator('input[placeholder="Name des Spielers"]');
@@ -144,7 +145,7 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
 
   console.log('\nCloud-Sicherung auf neuem Rechner laden');
   ok('Ergebnis auch in der Cloud', await until(() => host.evaluate(async c => { const d = await (await fetch(FB + c + '/backup.json')).json(); return Object.keys(JSON.parse(d.s).gres).length >= 1; }, bk)));
-  const N = await (await cr.newContext({viewport: {width: 1366, height: 768}})).newPage(); watch(N, 'Neuer Rechner');
+  const N = await (await pwc(cr.newContext({viewport: {width: 1366, height: 768}}))).newPage(); watch(N, 'Neuer Rechner');
   N.on('dialog', d => d.type() === 'prompt' ? d.accept(bk) : d.accept());
   await N.goto(BASE); await N.locator('button', {hasText: 'Dartturnier'}).first().click();
   await N.evaluate(() => cloudLoad());
@@ -152,7 +153,14 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
   ok('Geladenes Turnier wird angezeigt', await N.evaluate(() => document.body.classList.contains('tmode')));
 
   console.log('\nEchte Sprachausgabe (Chrome)');
-  const V = await (await cr.newContext()).newPage(); await V.goto(BASE);
+  const G = await (await cr.newContext()).newPage(); await G.goto(BASE);
+  ok('Passwort-Sperre erscheint', await until(() => G.evaluate(() => !!document.querySelector('#pwgate') && document.body.classList.contains('pwmode'))));
+  await G.fill('#pwgate input', '1234'); await G.press('#pwgate input', 'Enter'); await sleep(400);
+  ok('Falsches Passwort abgelehnt', await G.evaluate(() => !!document.querySelector('#pwgate') && !document.querySelector('#pwgate .pwerr').hidden));
+  await G.fill('#pwgate input', '1893'); await G.press('#pwgate input', 'Enter');
+  ok('Richtiges Passwort öffnet die Seite', await until(() => G.evaluate(() => !document.querySelector('#pwgate') && !document.body.classList.contains('pwmode'))));
+  await G.close();
+  const V = await (await pwc(cr.newContext())).newPage(); await V.goto(BASE);
   const voice = await V.evaluate(async () => { const f = document.createElement('iframe'); document.body.appendChild(f); f.srcdoc = dcDoc({names: ['A', 'B'], start: 501, legs: 1, dout: true, key: 'dc|v|' + Date.now()}, 't'); await new Promise(r => setTimeout(r, 1200)); const w = f.contentWindow; return {api: !!w.speechSynthesis, call: w.document.getElementById('call').checked, test: !!w.document.getElementById('vtest')}; });
   ok('Sprachausgabe vorhanden, Ansage an, Test-Knopf da', voice.api && voice.call && voice.test, JSON.stringify(voice));
 
