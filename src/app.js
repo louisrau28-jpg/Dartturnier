@@ -1,6 +1,6 @@
 const DC_HTML = /*@string dartcounter.html*/;
 const KEY = 'dartturnier-v2';
-const DEF = () => ({players: [], phase: 'setup', name: '', pw: 2, lko: 8, mst: {}, mavg: {}, tb: {}, seq: [], room: '', sgs: {}, sel: [], sf: {start: 501, dout: true, legs: 2}, wd: [], wd0: [], mode: 'groups', manual: false, tid: 0, dc: {start: 501, lg: 2, lk: 3, lf: 3, dout: true}, lgames: 2, gsize: 5, assign: 'random', am: {}, ag: 0, adv: 2, fill: true, groups: [], fx: [], lucky: [], gres: {}, order: [], kres: {}});
+const DEF = () => ({players: [], phase: 'setup', name: '', pw: 2, lko: 8, mst: {}, mavg: {}, tb: {}, seq: [], room: '', sgs: {}, sel: [], sf: {start: 501, dout: true, legs: 2}, wd: [], wd0: [], mode: 'groups', manual: false, tid: 0, dc: {start: 501, lg: 2, lk: 3, lf: 3, dout: true}, lgames: 2, gsize: 5, assign: 'random', am: {}, ag: 0, adv: 2, fill: true, groups: [], fx: [], lucky: [], gres: {}, order: [], kres: {}, rk: ['s', 'd', 'avg'], tie: 'stechen', semi3: false});
 let S = DEF();
 const SPORTS = {
   dart: {icon: '🎯', name: 'Dartturnier', desc: 'Gruppen oder Zufallsspiele, KO-Runde, Dartcounter und Statistiken.', unit: 'Legs', counter: true, draw: false, pw: 2},
@@ -75,6 +75,14 @@ function fixtures(n) {
   return best;
 }
 
+// ---------- Rangfolge: Kriterien frei einstellbar (Einstellungen › Platzierung) ----------
+const RKC = {s: ['Siege', x => x.s], d: ['Legdifferenz', x => x.d], avg: ['Schnitt (Ø)', x => Math.round((x.avg || 0) * 100)], lf: ['Gewonnene Legs', x => x.lf], gp: ['Gruppenplatz', x => -(x.gp || 0)]};
+const rkList = () => (Array.isArray(S.rk) ? S.rk : ['s', 'd', 'avg']).filter(k => RKC[k]);
+function rkCmp(a, b, pts) { // <0: a vor b; 0: völliger Gleichstand
+  if (pts && b.pts !== a.pts) return b.pts - a.pts;
+  for (const k of rkList()) { const f = RKC[k][1], v = f(b) - f(a); if (v) return v; }
+  return 0;
+}
 function table(gi) {
   const st = S.groups[gi].map(n => ({n, tt: 0, tn: 0, sp: 0, s: 0, u: 0, nl: 0, lf: 0, la: 0, pts: 0}));
   fixes(gi).forEach(([i, j]) => {
@@ -91,7 +99,9 @@ function table(gi) {
     x.d = x.lf - x.la; x.calc = x.tn ? x.tt / x.tn : 0; x.mav = S.mavg[x.n] > 0 ? S.mavg[x.n] : 0; x.avg = x.mav || x.calc;
     x.str = x.pts * 1e6 + (x.d + 500) * 1e3 + x.lf + x.avg / 1000 + (S.tb[x.n] ? 1e-6 : 0);
   });
-  return st.sort((x, y) => (gone(x.n) - gone(y.n)) || y.str - x.str || x.n.localeCompare(y.n));
+  st.sort((x, y) => (gone(x.n) - gone(y.n)) || rkCmp(x, y, true) || (!!S.tb[y.n] - !!S.tb[x.n]) || x.n.localeCompare(y.n));
+  st.forEach((x, i) => { const p = st[i - 1]; x.pl = p && !gone(x.n) && !gone(p.n) && !rkCmp(x, p, true) && !!S.tb[x.n] === !!S.tb[p.n] ? p.pl : i + 1; });
+  return st;
 }
 
 function liveOn(id) { // läuft das Spiel gerade? Dann wo
@@ -105,11 +115,11 @@ function groupHTML(gi) {
   const allDone = fixes(gi).every(([i, j]) => okG(S.gres[gi + ':' + i + ':' + j]) || gone(S.groups[gi][i]) || gone(S.groups[gi][j]));
   if (q > 0 && q < act(gi) && allDone) { // Gleichstand erst melden, wenn die Gruppe fertig ist
     const a = st[q - 1], b = st[q];
-    if (a.pts === b.pts && a.d === b.d && a.lf === b.lf && Math.abs(a.avg - b.avg) < 1e-9 && !!S.tb[a.n] === !!S.tb[b.n])
-      tn = `<div class="tie">⚠ Gleichstand um Platz ${q} und ${q + 1}: ${esc(a.n)} und ${esc(b.n)} sind bei Punkten, Differenz${SP().counter ? ', Schnitt' : ''} und ${esc(SP().unit)} gleichauf.${SP().counter ? ' Trage den Ø ein (Häkchen „Ergebnisse von Hand eintragen“) oder entscheide per Stechen.' : ' Entscheide per Stechen.'}<br>Stechen gewonnen: <button data-tb="${esc(a.n)}" data-o="${esc(b.n)}">${esc(a.n)}</button><button data-tb="${esc(b.n)}" data-o="${esc(a.n)}">${esc(b.n)}</button></div>`;
+    if (a.pl === b.pl)
+      tn = `<div class="tie">⚠ Gleichstand auf Platz ${a.pl}: ${esc(a.n)} und ${esc(b.n)} sind bei Punkten und ${rkList().map(k => RKC[k][0]).join(', ')} genau gleich, aber nur einer kommt weiter. ${S.tie === 'los' ? 'Beim Start der KO-Runde entscheidet das Los.' : 'Ein Stechen muss entscheiden.'}<br>Stechen gewonnen: <button data-tb="${esc(a.n)}" data-o="${esc(b.n)}">${esc(a.n)}</button><button data-tb="${esc(b.n)}" data-o="${esc(a.n)}">${esc(b.n)}</button></div>`;
   }
   const tbl = `<table><thead><tr><th>#</th><th>Spieler</th><th title="Spiele">Sp</th><th title="Siege">S</th>${dw ? '<th title="Unentschieden">U</th>' : ''}<th title="Niederlagen">N</th><th>${esc(SP().unit)}</th><th title="Differenz">Diff</th>${SP().counter ? '<th title="Schnitt pro Aufnahme (3 Darts). Entscheidet bei Gleichstand.">Ø</th>' : ''}<th title="Punkte">Pkt</th></tr></thead><tbody>${st.map((x, i) =>
-    `<tr class="${i < q ? 'q' : ''}${gone(x.n) ? ' out' : ''}"><td>${i + 1}</td><td>${esc(x.n)}</td><td>${x.sp}</td><td>${x.s}</td>${dw ? `<td>${x.u}</td>` : ''}<td>${x.nl}</td><td>${x.lf}:${x.la}</td><td>${x.d > 0 ? '+' : ''}${x.d}</td>${avgCell(x)}<td><b>${x.pts}</b></td></tr>`).join('')}</tbody></table>`;
+    `<tr class="${i < q ? 'q' : ''}${gone(x.n) ? ' out' : ''}"><td>${x.pl}</td><td>${esc(x.n)}</td><td>${x.sp}</td><td>${x.s}</td>${dw ? `<td>${x.u}</td>` : ''}<td>${x.nl}</td><td>${x.lf}:${x.la}</td><td>${x.d > 0 ? '+' : ''}${x.d}</td>${avgCell(x)}<td><b>${x.pts}</b></td></tr>`).join('')}</tbody></table>`;
   let last = -1;
   const ms = fixes(gi).map(([i, j, rd]) => {
     const k = gi + ':' + i + ':' + j, r = S.gres[k], pl = S.groups[gi];
@@ -139,7 +149,14 @@ function startGroups() {
 }
 
 // ---------- KO-Phase ----------
+function openTies() { // Gleichstand genau an der Weiterkommen-Grenze
+  const out = [];
+  (S.groups || []).forEach((pl, gi) => { const q = qc(gi); if (q <= 0 || q >= act(gi)) return; const st = table(gi); if (st[q - 1].pl === st[q].pl) out.push(st.filter(x => x.pl === st[q].pl).map(x => x.n)); });
+  return out;
+}
 function startKO() {
+  for (let k = 0, t; k < 20 && (t = openTies()).length; k++) t.forEach(ns => { if (S.tie !== 'los') return; const w = ns[Math.floor(Math.random() * ns.length)]; ns.forEach(n => delete S.tb[n]); S.tb[w] = 1; });
+  if (openTies().length) { alert('Es gibt noch einen Gleichstand an der Weiterkommen-Grenze. Bitte zuerst das Stechen eintragen.'); render(); return; }
   const q = [];
   S.groups.forEach((pl, gi) => table(gi).slice(0, qc(gi)).forEach((x, i) => q.push({n: x.n, g: lg() ? i : gi, rank: i, str: x.str})));
   const size = sizeFor(q.length), seeds = seeding(size);
@@ -227,9 +244,10 @@ function draw() {
     let tot = 0, dn = 0;
     S.groups.forEach((pl, gi) => fixes(gi).forEach(([i, j]) => { tot++; if (okG(S.gres[gi + ':' + i + ':' + j]) || gone(pl[i]) || gone(pl[j])) dn++; }));
     $('gback').textContent = !lg() && S.assign === 'manual' ? 'Zurück zur Einteilung' : 'Zurück zur Spielerliste';
-    $('kostart').disabled = dn < tot;
-    $('kohint').textContent = dn < tot ? `Noch ${tot - dn} von ${tot} Spielen offen.` : 'Alle Spiele sind eingetragen.';
-    $('ginfo').textContent = (lg() ? `Die besten ${qc(0)} der Tabelle kommen weiter` : `Die besten ${S.adv} jeder Gruppe kommen weiter`) + ' (grün). Sortierung: Punkte (' + S.pw + ' pro Sieg' + (SP().draw ? ', Unentschieden ' + dp() : '') + '), Differenz, gewonnene ' + SP().unit + (SP().counter ? ', Schnitt (Ø), Stechen' : ', Stechen') + '.' + (SP().counter ? ' Tippe auf ein Ergebnisfeld, um das Spiel mit dem Dartcounter zu spielen.' : '');
+    const ties = dn < tot ? [] : openTies(), tblk = ties.length && S.tie !== 'los';
+    $('kostart').disabled = dn < tot || tblk;
+    $('kohint').textContent = dn < tot ? `Noch ${tot - dn} von ${tot} Spielen offen.` : tblk ? `Stechen nötig: ${ties.map(t => t.join(' / ')).join(', ')}.` : ties.length ? 'Alle Spiele sind eingetragen. Gleichstand wird beim Start ausgelost.' : 'Alle Spiele sind eingetragen.';
+    $('ginfo').textContent = (lg() ? `Die besten ${qc(0)} der Tabelle kommen weiter` : `Die besten ${S.adv} jeder Gruppe kommen weiter`) + ' (grün). Sortierung: Punkte (' + S.pw + ' pro Sieg' + (SP().draw ? ', Unentschieden ' + dp() : '') + '), ' + rkList().map(k => RKC[k][0]).join(', ') + ', bei völligem Gleichstand gleicher Platz (' + (S.tie === 'los' ? 'Los' : 'Stechen') + ' an der Weiterkommen-Grenze).' + (SP().counter ? ' Tippe auf ein Ergebnisfeld, um das Spiel mit dem Dartcounter zu spielen.' : '');
   } else {
     const rounds = compute(), R = rounds.length;
     $('lucky').textContent = S.lucky && S.lucky.length ? 'Nachrücker (beste Nichtqualifizierte): ' + S.lucky.join(', ') + '.' : '';
@@ -237,7 +255,7 @@ function draw() {
       `<div class="col"><h3>${roundName(R - 1 - r, r)}</h3>${SP().counter ? `<div class="cf">${fmt(['f', 'h', 'q', 'a'][Math.min(3, R - 1 - r)])}</div>` : ''}<div class="slots">${ms.map((m, i) =>
         `<div class="slot${r > 0 ? ' in' : ''}${r < R - 1 ? (i % 2 ? ' bot' : ' top') : ''}"><div class="match${m.bye ? ' bye' : ''}${!m.bye && winOf(S.kres[r + '-' + i]) && PREVK && !PREVK.has(r + '-' + i) ? ' fresh' : ''}">${row(m, 'a', r, i)}${row(m, 'b', r, i)}</div></div>`).join('')}</div></div>`).join('');
     const champ = wn(rounds[R - 1][0]);
-    $('champ').innerHTML = champ ? `<div class="champ"><span aria-hidden="true">🏆</span> ${esc(champ)} gewinnt das Turnier! <button class="cerb" data-d="cer">Siegerehrung ▸</button></div>` : '';
+    $('champ').innerHTML = champ ? `<div class="champ"><span aria-hidden="true">🏆</span> ${esc(champ)} gewinnt das Turnier! <button class="cerb" data-d="cer">Siegerehrung ▸</button><button class="cerb" data-d="eval">Auswertung mit QR-Code ▸</button></div>` : '';
   }
 }
 
@@ -276,7 +294,7 @@ function render() {
   const a = document.activeElement, f = a && a.dataset && a.dataset.id;
   draw();
   if (f) { const el = document.querySelector('[data-id="' + f + '"]'); if (el) el.focus(); }
-  syncBoards(); fitView();
+  reapBoards(); syncBoards(); fitView();
   if (S.phase !== LASTPHASE) { LASTPHASE = S.phase; PREVDONE = null; PREVK = null; const w = $(S.phase === 'ko' ? 'bracket' : 'gwrap'); if (w && (S.phase === 'groups' || S.phase === 'ko')) { w.classList.remove('intro'); void w.offsetWidth; w.classList.add('intro'); } }
   PREVDONE = new Set(Object.keys(S.gres).filter(k => okG(S.gres[k])));
   PREVK = new Set(Object.keys(S.kres || {}).filter(k => winOf(S.kres[k])));
@@ -659,6 +677,15 @@ function removeBoard(c) {
   delete SES[c]; saveSes();
 }
 function closeRelay() { Object.keys(SES).forEach(removeBoard); SES = {}; MD = null; OV = null; saveSes(); if ($('mdl')) $('mdl').hidden = true; if ($('ovl')) $('ovl').hidden = true; }
+function reapBoards() { // Ergebnis von Hand eingetragen oder Spiel nicht mehr offen: Scheibe und Fenster freigeben
+  if (BOARD || (S.phase !== 'groups' && S.phase !== 'ko')) return;
+  const open = new Set(pending().map(m => m.id)), gone0 = id => id && id[0] !== 's' && !open.has(id);
+  Object.entries(SES).forEach(([c, x]) => { if (x.mi && (x.st === 'run' || x.st === 'wait') && gone0(x.mi.id)) {
+    x.st = 'idle'; x.mi = null; x.list = ''; saveSes(); rput(c, 'start', null);
+    rput(c, 'msg', {t: 'msg', text: 'Das Ergebnis wurde am Turnier-Rechner eingetragen. Bitte das nächste Spiel wählen.', stop: true}); } });
+  DCW.forEach(w => { if (!w.done && gone0(w.id) && w.win && !w.win.closed) { w.done = true; try { w.win.close(); } catch (e) {} } });
+  if (MD && MD.k === 'start' && MD.mi && gone0(MD.mi.id)) MD = null;
+}
 function freeBoards() { // Phasenwechsel: laufende Spiele auf den Scheiben beenden
   Object.entries(SES).forEach(([c, x]) => { if (x.st === 'run') { x.st = 'idle'; x.mi = null; rput(c, 'start', null); rput(c, 'msg', {t: 'msg', text: 'Das Spiel wurde am Turnier-Rechner beendet (neue Turnierphase).', stop: true}); } });
   saveSes();
@@ -719,6 +746,7 @@ setInterval(() => { if (BOARD) return; const s = Object.values(SES).map(x => bst
 
 // ---------- Vollbild und Bildschirm wach halten ----------
 const isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const FSAPI = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
 function toggleFS(on) {
   const d = document, e = d.documentElement;
   try {
@@ -809,7 +837,9 @@ function ovHTML() {
       + `<p class="osmall">${dot(RST === 'verbunden' ? 'on' : Object.keys(SES).length ? 'off' : 'wait')} Datenbank: ${esc(RST || '–')} · Firebase, braucht Internet</p>` : '')
     + (run ? tog('pm', 'Spieler nachmelden oder ausscheiden', `<div class="gcard pmin">${pmHTML()}</div>`) : '')
     + (run ? sec('Ergebnisse') + `<label class="ochk"><input type="checkbox" data-d="man"${S.manual || !SP().counter ? ' checked' : ''}${SP().counter ? '' : ' disabled'}> Ergebnisse von Hand eintragen (ohne Dartcounter)</label>` : '')
+    + (S.phase !== 'single' ? tog('rk', 'Platzierung und Gleichstand', rkHTML()) : '')
     + (run && S.phase !== 'single' ? sec('Siegerehrung & Urkunden') + cerHTML() : '')
+    + (S.phase !== 'single' ? tog('sim', 'Testlauf simulieren', simHTML()) : '')
     + (run && SP().counter ? tog('st', 'Statistiken', `<div class="gcard pmin">${statsHTML()}</div>`) : '')
     + (info ? tog('rg', 'Regeln: wer kommt weiter?', `<p class="osmall">${esc(info)}</p>`) : '')
     + sec('Turnier') + '<div class="ovbtn">'
@@ -903,6 +933,9 @@ document.addEventListener('click', e => {
   else if (a === 'tog') { OV[b.dataset.k] = !OV[b.dataset.k]; drawModal(); }
   else if (a === 'cbload') cloudLoad();
   else if (a === 'cer') showCer();
+  else if (a === 'eval') showEval();
+  else if (a === 'simgo') { if (!confirm('Testlauf starten? Offene Spiele werden mit Zufallsergebnissen gefüllt.')) return; SIM.run = true; SIM.n = 0; if (SIM.sp !== 'now') { OV = null; drawModal(); } simStep(); }
+  else if (a === 'simstop') { SIM.run = false; drawModal(); }
   else if (a === 'urk') dlUrk();
   else if (a === 'urk1') dlUrk([b.dataset.n]);
   else if (a === 'urkp') printUrk();
@@ -942,10 +975,13 @@ function initBoard() {
     if (APP) { BFIT = true; bdraw(); return; }
     BFIT = !BFIT; try { localStorage.setItem('cvjm-board-fit', BFIT ? '1' : '0'); } catch (e) {}
     toggleFS(BFIT); wakeLock(); bdraw();
-    if (BFIT && IOS) $('bguide').hidden = false; // iPhone/iPad: echtes, festes Vollbild nur als App vom Home-Bildschirm
+    if (BFIT && IOS) { if (!FSAPI) $('bguide').hidden = false; else setTimeout(() => { if (BFIT && !isFS()) $('bguide').hidden = false; }, 900); } // iPhone: festes Vollbild nur als App vom Home-Bildschirm
   };
   $('bguide').onclick = e => { if (e.target.closest('[data-gx]') || e.target === $('bguide')) $('bguide').hidden = true; };
-  document.addEventListener('touchmove', e => { if (BFIT && BVIEW === 'game') e.preventDefault(); }, {passive: false});
+  document.addEventListener('touchmove', e => { if (BFIT && !e.target.closest('#blist,#bguide')) e.preventDefault(); }, {passive: false});
+  document.addEventListener('gesturestart', e => { if (BFIT) e.preventDefault(); }, {passive: false});
+  document.addEventListener('pointerup', e => { if (BFIT && !APP && !isFS() && !e.target.closest('#bfs,#bguide')) { toggleFS(true); wakeLock(); } }, true); // Vollbild verloren (Wischen, Tastatur): beim nächsten Tippen zurück
+  window.addEventListener('orientationchange', () => setTimeout(() => { scrollTo(0, 0); bdraw(); }, 300));
   $('bfr').addEventListener('load', () => { BFITS = null; bdraw(); });
   $('blist').onclick = e => {
     const b = e.target.closest('[data-bp]'); if (!b || b.disabled || !BR) return;
@@ -989,7 +1025,7 @@ function bdraw() {
   $('bdot').className = 'dot ' + (ok ? 'on' : con ? (RST === 'verbunden' ? 'wait' : 'off') : 'wait');
   $('bst').textContent = !con ? 'Scheibe verbinden' : 'Scheibe ' + BR.code + ' · ' + (ok ? 'verbunden' : RST !== 'verbunden' ? (RST || 'verbinde …') : 'warte auf den Turnier-Rechner …');
   const fit = BFIT; $('bfs').textContent = APP ? '🎯 App' : fit ? '⤢ Vollbild aus' : '⛶ Vollbild'; $('bfs').hidden = APP; document.body.classList.toggle('bfit', fit);
-  if (BFITS !== fit) { BFITS = fit; try { $('bfr').contentWindow.postMessage({dc: 'fit', on: fit}, '*'); } catch (e) {} }
+  const fsk = fit + '|' + isFS(); if (BFITS !== fsk) { BFITS = fsk; try { $('bfr').contentWindow.postMessage({dc: 'fit', on: fit, fs: isFS() || !FSAPI}, '*'); } catch (e) {} }
   $('bmsg').hidden = !BMSG; $('bmsg').textContent = BMSG;
   const game = con && BVIEW === 'game' && BR.cur;
   $('bfr').hidden = !game; $('blist').hidden = !con || game;
@@ -1066,25 +1102,36 @@ function pstats() {
   Object.values(P).forEach(x => x.avg = x.z ? x.t / x.z : 0);
   return P;
 }
-function ranking() { // {done, list:[{n, pl}]}
-  const out = [], seen = new Set(), add = (n, pl) => { if (n && !seen.has(n)) { seen.add(n); out.push({n, pl}); } };
-  let done = false;
-  const rest = () => { // nach Gruppenplatz, dann Punkte, dann Schnitt
-    const L = [];
-    (S.groups || []).forEach((_, gi) => table(gi).forEach((x, pos) => { if (!seen.has(x.n)) L.push({n: x.n, pos, pts: x.pts, d: x.d, avg: x.avg}); }));
-    L.sort((a, b) => a.pos - b.pos || b.pts - a.pts || b.d - a.d || b.avg - a.avg).forEach(x => add(x.n, out.length + 1));
-    S.players.forEach(n => add(n, out.length + 1));
+function ptotals() { // Bilanz über das ganze Turnier: Siege, Legs, Schnitt, Gruppenplatz
+  const T = {}, P = pstats(), g = n => T[n] = T[n] || {n, s: 0, lf: 0, la: 0, pts: 0, gp: 0};
+  S.players.forEach(g);
+  (S.groups || []).forEach((_, gi) => table(gi).forEach((x, i) => { const t = g(x.n); t.s += x.s; t.lf += x.lf; t.la += x.la; t.pts += x.pts; t.gp = x.pl || i + 1; t.gavg = x.avg; }));
+  if (S.phase === 'ko' && S.order && S.order.length) compute().forEach((ms, r) => ms.forEach((m, i) => {
+    const res = S.kres[r + '-' + i]; if (m.bye || !m.a || !m.b || !m.w) return;
+    const A = g(m.a), B = g(m.b); (m.w === 'a' ? A : B).s++;
+    if (res && Number.isInteger(res.a) && Number.isInteger(res.b)) { A.lf += res.a; A.la += res.b; B.lf += res.b; B.la += res.a; }
+  }));
+  Object.values(T).forEach(t => { t.d = t.lf - t.la; t.avg = S.mavg[t.n] > 0 ? S.mavg[t.n] : P[t.n] && P[t.n].avg ? P[t.n].avg : t.gavg || 0; });
+  return T;
+}
+function ranking() { // {done, list:[{n, pl}]}; gleiche Bilanz = gleicher Platz
+  const T = ptotals(), out = [], seen = new Set();
+  const block = (names, base, same) => { // Spieler, die in derselben Runde ausgeschieden sind
+    const L = names.filter(n => n && !seen.has(n)).map(n => T[n] || {n, s: 0, d: 0, avg: 0, lf: 0});
+    L.sort((a, b) => rkCmp(a, b) || a.n.localeCompare(b.n));
+    L.forEach((x, i) => { seen.add(x.n); out.push({n: x.n, pl: same ? base : i && !rkCmp(x, L[i - 1]) ? out[out.length - 1].pl : base + i}); });
   };
+  let done = false;
   if (S.phase === 'ko' && S.order && S.order.length) {
     const rd = compute(), R = rd.length, fin = rd[R - 1][0], ch = wn(fin);
     done = !!ch;
-    if (ch) { add(ch, 1); add(fin.w === 'a' ? fin.b : fin.a, 2); }
-    for (let r = R - 2; r >= 0; r--) { const pl = Math.pow(2, R - 1 - r) + 1; rd[r].forEach(m => { if (m.w && !m.bye) add(m.w === 'a' ? m.b : m.a, pl); }); }
-    rest();
+    if (ch) { block([ch], 1); block([fin.w === 'a' ? fin.b : fin.a], 2); }
+    for (let r = R - 2; r >= 0; r--) block(rd[r].filter(m => m.w && !m.bye).map(m => m.w === 'a' ? m.b : m.a), Math.pow(2, R - 1 - r) + 1, S.semi3 && r === R - 2);
   } else if (S.phase === 'groups' && lg() && S.groups && S.groups[0]) {
     let tot = 0, dn = 0; fixes(0).forEach(([i, j]) => { tot++; if (okG(S.gres['0:' + i + ':' + j])) dn++; });
-    done = tot > 0 && dn === tot; table(0).forEach((x, i) => add(x.n, i + 1)); rest();
-  } else rest();
+    done = tot > 0 && dn === tot; table(0).forEach(x => { seen.add(x.n); out.push({n: x.n, pl: x.pl}); });
+  }
+  block(S.players.filter(n => !seen.has(n)), out.length + 1);
   return {done, list: out};
 }
 function hlights(P) {
@@ -1107,28 +1154,35 @@ function showCer() {
   document.body.appendChild(d);
 }
 function loadImg(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
-async function urkunde(x, P) {
+function urkData(x, P) {
+  const p = P[x.n] || {};
+  return {t: S.name.trim() || SP().name, n: x.n, pl: x.pl, a: p.sp ? +p.avg.toFixed(1) : 0, m: p.m || 0, h: p.h || 0, l: p.l || 0, d: new Date().toLocaleDateString('de-DE'), x: SP().counter ? 1 : 0};
+}
+const b64u = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = t => JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g, '+').replace(/_/g, '/')))));
+const urkURL = u => location.href.split('#')[0].split('?')[0] + '#urk=' + b64u(u);
+async function urkunde(u, own) {
   const W = 1754, H = 1240, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   try { await document.fonts.load('800 60px "Barlow Condensed"'); await document.fonts.load('600 40px "Source Sans Pro"'); } catch (e) {}
-  const med = {1: ['#c9a227', '#f6dd7a'], 2: ['#8e9aa6', '#dfe5ea'], 3: ['#a0602a', '#e2a76b']}[x.pl] || ['#d3202a', '#d3202a'];
+  const x = u, med = {1: ['#c9a227', '#f6dd7a'], 2: ['#8e9aa6', '#dfe5ea'], 3: ['#a0602a', '#e2a76b']}[x.pl] || ['#d3202a', '#d3202a'];
   g.fillStyle = '#fdfaf2'; g.fillRect(0, 0, W, H);
   const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, med[0]); gr.addColorStop(.5, med[1]); gr.addColorStop(1, med[0]);
   g.strokeStyle = gr; g.lineWidth = 26; g.strokeRect(40, 40, W - 80, H - 80);
   g.strokeStyle = '#1b1a17'; g.lineWidth = 3; g.strokeRect(78, 78, W - 156, H - 156);
-  let lg0 = null; try { lg0 = localStorage.getItem('cvjm-logo'); } catch (e) {}
+  let lg0 = null; if (own !== false) try { lg0 = localStorage.getItem('cvjm-logo'); } catch (e) {}
   const im = await loadImg(lg0 || LOGO_DEF); if (im) { const h = 150, w = im.width * h / im.height; g.drawImage(im, (W - w) / 2, 120, w, h); }
   g.textAlign = 'center'; g.fillStyle = '#1b1a17';
   g.font = '800 150px "Barlow Condensed",sans-serif'; g.fillText('URKUNDE', W / 2, 410);
-  g.font = '600 44px "Source Sans Pro",sans-serif'; g.fillStyle = '#5a564b'; g.fillText((S.name.trim() || SP().name) + ' · CVJM Dettingen', W / 2, 480);
+  g.font = '600 44px "Source Sans Pro",sans-serif'; g.fillStyle = '#5a564b'; g.fillText(u.t + ' · CVJM Dettingen', W / 2, 480);
   g.font = 'italic 400 40px "Source Sans Pro",serif'; g.fillText('Hiermit wird bescheinigt, dass', W / 2, 580);
   let fs = 130; g.font = `800 ${fs}px "Barlow Condensed",sans-serif`; while (g.measureText(x.n).width > W - 360 && fs > 50) { fs -= 6; g.font = `800 ${fs}px "Barlow Condensed",sans-serif`; }
   g.fillStyle = '#1b1a17'; g.fillText(x.n, W / 2, 720);
   g.font = 'italic 400 40px "Source Sans Pro",serif'; g.fillStyle = '#5a564b'; g.fillText('im Turnier den', W / 2, 800);
   g.font = '800 120px "Barlow Condensed",sans-serif'; g.fillStyle = x.pl <= 3 ? med[0] : '#d3202a'; g.fillText(x.pl + '. Platz', W / 2, 925);
   g.font = 'italic 400 40px "Source Sans Pro",serif'; g.fillStyle = '#5a564b'; g.fillText('belegt hat.', W / 2, 985);
-  const p = P[x.n]; if (p && p.sp) { g.font = '600 34px "Source Sans Pro",sans-serif'; g.fillStyle = '#1b1a17'; g.fillText(['Ø ' + p.avg.toFixed(1), p.m + '× 180', 'Höchstes Finish ' + (p.h || '–'), p.l ? 'Bestes Leg ' + p.l + ' Darts' : ''].filter(Boolean).join('   ·   '), W / 2, 1060); }
+  if (u.x && u.a) { g.font = '600 34px "Source Sans Pro",sans-serif'; g.fillStyle = '#1b1a17'; g.fillText(['Ø ' + u.a.toFixed(1), u.m + '× 180', 'Höchstes Finish ' + (u.h || '–'), u.l ? 'Bestes Leg ' + u.l + ' Darts' : ''].filter(Boolean).join('   ·   '), W / 2, 1060); }
   g.font = '400 30px "Source Sans Pro",sans-serif'; g.fillStyle = '#5a564b'; g.textAlign = 'left';
-  g.fillText('Dettingen, ' + new Date().toLocaleDateString('de-DE'), 160, 1130);
+  g.fillText('Dettingen, ' + (u.d || new Date().toLocaleDateString('de-DE')), 160, 1130);
   g.beginPath(); g.moveTo(W - 600, 1110); g.lineTo(W - 160, 1110); g.lineWidth = 2; g.strokeStyle = '#5a564b'; g.stroke();
   g.textAlign = 'center'; g.fillText('Turnierleitung', W - 380, 1150);
   return c;
@@ -1137,7 +1191,7 @@ const fname = s => String(s).replace(/[^\wäöüÄÖÜß-]+/g, '-').replace(/^-+
 async function dlUrk(names) {
   const {list} = ranking(), P = pstats(), L = names ? list.filter(x => names.includes(x.n)) : list;
   for (const x of L) {
-    const c = await urkunde(x, P), a = document.createElement('a');
+    const c = await urkunde(urkData(x, P)), a = document.createElement('a');
     a.href = c.toDataURL('image/png'); a.download = `Urkunde-${String(x.pl).padStart(2, '0')}-${fname(x.n)}.png`;
     document.body.appendChild(a); a.click(); a.remove(); await new Promise(r => setTimeout(r, 450));
   }
@@ -1146,15 +1200,99 @@ async function printUrk() {
   const w = window.open('', '_blank'); if (!w) { alert('Bitte Pop-ups erlauben, um die Urkunden zu drucken.'); return; }
   w.document.write('<title>Urkunden</title><p style="font-family:sans-serif">Urkunden werden erstellt …</p>');
   const {list} = ranking(), P = pstats(); let h = '<style>@page{size:A4 landscape;margin:0}body{margin:0}img{width:100vw;height:100vh;object-fit:contain;page-break-after:always;display:block}</style>';
-  for (const x of list) h += `<img src="${(await urkunde(x, P)).toDataURL('image/png')}">`;
+  for (const x of list) h += `<img src="${(await urkunde(urkData(x, P))).toDataURL('image/png')}">`;
   w.document.body.innerHTML = h; w.document.head.innerHTML = h.slice(0, h.indexOf('</style>') + 8); setTimeout(() => w.print(), 600);
+}
+function rkHTML() {
+  const R = rkList(), opt = (cur, i) => `<select data-rkc="${i}"><option value="">– keins –</option>${Object.keys(RKC).filter(k => SP().counter || k !== 'avg').map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${RKC[k][0]}</option>`).join('')}</select>`;
+  return `<div class="gcard pmin rkset"><p class="osmall">Reihenfolge, nach der Spieler verglichen werden: in der Gruppentabelle nach den Punkten, bei der Endplatzierung für alle, die in derselben Runde ausgeschieden sind (z.&nbsp;B. Viertelfinale, Achtelfinale, Gruppenphase).</p>`
+    + [0, 1, 2, 3].map(i => `<label>${i + 1}. Kriterium ${opt(R[i] || '', i)}</label>`).join('')
+    + `<p class="osmall">Ist alles gleich, bekommen die Spieler denselben Platz (z.&nbsp;B. beide Platz 1).</p>`
+    + `<label>Gleichstand an der Weiterkommen-Grenze <select data-d="tie"><option value="stechen"${S.tie !== 'los' ? ' selected' : ''}>Stechen (KO-Start wartet)</option><option value="los"${S.tie === 'los' ? ' selected' : ''}>Los entscheidet automatisch</option></select></label>`
+    + `<label class="ochk"><input type="checkbox" data-d="semi3"${S.semi3 ? ' checked' : ''}> Beide Halbfinal-Verlierer auf Platz 3</label></div>`;
+}
+document.addEventListener('change', e => {
+  const t = e.target; if (BOARD || !t.dataset) return;
+  if (t.dataset.rkc != null) { const R = rkList().slice(); R[+t.dataset.rkc] = t.value; S.rk = R.filter((k, i) => k && R.indexOf(k) === i); save(); render(); drawModal(); }
+  else if (t.dataset.d === 'tie') { S.tie = t.value; save(); render(); }
+  else if (t.dataset.d === 'semi3') { S.semi3 = t.checked; save(); render(); }
+});
+function showEval() { // Auswertung: alle Spieler mit QR-Code zur eigenen Urkunde
+  OV = null; drawModal();
+  const {list, done} = ranking(), P = pstats();
+  const d = document.createElement('div'); d.id = 'evalp';
+  d.innerHTML = `<div class="evh"><div><h2>Auswertung · ${esc(S.name.trim() || SP().name)}</h2><p>${done ? 'Endstand' : 'Vorläufiger Stand'} · QR-Code scannen, um die eigene Urkunde aufs Handy zu laden</p></div><div class="evb"><button data-e="cer">🏆 Siegerehrung</button><button data-e="print">🖨 Drucken</button><button data-e="x" class="red">Schließen</button></div></div>`
+    + `<div class="evg">${list.map(x => { const u = urkData(x, P); return `<div class="evc${x.pl <= 3 ? ' m' + x.pl : ''}"><div class="evpl">${x.pl}.</div><div class="evn">${esc(x.n)}</div>${u.x && u.a ? `<div class="evs">Ø ${u.a.toFixed(1)} · ${u.m}× 180 · HF ${u.h || '–'}</div>` : ''}<a href="${esc(urkURL(u))}" target="_blank" rel="noopener" title="Urkunde öffnen">${qrSVG(urkURL(u))}</a><button data-e="dl" data-n="${esc(x.n)}">⬇ Urkunde</button></div>`; }).join('')}</div>`;
+  d.onclick = e => { const b = e.target.closest('[data-e]'); if (!b) return; const a = b.dataset.e;
+    if (a === 'x') d.remove(); else if (a === 'print') window.print(); else if (a === 'cer') { d.remove(); showCer(); } else if (a === 'dl') dlUrk([b.dataset.n]); };
+  document.body.appendChild(d);
+}
+async function urkView() { // Handy nach dem Scannen: Urkunde anzeigen und speichern
+  document.body.classList.add('urkmode');
+  const w = document.createElement('div'); w.id = 'urkv'; document.body.appendChild(w);
+  let u; try { u = unb64u(location.hash.slice(5)); } catch (e) { w.innerHTML = '<p>Dieser QR-Code ist ungültig.</p>'; return; }
+  w.innerHTML = '<p>Urkunde wird erstellt …</p>';
+  const c = await urkunde(u, false), url = c.toDataURL('image/png'), fn = `Urkunde-${fname(u.n)}.png`;
+  w.innerHTML = `<h2>🏆 ${esc(u.n)} · ${u.pl}. Platz</h2><p>${esc(u.t)}</p><img alt="Urkunde" src="${url}"><div><a class="urkdl" download="${esc(fn)}" href="${url}">⬇ Urkunde speichern</a><button class="urkdl" id="urksh" hidden>Teilen …</button></div><p class="urkhint">Auf dem iPhone: Bild gedrückt halten › „Zu Fotos hinzufügen“.</p>`;
+  try { c.toBlob(b => { const file = new File([b], fn, {type: 'image/png'}); if (navigator.canShare && navigator.canShare({files: [file]})) { const sb = $('urksh'); sb.hidden = false; sb.onclick = () => navigator.share({files: [file], title: 'Urkunde'}).catch(() => {}); } }); } catch (e) {}
+}
+// ---------- Testlauf: Ergebnisse und Statistiken zufällig erzeugen ----------
+const SIM = {to: 'all', max: 0, sp: 'slow', np: 8, st: true, run: false, n: 0};
+const DEMO = ['Anna', 'Ben', 'Carla', 'David', 'Emil', 'Frieda', 'Gustav', 'Hanna', 'Ida', 'Jonas', 'Klara', 'Leo', 'Mia', 'Noah', 'Olga', 'Paul', 'Rita', 'Sam', 'Tina', 'Udo', 'Vera', 'Willi', 'Xenia', 'Yusuf', 'Zoe', 'Arne', 'Bea', 'Chris', 'Dana', 'Erik', 'Fee', 'Gabi'];
+function simHTML() {
+  const o = (v, c, l) => `<option value="${v}"${String(v) === String(c) ? ' selected' : ''}>${l}</option>`;
+  return `<div class="gcard pmin simset"><p class="osmall">Spielt das Turnier mit Zufallsergebnissen${SP().counter ? ' und Dartcounter-Statistiken' : ''} durch. <b>Achtung:</b> Das überschreibt offene Spiele dieses Turniers. Vorher am besten 💾 Speichern.</p>`
+    + `<label>Wie weit? <select data-sim="to">${o('g', SIM.to, 'Gruppenphase fertig')}${o('ko', SIM.to, 'bis KO-Start')}${o('q', SIM.to, 'bis Viertelfinale')}${o('h', SIM.to, 'bis Halbfinale')}${o('f', SIM.to, 'bis Finale')}${o('all', SIM.to, 'komplett mit Sieger')}</select></label>`
+    + `<label>Höchstens Spiele (0 = alle) <input type="number" min="0" max="500" data-sim="max" value="${SIM.max}"></label>`
+    + `<label>Tempo <select data-sim="sp">${o('now', SIM.sp, 'sofort')}${o('slow', SIM.sp, '1 Spiel pro Sekunde')}${o('vslow', SIM.sp, '1 Spiel alle 3 Sekunden')}</select></label>`
+    + (S.phase === 'setup' || S.players.length < 3 ? `<label>Demo-Spieler, falls zu wenige <input type="number" min="3" max="32" data-sim="np" value="${SIM.np}"></label>` : '')
+    + `<div class="ovbtn">${SIM.run ? `<button class="red" data-d="simstop">⏹ Testlauf stoppen (${SIM.n} Spiele)</button>` : '<button class="red" data-d="simgo">▶ Testlauf starten</button>'}</div></div>`;
+}
+document.addEventListener('change', e => { const t = e.target; if (BOARD || !t.dataset || !t.dataset.sim) return; const k = t.dataset.sim; SIM[k] = k === 'max' || k === 'np' ? Math.max(0, +t.value || 0) : t.value; });
+const skill = n => { let h = 7; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 997; return 35 + h % 50; };
+function simMatch(m) {
+  const R = S.phase === 'ko' ? compute().length : 0, e = R - 1 - m.g;
+  const k = m.isG ? 'v' : e === 0 ? 'f' : e === 1 ? 'h' : e === 2 ? 'q' : 'a', L = SP().counter ? rounds()[k].legs : 2 + Math.floor(Math.random() * 2);
+  const [A, B] = m.p, sa = skill(A) + Math.random() * 30, sb = skill(B) + Math.random() * 30, aw = sa >= sb;
+  let a = aw ? L : Math.floor(Math.random() * L), b = aw ? Math.floor(Math.random() * L) : L;
+  if (!SP().counter && SP().draw && m.isG && Math.random() < .2) b = a;
+  if (SP().counter) {
+    const mk = (avg, won, legs) => { const n = Math.max(3, Math.round(legs * 501 / avg * (0.9 + Math.random() * .3))), t = Math.round(avg * n); return {t, n, m: Math.random() < avg / 250 ? 1 + (Math.random() < .2) : 0, h: won ? 40 + Math.floor(Math.random() * (avg > 70 ? 100 : 60)) : 0, l: won ? Math.max(9, Math.round(501 / avg * 3) + Math.floor(Math.random() * 6)) : 0}; };
+    S.mst[m.id] = {p: [A, B], st: [mk(skill(A) + Math.random() * 15, a > 0, a + b), mk(skill(B) + Math.random() * 15, b > 0, a + b)]};
+  }
+  setRes(m.isG, m.key, a, b);
+}
+function simStep() {
+  if (!SIM.run) return;
+  let bd = $('simbadge'); if (!bd) { bd = document.createElement('button'); bd.id = 'simbadge'; bd.onclick = () => { SIM.run = false; bd.remove(); drawModal(); }; document.body.appendChild(bd); }
+  bd.textContent = `🧪 Testlauf läuft · ${SIM.n} Spiele · ⏹ Stopp`;
+  const stop = msg => { SIM.run = false; bd.remove(); drawModal(); if (msg) setTimeout(() => alert(msg), 50); };
+  if (SIM.max && SIM.n >= SIM.max) return stop(`Testlauf angehalten: ${SIM.n} Spiele gespielt.`);
+  if (S.phase === 'setup' || S.phase === 'assign') {
+    for (let i = 0; S.players.length < Math.max(3, SIM.np) && i < DEMO.length; i++) if (!S.players.includes(DEMO[i])) S.players.push(DEMO[i]);
+    if (S.mode === 'duel' || S.mode === 'free') return stop('Der Testlauf geht nur mit Gruppen- oder Ligaturnieren.');
+    startGroups();
+  } else if (S.phase === 'groups') {
+    const p = pending();
+    if (p.length) { simMatch(p[0]); SIM.n++; }
+    else if (SIM.to === 'g') return stop('Testlauf fertig: Gruppenphase komplett.');
+    else { openTies().forEach(ns => { const w = ns[Math.floor(Math.random() * ns.length)]; ns.forEach(n => delete S.tb[n]); S.tb[w] = 1; }); startKO(); }
+  } else if (S.phase === 'ko') {
+    if (SIM.to === 'ko') return stop('Testlauf fertig: KO-Runde gestartet.');
+    const p = pending(), R = compute().length, lim = {q: 2, h: 1, f: 0}[SIM.to];
+    if (!p.length) return stop('Testlauf fertig: Das Turnier ist entschieden. Siegerehrung und Urkunden findest du unter ⚙.');
+    if (lim != null && p.some(m => R - 1 - m.g <= lim)) return stop(`Testlauf fertig: Als Nächstes kommt das ${['Finale', 'Halbfinale', 'Viertelfinale'][lim]}.`);
+    simMatch(p[0]); SIM.n++;
+  } else return stop();
+  if (OV && OV.k === 'set') drawModal();
+  setTimeout(simStep, SIM.sp === 'now' ? 0 : SIM.sp === 'vslow' ? 3000 : 1000);
 }
 function cerHTML() {
   const r = ranking();
   return `<p class="osmall">${r.done ? 'Das Turnier ist entschieden.' : 'Vorläufig: Das Turnier ist noch nicht entschieden.'} Urkunden als Bild (PNG) für jeden Spieler.</p>`
-    + '<div class="ovbtn"><button class="red" data-d="cer">🏆 Siegerehrung zeigen</button><button data-d="urk">📜 Alle Urkunden laden</button><button data-d="urkp">🖨 Urkunden drucken</button></div>'
+    + '<div class="ovbtn"><button class="red" data-d="cer">🏆 Siegerehrung zeigen</button><button class="red" data-d="eval">📱 Auswertung mit QR-Code</button><button data-d="urk">📜 Alle Urkunden laden</button><button data-d="urkp">🖨 Urkunden drucken</button></div>'
     + `<div class="urkl">${r.list.map(x => `<button data-d="urk1" data-n="${esc(x.n)}"><b>${x.pl}.</b> ${esc(x.n)} ⬇</button>`).join('')}</div>`;
 }
 
 $('dockt').onclick = () => { DOCKC = !DOCKC; drawModal(); };
-if (BOARD) initBoard(); else render();
+if (/^#urk=/.test(location.hash)) urkView(); else if (BOARD) initBoard(); else render();
