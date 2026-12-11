@@ -31,6 +31,9 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
   ok('Gruppenphase startet im Dashboard-Modus', await until(() => host.evaluate(() => document.body.classList.contains('tmode'))));
   ok('Zwei Gruppen sichtbar', await until(() => host.evaluate(() => S.groups.length === 2 && [...document.querySelectorAll('.gcard h3')].filter(h => /Gruppe [AB]/.test(h.textContent)).length === 2)));
   ok('Logo wie Startseite rechts im Header', await host.evaluate(() => !!document.querySelector('header .cvmark img[data-logo]') && document.querySelector('header .cvmark .lt b').textContent === 'CVJM Dettingen'));
+  const bk = await until(() => host.evaluate(() => S.bk && CB.st === 'ok' && S.bk), 15000);
+  ok('Cloud-Sicherung angelegt', !!bk, bk);
+  ok('Sicherung liegt in Firebase', await until(() => host.evaluate(async c => { const d = await (await fetch(FB + c + '/backup.json')).json(); return d && JSON.parse(d.s).players.length === 8; }, bk)));
   ok('Gruppen passen ohne Scrollen', await host.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 2), await host.evaluate(() => document.documentElement.scrollHeight + '/' + innerHeight));
 
   const [c1, c2, c3] = await host.evaluate(() => [newBoard(), newBoard(), newBoard()]);
@@ -63,6 +66,8 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
 
   let F = await frame(B);
   ok('Scoreboard mit 2 Spielern', (await F.locator('.sbp').count()) === 2);
+  ok('Walk-on: Namen mit Flagge und GAME ON!', await F.evaluate(() => !document.getElementById('walk').hidden && /GAME ON/.test(document.getElementById('walk').textContent) && document.querySelectorAll('#walk .flag').length === 2));
+  ok('Walk-on verschwindet wieder', await until(() => F.evaluate(() => document.getElementById('walk').hidden), 6000));
   ok('Flaggen zufällig gesetzt', await F.evaluate(() => Array.isArray(G.fl) && G.fl.length === 2 && G.fl[0] !== G.fl[1]), await F.evaluate(() => JSON.stringify(G.fl)));
   ok('Sprechen-Knopf liegt in den Einstellungen', await F.evaluate(() => !!document.querySelector('#set #mic') && !document.querySelector('.row #mic')));
   ok('Schwarzer Hintergrund, weiße Schrift', await F.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)' && getComputedStyle(document.body).color === 'rgb(255, 255, 255)'));
@@ -106,6 +111,12 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
   t = await thr(141); ok('Leg → "Game shot! and the first leg!"', /Game shot! and the first leg!/.test(t), t);
   ok('Danach "… to throw first. Game on!"', /to throw first\. Game on!/.test(t), t);
   ok('Legs im Scoreboard 1 : 0', (await F.locator('#sl0').textContent()) === '1' && (await F.locator('#sl1').textContent()) === '0');
+  const st = await F.evaluate(() => [0, 1, 2, 3, 4, 5].map(k => [document.getElementById('s' + k + '_0').textContent, document.getElementById('s' + k + '_1').textContent]));
+  ok('Statistik: 180er gezählt (2 : 0)', st[1][0] === '2' && st[1][1] === '0', JSON.stringify(st));
+  ok('Statistik: 100+ gezählt (0 : 1)', st[3][0] === '0' && st[3][1] === '1');
+  ok('Statistik: High Finish 141', st[4][0] === '141');
+  ok('Statistik: Best Leg 12 Darts', st[5][0] === '12 D');
+  ok('Statistik: 3-Dart-Schnitt', st[0][0] === (501 / 12 * 3).toFixed(1), st[0][0]);
   for (const v of [180, 0, 180, 0, 141]) t = await thr(v);
   ok('Zweites Leg → "and the second leg!"', /and the second leg!/.test(t), t);
   t = await thr(140); ok('140 → "One hundred and 40!"', /One hundred and 40!/.test(t), t);
@@ -131,6 +142,15 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
   ok('Scheiben nach Neuladen wieder da', await until(() => host.evaluate(cs => cs.every(c => SES[c]), [c1, c2, c3])));
   ok('Laufende Spiele bleiben zugeordnet', await host.evaluate(cs => SES[cs[0]].st === 'run' && SES[cs[1]].st === 'run', [c1, c2]));
 
+  console.log('\nCloud-Sicherung auf neuem Rechner laden');
+  ok('Ergebnis auch in der Cloud', await until(() => host.evaluate(async c => { const d = await (await fetch(FB + c + '/backup.json')).json(); return Object.keys(JSON.parse(d.s).gres).length >= 1; }, bk)));
+  const N = await (await cr.newContext({viewport: {width: 1366, height: 768}})).newPage(); watch(N, 'Neuer Rechner');
+  N.on('dialog', d => d.type() === 'prompt' ? d.accept(bk) : d.accept());
+  await N.goto(BASE); await N.locator('button', {hasText: 'Dartturnier'}).first().click();
+  await N.evaluate(() => cloudLoad());
+  ok('Turnier aus der Cloud geladen (Spieler, Phase, Ergebnisse)', await until(() => N.evaluate(c => S.players.length === 8 && S.phase === 'groups' && Object.keys(S.gres).length >= 1 && S.bk === c, bk)));
+  ok('Geladenes Turnier wird angezeigt', await N.evaluate(() => document.body.classList.contains('tmode')));
+
   console.log('\nEchte Sprachausgabe (Chrome)');
   const V = await (await cr.newContext()).newPage(); await V.goto(BASE);
   const voice = await V.evaluate(async () => { const f = document.createElement('iframe'); document.body.appendChild(f); f.srcdoc = dcDoc({names: ['A', 'B'], start: 501, legs: 1, dout: true, key: 'dc|v|' + Date.now()}, 't'); await new Promise(r => setTimeout(r, 1200)); const w = f.contentWindow; return {api: !!w.speechSynthesis, call: w.document.getElementById('call').checked, test: !!w.document.getElementById('vtest')}; });
@@ -138,7 +158,7 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
 
   ok('Keine Skriptfehler', errs.length === 0, errs.slice(0, 3).join(' | '));
 
-  await host.evaluate(() => Object.keys(SES).forEach(removeBoard)); await sleep(500);
+  await host.evaluate(() => { Object.keys(SES).forEach(removeBoard); rclear(S.bk); }); await sleep(800);
   await cr.close(); await wk.close(); if (srv) srv.kill();
   console.log(`\n${R.length - fails}/${R.length} Tests bestanden` + (fails ? `, ${fails} fehlgeschlagen` : ''));
   process.exit(fails ? 1 : 0);
