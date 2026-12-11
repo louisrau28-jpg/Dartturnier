@@ -431,3 +431,4 @@ body.urkmode>*:not(#urkv){display:none!important}
 .simset label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0;font-weight:600}.simset select,.simset input[type=number]{min-width:170px}
 #simbadge{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:180;background:#1b1a17;color:#ffd23f;border:0;border-radius:999px;padding:10px 20px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer}
 body.urkmode::before,body.urkmode::after{display:none!important}
+.kav{font-style:normal;font-weight:600;font-size:.78em;opacity:.65;margin-left:6px;white-space:nowrap}
