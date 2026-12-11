@@ -207,3 +207,9 @@ Die veröffentlichte Seite ist weiterhin **eine einzige Datei** (funktioniert au
 | `build.py` | baut daraus `dart-turnier.html` (= `index.html` im Repo) |
 
 Ablauf: in `src/` ändern → `python build.py` → `cd tests && node e2e.js` → `dart-turnier.html` als `index.html` hochladen.
+
+## Siegerehrung, Urkunden und 180-Show
+- Bei jeder 180 läuft im Dartcounter eine Show mit Scheinwerfern, Blitzen und Konfetti.
+- Sobald das Finale entschieden ist, erscheint neben „… gewinnt das Turnier!“ der Knopf **Siegerehrung**. Er zeigt das Podest für die Plätze 1–3 und die Turnier-Highlights.
+- Unter **⚙ › Siegerehrung & Urkunden** gibt es eine Urkunde für jeden Spieler als PNG-Bild, einzeln oder alle auf einmal. Dort lassen sich die Urkunden auch direkt drucken (A4 quer).
+- Platzierung: Die beiden Verlierer der Halbfinals werden gemeinsam Dritte. Wer im Viertelfinale ausscheidet, wird Fünfter, und so weiter. Spieler, die in den Gruppen ausgeschieden sind, folgen nach ihrem Gruppenplatz.
