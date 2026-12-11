@@ -198,9 +198,11 @@ function compute() {
 const wn = m => m.w ? (m.w === 'a' ? m.a : m.b) : null;
 const roundName = (e, r) => ['Finale', 'Halbfinale', 'Viertelfinale', 'Achtelfinale'][e] || 'Runde ' + (r + 1);
 
+let KAV = null; // Turnier-Schnitt je Spieler für die KO-Ansicht
 function row(m, side, r, i) {
   const n = m[side], win = m.w === side, lose = m.w && !win, key = r + '-' + i;
-  return `<div class="p${win ? ' win' : ''}${lose ? ' lose' : ''}${gone(n) ? ' gone' : ''}"><span>${n ? esc(n) : m.bye ? '<i>Freilos</i>' : '<i>offen</i>'}</span>${m.a && m.b && !m.bye && (S.kres[key] || !(gone(m.a) || gone(m.b))) ? inp('k', key, side, S.kres[key]) : ''}</div>`;
+  const av = n && KAV && KAV[n] ? `<em class="kav" title="Schnitt im ganzen Turnier">Ø ${KAV[n].toFixed(1)}</em>` : '';
+  return `<div class="p${win ? ' win' : ''}${lose ? ' lose' : ''}${gone(n) ? ' gone' : ''}"><span>${n ? esc(n) : m.bye ? '<i>Freilos</i>' : '<i>offen</i>'}${av}</span>${m.a && m.b && !m.bye && (S.kres[key] || !(gone(m.a) || gone(m.b))) ? inp('k', key, side, S.kres[key]) : ''}</div>`;
 }
 
 // ---------- Anzeige ----------
@@ -250,6 +252,7 @@ function draw() {
     $('ginfo').textContent = (lg() ? `Die besten ${qc(0)} der Tabelle kommen weiter` : `Die besten ${S.adv} jeder Gruppe kommen weiter`) + ' (grün). Sortierung: Punkte (' + S.pw + ' pro Sieg' + (SP().draw ? ', Unentschieden ' + dp() : '') + '), ' + rkList().map(k => RKC[k][0]).join(', ') + ', bei völligem Gleichstand gleicher Platz (' + (S.tie === 'los' ? 'Los' : 'Stechen') + ' an der Weiterkommen-Grenze).' + (SP().counter ? ' Tippe auf ein Ergebnisfeld, um das Spiel mit dem Dartcounter zu spielen.' : '');
   } else {
     const rounds = compute(), R = rounds.length;
+    KAV = null; if (SP().counter) { const T = ptotals(); KAV = {}; Object.values(T).forEach(t => { if (t.avg) KAV[t.n] = t.avg; }); }
     $('lucky').textContent = S.lucky && S.lucky.length ? 'Nachrücker (beste Nichtqualifizierte): ' + S.lucky.join(', ') + '.' : '';
     $('bracket').innerHTML = rounds.map((ms, r) =>
       `<div class="col"><h3>${roundName(R - 1 - r, r)}</h3>${SP().counter ? `<div class="cf">${fmt(['f', 'h', 'q', 'a'][Math.min(3, R - 1 - r)])}</div>` : ''}<div class="slots">${ms.map((m, i) =>
