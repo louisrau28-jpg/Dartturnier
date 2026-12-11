@@ -2,11 +2,13 @@ const {chromium} = require('playwright');
 const {spawn} = require('child_process');
 const fs = require('fs'), path = require('path');
 const OUT = process.argv[2];
+const pwc = async c => { c = await c; await c.addInitScript(() => sessionStorage.setItem('cvjm-pw', 'c6f476b9f0ff469c3b107f73957f5b4724b1be73ea9aebf2868c25be79aff172')); return c; }; // Passwort-Sperre im Test überspringen
+
 (async () => {
   const srv = spawn('python', ['-m', 'http.server', '8766'], {cwd: path.join(__dirname, '..'), stdio: 'ignore'});
   await new Promise(r => setTimeout(r, 1200));
   let f = 0; const ok = (n, c, i = '') => { console.log((c ? '  ✓ ' : '  ✗ ') + n + (i ? '  (' + i + ')' : '')); if (!c) f++; };
-  const b = await chromium.launch(); const ctx = await b.newContext({viewport: {width: 1366, height: 900}, acceptDownloads: true}); const p = await ctx.newPage();
+  const b = await chromium.launch(); const ctx = await pwc(b.newContext({viewport: {width: 1366, height: 900}, acceptDownloads: true})); const p = await ctx.newPage();
   p.on('pageerror', e => { console.log('PAGEERR', e.message); f++; });
   await p.goto('http://localhost:8766/dart-turnier.html'); await p.evaluate(() => localStorage.clear()); await p.reload();
   await p.locator('button', {hasText: 'Dartturnier'}).first().click();
@@ -24,6 +26,16 @@ const OUT = process.argv[2];
   ok('Ausgeschiedene nach Siegen/Legdifferenz/Schnitt sortiert', chk.length === 0, chk.join());
   ok('Option: beide Halbfinal-Verlierer Platz 3', await p.evaluate(() => { S.semi3 = true; const x = ranking().list.slice(0, 4).map(x => x.pl).join(); S.semi3 = false; return x === '1,2,3,3'; }));
   ok('Völliger Gleichstand = gleicher Platz', await p.evaluate(() => { const T = ptotals(); const ns = Object.keys(T).slice(4); const z = {s: 1, d: 0, avg: 50, lf: 2}; const a = Object.assign({n: 'x'}, z), b = Object.assign({n: 'y'}, z); return rkCmp(a, b) === 0; }));
+  ok('Turnierende: Sieger groß mit Konfetti', await (async () => { for (let i = 0; i < 20; i++) { if (await p.evaluate(() => !!document.querySelector('#winov .wname') && document.querySelector('#winov .wname').textContent === ranking().list[0].n && document.querySelectorAll('#winov .cconf i').length > 50)) return true; await p.waitForTimeout(200); } return false; })());
+  if (OUT) { await p.waitForTimeout(2500); await p.screenshot({path: OUT + '/sieger.png'}); }
+  ok('Sieger bleibt stehen', await p.evaluate(() => !!document.querySelector('#winov')));
+  await p.click('#winov .wnext'); await p.waitForTimeout(900);
+  ok('Danach Siegerehrung', await p.evaluate(() => !document.querySelector('#winov') && !!document.querySelector('#cer .cerst')));
+  await p.waitForTimeout(3500); await p.click('#cer .cnext'); await p.waitForTimeout(400);
+  ok('Danach Urkunden-Auswahl', await p.evaluate(() => !document.querySelector('#cer') && document.querySelectorAll('#evalp .evc').length === 8));
+  await p.evaluate(() => document.getElementById('evalp').remove());
+  ok('Finale kommt nur einmal', await p.evaluate(async () => { render(); await new Promise(r => setTimeout(r, 900)); return !document.querySelector('#winov'); }));
+  ok('KO-Ausgeschiedene nach Average platziert', await p.evaluate(() => { const T = ptotals(), L = ranking().list.slice(2, 4); return L.length < 2 || L[0].pl === L[1].pl || T[L[0].n].avg >= T[L[1].n].avg; }));
   ok('Auswertung-Button im Banner', await p.evaluate(() => !!document.querySelector('#champ [data-d=eval]')));
   await p.click('#champ [data-d=eval]'); await p.waitForTimeout(400);
   ok('Auswertung mit 8 QR-Codes', await p.evaluate(() => document.querySelectorAll('#evalp .evc svg.qr').length === 8));
@@ -59,6 +71,7 @@ const OUT = process.argv[2];
   await p.evaluate(() => { SIM.to = 'q'; SIM.sp = 'now'; SIM.np = 12; SIM.run = true; SIM.n = 0; window.alert = m => (window.__al = m); simStep(); });
   await p.waitForTimeout(4000);
   ok('Testlauf bis Viertelfinale', await p.evaluate(() => !SIM.run && S.phase === 'ko' && pending().length > 0 && pending().every(m => compute().length - 1 - m.g === 2)), await p.evaluate(() => (window.__al || '') + ' / ' + S.phase + ' ' + pending().map(m => m.gt).join(',')));
+  ok('Average live während des Spiels', await p.evaluate(() => { const m = pending()[0], before = (ptotals()[m.p[0]] || {}).avg; liveSet(m.id, m.p, [{t: 180 * 9, n: 9, m: 9, h: 0, l: 0}, {t: 90, n: 9, m: 0, h: 0, l: 0}]); const after = ptotals()[m.p[0]].avg; draw(); return after > before && [...document.querySelectorAll('.kav')].some(e => e.textContent === 'Ø ' + after.toFixed(1)); }));
   await p.evaluate(() => { SIM.to = 'all'; SIM.max = 2; SIM.run = true; SIM.n = 0; simStep(); }); await p.waitForTimeout(1500);
   ok('Testlauf mit Höchstzahl hält an', await p.evaluate(() => !SIM.run && SIM.n === 2));
   await p.evaluate(() => { SIM.max = 0; SIM.run = true; SIM.n = 0; simStep(); }); await p.waitForTimeout(3000);
