@@ -179,3 +179,31 @@ node e2e.js
 ```
 
 Er braucht `dart-turnier.html` im Ordner darüber (startet selbst einen lokalen Server auf Port 8765). `node icons.js` erzeugt die App-Icons neu.
+
+## Walk-on und Live-Statistik
+
+- **Walk-on:** Beim Start jedes Matches fliegen beide Namen mit Flagge auf schwarz-rotem Grund rein, dazu „VS“ und „GAME ON!“ (ca. 3 Sekunden, antippen überspringt).
+- **Live-Statistik** unter dem Scoreboard, Werte links und rechts wie bei der PDC-Einblendung, der bessere Wert gelb: 3-Dart-Schnitt, 180, 140+, 100+, High Finish, Best Leg (Darts), Darts im laufenden Leg. Bei „Einzelne Darts“ zählen die echten Darts, bei „Summe pro Aufnahme“ 3 Darts pro Aufnahme. Auf dem Handy im Vollbild ausgeblendet (Platz).
+
+## Cloud-Sicherung
+
+- Der Turnierstand wird nach jeder Änderung automatisch in Firebase gesichert, unter einem eigenen 4-stelligen Code. Der Code steht im ⚙ Einstellungsmenü unter „Cloud-Sicherung“, mit grünem Punkt und Uhrzeit der letzten Sicherung. Ohne Internet wird alle 30 s neu versucht.
+- **Wiederherstellen** (z. B. Rechner abgestürzt): auf irgendeinem Rechner die Seite öffnen → Dartturnier → ⚙ → „☁ Aus Cloud laden …“ → Code eingeben. Laufende Scheiben einfach neu verbinden.
+- Hinweis: Wer den 4-stelligen Code kennt, kann die Sicherung lesen (Spielernamen und Ergebnisse). Keine weiteren persönlichen Daten.
+
+## Aufbau des Codes (für Änderungen)
+
+Die veröffentlichte Seite ist weiterhin **eine einzige Datei** (funktioniert auch offline per Doppelklick). Bearbeitet wird aber in `src/`, danach `python build.py` ausführen:
+
+| Datei | Inhalt |
+|---|---|
+| `src/index.html` | Grundgerüst der Seite |
+| `src/app.css` | Aussehen Turnierseite / Dashboard |
+| `src/app.js` | Programm: Turnier, Dashboard, Scheiben, Firebase, Cloud-Sicherung |
+| `src/dartcounter.html` | Dartcounter/Scoreboard auf den Scheiben (normale HTML-Datei) |
+| `src/vendor/qrcode.js` | QR-Code-Bibliothek (MIT) |
+| `src/fonts/` | Source Sans Pro, Barlow Condensed (OFL) |
+| `src/assets/cvjm-logo.png` | Standard-Logo |
+| `build.py` | baut daraus `dart-turnier.html` (= `index.html` im Repo) |
+
+Ablauf: in `src/` ändern → `python build.py` → `cd tests && node e2e.js` → `dart-turnier.html` als `index.html` hochladen.
