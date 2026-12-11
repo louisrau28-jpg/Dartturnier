@@ -1,6 +1,6 @@
 const DC_HTML = /*@string dartcounter.html*/;
 const KEY = 'dartturnier-v2';
-const DEF = () => ({players: [], phase: 'setup', name: '', pw: 2, lko: 8, mst: {}, mavg: {}, tb: {}, seq: [], room: '', sgs: {}, sel: [], sf: {start: 501, dout: true, legs: 2}, wd: [], wd0: [], mode: 'groups', manual: false, tid: 0, dc: {start: 501, lg: 2, lk: 3, lf: 3, dout: true}, lgames: 2, gsize: 5, assign: 'random', am: {}, ag: 0, adv: 2, fill: true, groups: [], fx: [], lucky: [], gres: {}, order: [], kres: {}, rk: ['s', 'd', 'avg'], tie: 'stechen', semi3: false});
+const DEF = () => ({players: [], phase: 'setup', name: '', pw: 2, lko: 8, mst: {}, mavg: {}, tb: {}, seq: [], room: '', sgs: {}, sel: [], sf: {start: 501, dout: true, legs: 2}, wd: [], wd0: [], mode: 'groups', manual: false, tid: 0, dc: {start: 501, lg: 2, lk: 3, lf: 3, dout: true}, lgames: 2, gsize: 5, assign: 'random', am: {}, ag: 0, adv: 2, fill: true, groups: [], fx: [], lucky: [], gres: {}, order: [], kres: {}, rk: ['s', 'd', 'avg'], rkko: ['avg', 's', 'd'], tie: 'stechen', semi3: false});
 let S = DEF();
 const SPORTS = {
   dart: {icon: '🎯', name: 'Dartturnier', desc: 'Gruppen oder Zufallsspiele, KO-Runde, Dartcounter und Statistiken.', unit: 'Legs', counter: true, draw: false, pw: 2},
@@ -78,12 +78,14 @@ function fixtures(n) {
 // ---------- Rangfolge: Kriterien frei einstellbar (Einstellungen › Platzierung) ----------
 const RKC = {s: ['Siege', x => x.s], d: ['Legdifferenz', x => x.d], avg: ['Schnitt (Ø)', x => Math.round((x.avg || 0) * 100)], lf: ['Gewonnene Legs', x => x.lf], gp: ['Gruppenplatz', x => -(x.gp || 0)]};
 const rkList = () => (Array.isArray(S.rk) ? S.rk : ['s', 'd', 'avg']).filter(k => RKC[k]);
-function rkCmp(a, b, pts) { // <0: a vor b; 0: völliger Gleichstand
+const rkKO = () => (Array.isArray(S.rkko) ? S.rkko : ['avg', 's', 'd']).filter(k => RKC[k]);
+function rkCmp(a, b, pts, L) { // <0: a vor b; 0: völliger Gleichstand
   if (pts && b.pts !== a.pts) return b.pts - a.pts;
-  for (const k of rkList()) { const f = RKC[k][1], v = f(b) - f(a); if (v) return v; }
+  for (const k of L || rkList()) { const f = RKC[k][1], v = f(b) - f(a); if (v) return v; }
   return 0;
 }
 function table(gi) {
+  const MA = mstAll();
   const st = S.groups[gi].map(n => ({n, tt: 0, tn: 0, sp: 0, s: 0, u: 0, nl: 0, lf: 0, la: 0, pts: 0}));
   fixes(gi).forEach(([i, j]) => {
     const r = S.gres[gi + ':' + i + ':' + j]; if (!okG(r)) { const ga = gone(st[i].n), gb = gone(st[j].n); if (ga !== gb) { const w = st[ga ? j : i], l = st[ga ? i : j]; w.sp++; l.sp++; w.s++; l.nl++; w.pts += S.pw; } return; }
@@ -92,7 +94,7 @@ function table(gi) {
     if (r.a > r.b) { a.s++; b.nl++; a.pts += S.pw; } else if (r.a < r.b) { b.s++; a.nl++; b.pts += S.pw; } else { a.u++; b.u++; a.pts += dp(); b.pts += dp(); }
   });
   fixes(gi).forEach(([i, j]) => { // Schnitt aus den Dartcounter-Spielen
-    const m = S.mst['g:' + gi + ':' + i + ':' + j];
+    const m = MA['g:' + gi + ':' + i + ':' + j];
     if (m) { st[i].tt += m.st[0].t; st[i].tn += m.st[0].n; st[j].tt += m.st[1].t; st[j].tn += m.st[1].n; }
   });
   st.forEach(x => {
@@ -198,6 +200,10 @@ function compute() {
 const wn = m => m.w ? (m.w === 'a' ? m.a : m.b) : null;
 const roundName = (e, r) => ['Finale', 'Halbfinale', 'Viertelfinale', 'Achtelfinale'][e] || 'Runde ' + (r + 1);
 
+const LIVE = {}; // laufende Spiele: Zwischenstand für den Live-Schnitt (nicht gespeichert)
+let LIVET = 0;
+function liveSet(id, p, st) { if (S.mst[id]) return; LIVE[id] = {p, st}; clearTimeout(LIVET); LIVET = setTimeout(() => { if (H.view === 'sport' && !OV && !MD) render(); else draw(); }, 250); }
+const mstAll = () => { Object.keys(LIVE).forEach(k => { if (S.mst[k] || !pending().some(m => m.id === k)) delete LIVE[k]; }); return Object.assign({}, LIVE, S.mst); };
 let KAV = null; // Turnier-Schnitt je Spieler für die KO-Ansicht
 function row(m, side, r, i) {
   const n = m[side], win = m.w === side, lose = m.w && !win, key = r + '-' + i;
@@ -258,6 +264,7 @@ function draw() {
       `<div class="col"><h3>${roundName(R - 1 - r, r)}</h3>${SP().counter ? `<div class="cf">${fmt(['f', 'h', 'q', 'a'][Math.min(3, R - 1 - r)])}</div>` : ''}<div class="slots">${ms.map((m, i) =>
         `<div class="slot${r > 0 ? ' in' : ''}${r < R - 1 ? (i % 2 ? ' bot' : ' top') : ''}"><div class="match${m.bye ? ' bye' : ''}${!m.bye && winOf(S.kres[r + '-' + i]) && PREVK && !PREVK.has(r + '-' + i) ? ' fresh' : ''}">${row(m, 'a', r, i)}${row(m, 'b', r, i)}</div></div>`).join('')}</div></div>`).join('');
     const champ = wn(rounds[R - 1][0]);
+    if (champ && S.cel !== S.tid && !SIM.quiet) { S.cel = S.tid; save(); setTimeout(() => finale(champ), 600); }
     $('champ').innerHTML = champ ? `<div class="champ"><span aria-hidden="true">🏆</span> ${esc(champ)} gewinnt das Turnier! <button class="cerb" data-d="cer">Siegerehrung ▸</button><button class="cerb" data-d="eval">Auswertung mit QR-Code ▸</button></div>` : '';
   }
 }
@@ -281,6 +288,7 @@ function boardSVG() {
   return `<svg viewBox="-128 -128 256 256" class="spin"><defs><radialGradient id="shine" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><g class="rot">${g}</g><circle r="125" fill="url(#shine)"/><circle r="126" fill="none" stroke="#2a2a2a" stroke-width="3"/></svg>`;
 }
 $('logo').innerHTML = boardSVG();
+{ const bg = document.createElement('div'); bg.id = 'bgboard'; bg.setAttribute('aria-hidden', 'true'); bg.innerHTML = boardSVG().replace(/shine/g, 'shine2'); document.body.prepend(bg); } // leichter Dartscheiben-Hintergrund
 let PREVDONE = null, PREVK = null, LASTPHASE = '';
 function render() {
   const hub = H.view === 'hub';
@@ -416,6 +424,7 @@ document.addEventListener('click', e => {
 });
 window.addEventListener('message', e => {
   const d = e.data;
+  if (d && d.dc === 'live') { const w = DCW.find(x => x.win === e.source); if (w && !w.done && Array.isArray(d.st)) liveSet(w.id, w.p, d.st); return; }
   if (!d || !['done', 'next', 'back', 'pick'].includes(d.dc)) return;
   const w = DCW.find(x => x.win === e.source); if (!w) return; // aus welchem Fenster kommt die Meldung
   if (d.dc === 'done') { if (Array.isArray(d.st)) S.mst[w.id] = {p: w.p, st: d.st}; w.done = true; LS = d.ls; setRes(w.isG, w.key, d.a, d.b); }
@@ -439,7 +448,7 @@ function dropK() { Object.keys(S.mst).forEach(k => { if (k[0] === 'k') delete S.
 
 function statsHTML() {
   const P = {};
-  Object.values(S.mst).forEach(m => m.p.forEach((n, i) => {
+  Object.values(mstAll()).forEach(m => m.p.forEach((n, i) => {
     const x = P[n] = P[n] || {n, sp: 0, t: 0, z: 0, m: 0, h: 0}, q = m.st[i];
     x.sp++; x.t += q.t; x.z += q.n; x.m += q.m; x.h = Math.max(x.h, q.h);
   }));
@@ -733,6 +742,7 @@ function onSes(c, m) { // Meldungen von der Scheibe
     x.seen = Date.now(); S.seq = S.seq.filter(e => e.id !== m.id); save();
     x.st = 'idle'; x.mi = null; saveSes(); rput(c, 'start', null); x.list = ''; syncBoards(); render(); return;
   }
+  if (m.t === 'live' && !m._old && x.st === 'run' && x.mi && m.id === x.mi.id && m.tid === S.tid && Array.isArray(m.st)) { liveSet(m.id, x.mi.names || [x.mi.a, x.mi.b], m.st); return; }
   if (m.t === 'done' && x.st === 'run' && x.mi && m.id === x.mi.id && m.tid === S.tid) {
     x.seen = Date.now();
     if (Array.isArray(m.st)) S.mst[m.id] = {p: x.mi.names || [x.mi.a, x.mi.b], st: m.st};
@@ -1049,6 +1059,7 @@ function bdraw() {
 window.addEventListener('message', e => { // Dartcounter-Meldungen an den Turnier-Rechner weitergeben
   if (!BOARD || !BR || e.source !== $('bfr').contentWindow) return;
   const d = e.data;
+  if (d && d.dc === 'live' && BR && BR.cur) { const n = Date.now(); if (n - (BR.lt || 0) > 1500) { BR.lt = n; rput(BR.code, 'live', {t: 'live', id: BR.cur.id, tid: BR.cur.tid, st: d.st}); } else { clearTimeout(BR.ltt); BR.ltt = setTimeout(() => { BR.lt = Date.now(); if (BR && BR.cur) rput(BR.code, 'live', {t: 'live', id: BR.cur.id, tid: BR.cur.tid, st: d.st}); }, 1500); } return; }
   if (d && d.dc === 'done' && BR.cur) {
     if (BR.cur.doneSent) return; BR.cur.doneSent = true;
     rpost(BR.code, {t: 'done', id: BR.cur.id, tid: BR.cur.tid, a: d.a, b: d.b, ls: d.ls, st: d.st});
@@ -1097,7 +1108,7 @@ $('sback').onclick = () => { S.phase = 'setup'; save(); render(); };
 function pstats() {
   const P = {};
   S.players.forEach(n => P[n] = {n, sp: 0, t: 0, z: 0, m: 0, h: 0, l: 0});
-  Object.values(S.mst).forEach(m => m.p.forEach((n, i) => {
+  Object.values(mstAll()).forEach(m => m.p.forEach((n, i) => {
     const x = P[n] = P[n] || {n, sp: 0, t: 0, z: 0, m: 0, h: 0, l: 0}, q = m.st[i] || {};
     x.sp++; x.t += q.t || 0; x.z += q.n || 0; x.m += q.m || 0; x.h = Math.max(x.h, q.h || 0);
     if (q.l && (!x.l || q.l < x.l)) x.l = q.l;
@@ -1119,17 +1130,17 @@ function ptotals() { // Bilanz über das ganze Turnier: Siege, Legs, Schnitt, Gr
 }
 function ranking() { // {done, list:[{n, pl}]}; gleiche Bilanz = gleicher Platz
   const T = ptotals(), out = [], seen = new Set();
-  const block = (names, base, same) => { // Spieler, die in derselben Runde ausgeschieden sind
-    const L = names.filter(n => n && !seen.has(n)).map(n => T[n] || {n, s: 0, d: 0, avg: 0, lf: 0});
-    L.sort((a, b) => rkCmp(a, b) || a.n.localeCompare(b.n));
-    L.forEach((x, i) => { seen.add(x.n); out.push({n: x.n, pl: same ? base : i && !rkCmp(x, L[i - 1]) ? out[out.length - 1].pl : base + i}); });
+  const block = (names, base, same, L) => { // Spieler, die in derselben Runde ausgeschieden sind
+    const X = names.filter(n => n && !seen.has(n)).map(n => T[n] || {n, s: 0, d: 0, avg: 0, lf: 0});
+    X.sort((a, b) => rkCmp(a, b, false, L) || a.n.localeCompare(b.n));
+    X.forEach((x, i) => { seen.add(x.n); out.push({n: x.n, pl: same ? base : i && !rkCmp(x, X[i - 1], false, L) ? out[out.length - 1].pl : base + i}); });
   };
   let done = false;
   if (S.phase === 'ko' && S.order && S.order.length) {
     const rd = compute(), R = rd.length, fin = rd[R - 1][0], ch = wn(fin);
     done = !!ch;
     if (ch) { block([ch], 1); block([fin.w === 'a' ? fin.b : fin.a], 2); }
-    for (let r = R - 2; r >= 0; r--) block(rd[r].filter(m => m.w && !m.bye).map(m => m.w === 'a' ? m.b : m.a), Math.pow(2, R - 1 - r) + 1, S.semi3 && r === R - 2);
+    for (let r = R - 2; r >= 0; r--) block(rd[r].filter(m => m.w && !m.bye).map(m => m.w === 'a' ? m.b : m.a), Math.pow(2, R - 1 - r) + 1, S.semi3 && r === R - 2, rkKO());
   } else if (S.phase === 'groups' && lg() && S.groups && S.groups[0]) {
     let tot = 0, dn = 0; fixes(0).forEach(([i, j]) => { tot++; if (okG(S.gres['0:' + i + ':' + j])) dn++; });
     done = tot > 0 && dn === tot; table(0).forEach(x => { seen.add(x.n); out.push({n: x.n, pl: x.pl}); });
@@ -1144,7 +1155,16 @@ function hlights(P) {
   };
   return [['Bester Schnitt', best(x => x.avg, v => v.toFixed(1))], ['Meiste 180er', best(x => x.m, v => v)], ['Höchstes Finish', best(x => x.h, v => v)], ['Bestes Leg', best(x => x.l, v => v + ' Darts', true)]].filter(x => x[1]);
 }
-function showCer() {
+function finale(champ) { // Turnierende: Sieger groß, dann Siegerehrung, dann Urkunden
+  OV = null; MD = null; drawModal();
+  let conf = ''; const C = ['#ffd23f', '#d3202a', '#fff', '#1f8a4c', '#3b82f6']; for (let k = 0; k < 140; k++) conf += `<i style="left:${(Math.random() * 100).toFixed(1)}%;background:${C[k % 5]};animation-delay:${(Math.random() * 6).toFixed(2)}s;animation-duration:${(3 + Math.random() * 3).toFixed(1)}s"></i>`;
+  const d = document.createElement('div'); d.id = 'winov';
+  d.innerHTML = `<div class="cconf">${conf}</div><div class="wbeam w1"></div><div class="wbeam w2"></div><div class="wcup">🏆</div><div class="wlab">Turniersieger</div><div class="wname"></div><div class="wsub">${esc(S.name.trim() || SP().name)} · CVJM Dettingen</div><button class="wnext">Weiter zur Siegerehrung ▸</button>`;
+  d.querySelector('.wname').textContent = champ; document.body.appendChild(d);
+  let t; const next = () => { clearTimeout(t); if (!d.isConnected) return; d.classList.add('out'); setTimeout(() => { d.remove(); showCer(true); }, 500); };
+  d.querySelector('.wnext').onclick = next; t = setTimeout(next, 12000);
+}
+function showCer(auto) {
   OV = null; drawModal();
   const {list} = ranking(), P = pstats(), at = p => list.filter(x => x.pl === p).map(x => esc(x.n)).join('<br>') || '–';
   const st = (p, cls, h) => `<div class="cerst ${cls}"><div class="cnm">${at(p)}</div><div class="cbl" style="--h:${h}"><b>${p}</b></div></div>`;
@@ -1152,8 +1172,10 @@ function showCer() {
   const d = document.createElement('div'); d.id = 'cer';
   d.innerHTML = `<div class="cconf">${conf}</div><button class="cx" aria-label="Schließen">×</button><h2>${esc(S.name.trim() || SP().name)}</h2><p class="csub">Siegerehrung</p>
     <div class="cpod">${st(2, 's2', '55%')}${st(1, 's1', '80%')}${st(3, 's3', '38%')}</div>
-    <div class="chl">${hlights(P).map(([t, x]) => `<div><small>${t}</small><b>${esc(x.v)}</b><span>${esc(x.n)}</span></div>`).join('')}</div>`;
-  d.onclick = e => { if (e.target.closest('.cx')) d.remove(); };
+    <div class="chl">${hlights(P).map(([t, x]) => `<div><small>${t}</small><b>${esc(x.v)}</b><span>${esc(x.n)}</span></div>`).join('')}</div><button class="cnext">Weiter zu den Urkunden ▸</button>`;
+  let at0; const toEval = () => { clearTimeout(at0); if (d.isConnected) { d.remove(); showEval(); } };
+  d.onclick = e => { if (e.target.closest('.cx')) { clearTimeout(at0); d.remove(); } else if (e.target.closest('.cnext')) toEval(); };
+  if (auto) at0 = setTimeout(toEval, 20000);
   document.body.appendChild(d);
 }
 function loadImg(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
@@ -1208,15 +1230,18 @@ async function printUrk() {
 }
 function rkHTML() {
   const R = rkList(), opt = (cur, i) => `<select data-rkc="${i}"><option value="">– keins –</option>${Object.keys(RKC).filter(k => SP().counter || k !== 'avg').map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${RKC[k][0]}</option>`).join('')}</select>`;
-  return `<div class="gcard pmin rkset"><p class="osmall">Reihenfolge, nach der Spieler verglichen werden: in der Gruppentabelle nach den Punkten, bei der Endplatzierung für alle, die in derselben Runde ausgeschieden sind (z.&nbsp;B. Viertelfinale, Achtelfinale, Gruppenphase).</p>`
+  return `<div class="gcard pmin rkset"><p class="osmall">Reihenfolge, nach der Spieler verglichen werden: in der Gruppentabelle nach den Punkten, bei der Endplatzierung für alle, die in der Gruppenphase ausgeschieden sind.</p>`
     + [0, 1, 2, 3].map(i => `<label>${i + 1}. Kriterium ${opt(R[i] || '', i)}</label>`).join('')
+    + `<p class="osmall"><b>KO-Phase:</b> Wer in derselben KO-Runde ausscheidet (z.&nbsp;B. Viertelfinale), wird so platziert:</p>`
+    + [0, 1, 2].map(i => `<label>${i + 1}. Kriterium ${opt(rkKO()[i] || '', i).replace('data-rkc=', 'data-rkk=')}</label>`).join('')
     + `<p class="osmall">Ist alles gleich, bekommen die Spieler denselben Platz (z.&nbsp;B. beide Platz 1).</p>`
     + `<label>Gleichstand an der Weiterkommen-Grenze <select data-d="tie"><option value="stechen"${S.tie !== 'los' ? ' selected' : ''}>Stechen (KO-Start wartet)</option><option value="los"${S.tie === 'los' ? ' selected' : ''}>Los entscheidet automatisch</option></select></label>`
     + `<label class="ochk"><input type="checkbox" data-d="semi3"${S.semi3 ? ' checked' : ''}> Beide Halbfinal-Verlierer auf Platz 3</label></div>`;
 }
 document.addEventListener('change', e => {
   const t = e.target; if (BOARD || !t.dataset) return;
-  if (t.dataset.rkc != null) { const R = rkList().slice(); R[+t.dataset.rkc] = t.value; S.rk = R.filter((k, i) => k && R.indexOf(k) === i); save(); render(); drawModal(); }
+  if (t.dataset.rkk != null) { const R = rkKO().slice(); R[+t.dataset.rkk] = t.value; S.rkko = R.filter((k, i) => k && R.indexOf(k) === i); save(); render(); drawModal(); }
+  else if (t.dataset.rkc != null) { const R = rkList().slice(); R[+t.dataset.rkc] = t.value; S.rk = R.filter((k, i) => k && R.indexOf(k) === i); save(); render(); drawModal(); }
   else if (t.dataset.d === 'tie') { S.tie = t.value; save(); render(); }
   else if (t.dataset.d === 'semi3') { S.semi3 = t.checked; save(); render(); }
 });
@@ -1298,4 +1323,20 @@ function cerHTML() {
 }
 
 $('dockt').onclick = () => { DOCKC = !DOCKC; drawModal(); };
-if (/^#urk=/.test(location.hash)) urkView(); else if (BOARD) initBoard(); else render();
+// ---------- Passwort-Sperre (Dashboard) ----------
+const PWH = 'c6f476b9f0ff469c3b107f73957f5b4724b1be73ea9aebf2868c25be79aff172'; // SHA-256 von 'cvjm-dart:' + Passwort
+async function pwHash(p) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cvjm-dart:' + p)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+function pwGate(go) {
+  let ok = false; try { ok = sessionStorage.getItem('cvjm-pw') === PWH; } catch (e) {}
+  if (ok) return go();
+  document.body.classList.add('pwmode');
+  const d = document.createElement('div'); d.id = 'pwgate';
+  d.innerHTML = `<form><div class="pwlogo">${boardSVG()}</div><h1>Dartturnier</h1><p>CVJM Dettingen · Bitte Passwort eingeben</p><input type="password" inputmode="numeric" autocomplete="current-password" aria-label="Passwort" placeholder="Passwort" autofocus><button>Weiter</button><p class="pwerr" hidden>Falsches Passwort.</p></form>`;
+  document.body.appendChild(d);
+  const f = d.querySelector('form'), i = d.querySelector('input');
+  f.onsubmit = async e => { e.preventDefault(); let h = ''; try { h = await pwHash(i.value); } catch (x) {}
+    if (h === PWH) { try { sessionStorage.setItem('cvjm-pw', h); } catch (x) {} d.remove(); document.body.classList.remove('pwmode'); go(); }
+    else { d.querySelector('.pwerr').hidden = false; i.value = ''; f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); i.focus(); } };
+  setTimeout(() => i.focus(), 50);
+}
+if (/^#urk=/.test(location.hash)) urkView(); else if (BOARD) initBoard(); else pwGate(render);
