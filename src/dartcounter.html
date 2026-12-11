@@ -566,8 +566,16 @@ $('back').onclick=()=>{
   if(host){$('game').hidden=true;$('opick').hidden=false;$('olist').innerHTML='<p class="meta">Lade offene Spiele …</p>';try{host.postMessage({dc:'back'},'*')}catch(e){}}else render();
 };
 document.addEventListener('touchmove',e=>{if(document.documentElement.classList.contains('fit')&&!e.target.closest('.setp,#opick .card'))e.preventDefault()},{passive:false});
-document.addEventListener('pointerdown',()=>{if(document.documentElement.classList.contains('fit'))try{(window.opener||parent).postMessage({dc:'tap'},'*')}catch(e){}},true);
-window.addEventListener('message',e=>{const d=e.data;if(d&&d.dc==='fit'){document.documentElement.classList.toggle('fit',!!d.on);scrollTo(0,0);return}if(!d||d.dc!=='list')return;
+let PFS=true; // ist der Turnier-Rahmen (iPad) gerade im Vollbild?
+const ownFS=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+function goFS(){ // im Tipp-Ereignis selbst: der Dartcounter geht direkt ins Vollbild, falls der Rahmen es verloren hat
+  if(PFS||ownFS())return;const e=document.documentElement,r=e.requestFullscreen||e.webkitRequestFullscreen;
+  try{if(r){const p=r.call(e);if(p&&p.catch)p.catch(()=>{})}}catch(x){}}
+document.addEventListener('pointerdown',()=>{if(document.documentElement.classList.contains('fit')){try{(window.opener||parent).postMessage({dc:'tap'},'*')}catch(e){}}},true);
+document.addEventListener('pointerup',()=>{if(document.documentElement.classList.contains('fit'))goFS()},true);
+document.addEventListener('gesturestart',e=>{if(document.documentElement.classList.contains('fit'))e.preventDefault()},{passive:false});
+let LT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(document.documentElement.classList.contains('fit')&&n-LT<350&&!e.target.closest('input,select,textarea'))e.preventDefault();LT=n},{passive:false}); // kein Doppeltipp-Zoom
+window.addEventListener('message',e=>{const d=e.data;if(d&&d.dc==='fit'){document.documentElement.classList.toggle('fit',!!d.on);if('fs' in d)PFS=!!d.fs;if(!d.on&&ownFS())try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(x){}scrollTo(0,0);return}if(!d||d.dc!=='list')return;
   $('olist').innerHTML=d.items.length?d.items.map(i=>'<button class="ogame" data-id="'+esc(i.id)+'"'+(i.busy?' disabled':'')+'><b>'+esc(i.p.join(' gegen '))+'</b><small>'+esc(i.gt)+(i.busy?' · spielt gerade':'')+'</small></button>').join(''):'<p class="meta">Gerade ist kein anderes Spiel frei.</p>';
 });
 $('olist').onclick=e=>{const b=e.target.closest('[data-id]');if(!b||b.disabled)return;$('olist').innerHTML='<p class="meta">Spiel wird gestartet …</p>';try{(window.opener||parent).postMessage({dc:'pick',id:b.dataset.id},'*')}catch(_){}};
