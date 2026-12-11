@@ -237,7 +237,7 @@ function draw() {
       `<div class="col"><h3>${roundName(R - 1 - r, r)}</h3>${SP().counter ? `<div class="cf">${fmt(['f', 'h', 'q', 'a'][Math.min(3, R - 1 - r)])}</div>` : ''}<div class="slots">${ms.map((m, i) =>
         `<div class="slot${r > 0 ? ' in' : ''}${r < R - 1 ? (i % 2 ? ' bot' : ' top') : ''}"><div class="match${m.bye ? ' bye' : ''}${!m.bye && winOf(S.kres[r + '-' + i]) && PREVK && !PREVK.has(r + '-' + i) ? ' fresh' : ''}">${row(m, 'a', r, i)}${row(m, 'b', r, i)}</div></div>`).join('')}</div></div>`).join('');
     const champ = wn(rounds[R - 1][0]);
-    $('champ').innerHTML = champ ? `<div class="champ"><span aria-hidden="true">🏆</span> ${esc(champ)} gewinnt das Turnier!</div>` : '';
+    $('champ').innerHTML = champ ? `<div class="champ"><span aria-hidden="true">🏆</span> ${esc(champ)} gewinnt das Turnier! <button class="cerb" data-d="cer">Siegerehrung ▸</button></div>` : '';
   }
 }
 
@@ -809,6 +809,7 @@ function ovHTML() {
       + `<p class="osmall">${dot(RST === 'verbunden' ? 'on' : Object.keys(SES).length ? 'off' : 'wait')} Datenbank: ${esc(RST || '–')} · Firebase, braucht Internet</p>` : '')
     + (run ? tog('pm', 'Spieler nachmelden oder ausscheiden', `<div class="gcard pmin">${pmHTML()}</div>`) : '')
     + (run ? sec('Ergebnisse') + `<label class="ochk"><input type="checkbox" data-d="man"${S.manual || !SP().counter ? ' checked' : ''}${SP().counter ? '' : ' disabled'}> Ergebnisse von Hand eintragen (ohne Dartcounter)</label>` : '')
+    + (run && S.phase !== 'single' ? sec('Siegerehrung & Urkunden') + cerHTML() : '')
     + (run && SP().counter ? tog('st', 'Statistiken', `<div class="gcard pmin">${statsHTML()}</div>`) : '')
     + (info ? tog('rg', 'Regeln: wer kommt weiter?', `<p class="osmall">${esc(info)}</p>`) : '')
     + sec('Turnier') + '<div class="ovbtn">'
@@ -901,6 +902,10 @@ document.addEventListener('click', e => {
   else if (a === 'proxy') { const t = b.dataset.t; if (t === 'home' || t === 'gback' || t === 'kback' || t === 'sback') OV = null; drawModal(); $(t).click(); drawModal(); }
   else if (a === 'tog') { OV[b.dataset.k] = !OV[b.dataset.k]; drawModal(); }
   else if (a === 'cbload') cloudLoad();
+  else if (a === 'cer') showCer();
+  else if (a === 'urk') dlUrk();
+  else if (a === 'urk1') dlUrk([b.dataset.n]);
+  else if (a === 'urkp') printUrk();
   else if (a === 'print') { OV = null; drawModal(); setTimeout(() => window.print(), 50); }
   else if (a === 'close') { MD = null; drawModal(); render(); }
   else if (a === 'grp') { MD.g = +b.dataset.g; drawModal(); }
@@ -1048,6 +1053,108 @@ $('sgo').onclick = () => {
   S.sel = []; save(); askStart('s', key); render();
 };
 $('sback').onclick = () => { S.phase = 'setup'; save(); render(); };
+
+// ---------- Siegerehrung, Highlights, Urkunden ----------
+function pstats() {
+  const P = {};
+  S.players.forEach(n => P[n] = {n, sp: 0, t: 0, z: 0, m: 0, h: 0, l: 0});
+  Object.values(S.mst).forEach(m => m.p.forEach((n, i) => {
+    const x = P[n] = P[n] || {n, sp: 0, t: 0, z: 0, m: 0, h: 0, l: 0}, q = m.st[i] || {};
+    x.sp++; x.t += q.t || 0; x.z += q.n || 0; x.m += q.m || 0; x.h = Math.max(x.h, q.h || 0);
+    if (q.l && (!x.l || q.l < x.l)) x.l = q.l;
+  }));
+  Object.values(P).forEach(x => x.avg = x.z ? x.t / x.z : 0);
+  return P;
+}
+function ranking() { // {done, list:[{n, pl}]}
+  const out = [], seen = new Set(), add = (n, pl) => { if (n && !seen.has(n)) { seen.add(n); out.push({n, pl}); } };
+  let done = false;
+  const rest = () => { // nach Gruppenplatz, dann Punkte, dann Schnitt
+    const L = [];
+    (S.groups || []).forEach((_, gi) => table(gi).forEach((x, pos) => { if (!seen.has(x.n)) L.push({n: x.n, pos, pts: x.pts, d: x.d, avg: x.avg}); }));
+    L.sort((a, b) => a.pos - b.pos || b.pts - a.pts || b.d - a.d || b.avg - a.avg).forEach(x => add(x.n, out.length + 1));
+    S.players.forEach(n => add(n, out.length + 1));
+  };
+  if (S.phase === 'ko' && S.order && S.order.length) {
+    const rd = compute(), R = rd.length, fin = rd[R - 1][0], ch = wn(fin);
+    done = !!ch;
+    if (ch) { add(ch, 1); add(fin.w === 'a' ? fin.b : fin.a, 2); }
+    for (let r = R - 2; r >= 0; r--) { const pl = Math.pow(2, R - 1 - r) + 1; rd[r].forEach(m => { if (m.w && !m.bye) add(m.w === 'a' ? m.b : m.a, pl); }); }
+    rest();
+  } else if (S.phase === 'groups' && lg() && S.groups && S.groups[0]) {
+    let tot = 0, dn = 0; fixes(0).forEach(([i, j]) => { tot++; if (okG(S.gres['0:' + i + ':' + j])) dn++; });
+    done = tot > 0 && dn === tot; table(0).forEach((x, i) => add(x.n, i + 1)); rest();
+  } else rest();
+  return {done, list: out};
+}
+function hlights(P) {
+  const L = Object.values(P).filter(x => x.sp), best = (f, fmt, low) => {
+    const v = L.map(f).filter(v => v > 0); if (!v.length) return null;
+    const m = low ? Math.min(...v) : Math.max(...v); return {v: fmt(m), n: L.filter(x => f(x) === m).map(x => x.n).join(', ')};
+  };
+  return [['Bester Schnitt', best(x => x.avg, v => v.toFixed(1))], ['Meiste 180er', best(x => x.m, v => v)], ['Höchstes Finish', best(x => x.h, v => v)], ['Bestes Leg', best(x => x.l, v => v + ' Darts', true)]].filter(x => x[1]);
+}
+function showCer() {
+  OV = null; drawModal();
+  const {list} = ranking(), P = pstats(), at = p => list.filter(x => x.pl === p).map(x => esc(x.n)).join('<br>') || '–';
+  const st = (p, cls, h) => `<div class="cerst ${cls}"><div class="cnm">${at(p)}</div><div class="cbl" style="--h:${h}"><b>${p}</b></div></div>`;
+  let conf = ''; const C = ['#ffd23f', '#d3202a', '#fff', '#1f8a4c', '#3b82f6']; for (let k = 0; k < 80; k++) conf += `<i style="left:${(Math.random() * 100).toFixed(1)}%;background:${C[k % 5]};animation-delay:${(1.6 + Math.random() * 3).toFixed(2)}s;animation-duration:${(3 + Math.random() * 3).toFixed(1)}s"></i>`;
+  const d = document.createElement('div'); d.id = 'cer';
+  d.innerHTML = `<div class="cconf">${conf}</div><button class="cx" aria-label="Schließen">×</button><h2>${esc(S.name.trim() || SP().name)}</h2><p class="csub">Siegerehrung</p>
+    <div class="cpod">${st(2, 's2', '55%')}${st(1, 's1', '80%')}${st(3, 's3', '38%')}</div>
+    <div class="chl">${hlights(P).map(([t, x]) => `<div><small>${t}</small><b>${esc(x.v)}</b><span>${esc(x.n)}</span></div>`).join('')}</div>`;
+  d.onclick = e => { if (e.target.closest('.cx')) d.remove(); };
+  document.body.appendChild(d);
+}
+function loadImg(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
+async function urkunde(x, P) {
+  const W = 1754, H = 1240, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  try { await document.fonts.load('800 60px "Barlow Condensed"'); await document.fonts.load('600 40px "Source Sans Pro"'); } catch (e) {}
+  const med = {1: ['#c9a227', '#f6dd7a'], 2: ['#8e9aa6', '#dfe5ea'], 3: ['#a0602a', '#e2a76b']}[x.pl] || ['#d3202a', '#d3202a'];
+  g.fillStyle = '#fdfaf2'; g.fillRect(0, 0, W, H);
+  const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, med[0]); gr.addColorStop(.5, med[1]); gr.addColorStop(1, med[0]);
+  g.strokeStyle = gr; g.lineWidth = 26; g.strokeRect(40, 40, W - 80, H - 80);
+  g.strokeStyle = '#1b1a17'; g.lineWidth = 3; g.strokeRect(78, 78, W - 156, H - 156);
+  let lg0 = null; try { lg0 = localStorage.getItem('cvjm-logo'); } catch (e) {}
+  const im = await loadImg(lg0 || LOGO_DEF); if (im) { const h = 150, w = im.width * h / im.height; g.drawImage(im, (W - w) / 2, 120, w, h); }
+  g.textAlign = 'center'; g.fillStyle = '#1b1a17';
+  g.font = '800 150px "Barlow Condensed",sans-serif'; g.fillText('URKUNDE', W / 2, 410);
+  g.font = '600 44px "Source Sans Pro",sans-serif'; g.fillStyle = '#5a564b'; g.fillText((S.name.trim() || SP().name) + ' · CVJM Dettingen', W / 2, 480);
+  g.font = 'italic 400 40px "Source Sans Pro",serif'; g.fillText('Hiermit wird bescheinigt, dass', W / 2, 580);
+  let fs = 130; g.font = `800 ${fs}px "Barlow Condensed",sans-serif`; while (g.measureText(x.n).width > W - 360 && fs > 50) { fs -= 6; g.font = `800 ${fs}px "Barlow Condensed",sans-serif`; }
+  g.fillStyle = '#1b1a17'; g.fillText(x.n, W / 2, 720);
+  g.font = 'italic 400 40px "Source Sans Pro",serif'; g.fillStyle = '#5a564b'; g.fillText('im Turnier den', W / 2, 800);
+  g.font = '800 120px "Barlow Condensed",sans-serif'; g.fillStyle = x.pl <= 3 ? med[0] : '#d3202a'; g.fillText(x.pl + '. Platz', W / 2, 925);
+  g.font = 'italic 400 40px "Source Sans Pro",serif'; g.fillStyle = '#5a564b'; g.fillText('belegt hat.', W / 2, 985);
+  const p = P[x.n]; if (p && p.sp) { g.font = '600 34px "Source Sans Pro",sans-serif'; g.fillStyle = '#1b1a17'; g.fillText(['Ø ' + p.avg.toFixed(1), p.m + '× 180', 'Höchstes Finish ' + (p.h || '–'), p.l ? 'Bestes Leg ' + p.l + ' Darts' : ''].filter(Boolean).join('   ·   '), W / 2, 1060); }
+  g.font = '400 30px "Source Sans Pro",sans-serif'; g.fillStyle = '#5a564b'; g.textAlign = 'left';
+  g.fillText('Dettingen, ' + new Date().toLocaleDateString('de-DE'), 160, 1130);
+  g.beginPath(); g.moveTo(W - 600, 1110); g.lineTo(W - 160, 1110); g.lineWidth = 2; g.strokeStyle = '#5a564b'; g.stroke();
+  g.textAlign = 'center'; g.fillText('Turnierleitung', W - 380, 1150);
+  return c;
+}
+const fname = s => String(s).replace(/[^\wäöüÄÖÜß-]+/g, '-').replace(/^-+|-+$/g, '') || 'Spieler';
+async function dlUrk(names) {
+  const {list} = ranking(), P = pstats(), L = names ? list.filter(x => names.includes(x.n)) : list;
+  for (const x of L) {
+    const c = await urkunde(x, P), a = document.createElement('a');
+    a.href = c.toDataURL('image/png'); a.download = `Urkunde-${String(x.pl).padStart(2, '0')}-${fname(x.n)}.png`;
+    document.body.appendChild(a); a.click(); a.remove(); await new Promise(r => setTimeout(r, 450));
+  }
+}
+async function printUrk() {
+  const w = window.open('', '_blank'); if (!w) { alert('Bitte Pop-ups erlauben, um die Urkunden zu drucken.'); return; }
+  w.document.write('<title>Urkunden</title><p style="font-family:sans-serif">Urkunden werden erstellt …</p>');
+  const {list} = ranking(), P = pstats(); let h = '<style>@page{size:A4 landscape;margin:0}body{margin:0}img{width:100vw;height:100vh;object-fit:contain;page-break-after:always;display:block}</style>';
+  for (const x of list) h += `<img src="${(await urkunde(x, P)).toDataURL('image/png')}">`;
+  w.document.body.innerHTML = h; w.document.head.innerHTML = h.slice(0, h.indexOf('</style>') + 8); setTimeout(() => w.print(), 600);
+}
+function cerHTML() {
+  const r = ranking();
+  return `<p class="osmall">${r.done ? 'Das Turnier ist entschieden.' : 'Vorläufig: Das Turnier ist noch nicht entschieden.'} Urkunden als Bild (PNG) für jeden Spieler.</p>`
+    + '<div class="ovbtn"><button class="red" data-d="cer">🏆 Siegerehrung zeigen</button><button data-d="urk">📜 Alle Urkunden laden</button><button data-d="urkp">🖨 Urkunden drucken</button></div>'
+    + `<div class="urkl">${r.list.map(x => `<button data-d="urk1" data-n="${esc(x.n)}"><b>${x.pl}.</b> ${esc(x.n)} ⬇</button>`).join('')}</div>`;
+}
 
 $('dockt').onclick = () => { DOCKC = !DOCKC; drawModal(); };
 if (BOARD) initBoard(); else render();
