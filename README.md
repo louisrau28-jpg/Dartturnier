@@ -213,3 +213,10 @@ Ablauf: in `src/` ändern → `python build.py` → `cd tests && node e2e.js` �
 - Sobald das Finale entschieden ist, erscheint neben „… gewinnt das Turnier!“ der Knopf **Siegerehrung**. Er zeigt das Podest für die Plätze 1–3 und die Turnier-Highlights.
 - Unter **⚙ › Siegerehrung & Urkunden** gibt es eine Urkunde für jeden Spieler als PNG-Bild, einzeln oder alle auf einmal. Dort lassen sich die Urkunden auch direkt drucken (A4 quer).
 - Platzierung: Die beiden Verlierer der Halbfinals werden gemeinsam Dritte. Wer im Viertelfinale ausscheidet, wird Fünfter, und so weiter. Spieler, die in den Gruppen ausgeschieden sind, folgen nach ihrem Gruppenplatz.
+
+## Platzierung, Gleichstand, Auswertung mit QR-Code, Testlauf
+- **⚙ › Platzierung und Gleichstand:** Hier legst du die Reihenfolge der Kriterien fest. Standard ist Siege, dann Legdifferenz, dann Schnitt. Die Kriterien gelten nach den Punkten in der Gruppentabelle. Sie gelten auch für die Endplatzierung aller Spieler, die in derselben Runde ausgeschieden sind.
+- Ist alles gleich, bekommen die Spieler denselben Platz. Liegt dieser Gleichstand genau an der Weiterkommen-Grenze, wartet der KO-Start auf das Stechen. Alternativ kann das Los automatisch entscheiden.
+- **Auswertung mit QR-Code:** Diese Seite zeigt alle Spieler mit Platz und einem QR-Code. Wer den Code scannt, bekommt die eigene Urkunde aufs Handy und kann sie speichern.
+- Wird ein Ergebnis von Hand eingetragen, gibt das die Scheibe frei, auf der dieses Spiel gerade läuft.
+- **⚙ › Testlauf simulieren:** Spielt das Turnier mit Zufallsergebnissen durch, wahlweise bis zur Gruppenphase, bis Viertel- oder Halbfinale oder komplett. Dabei lassen sich eine Höchstzahl an Spielen und das Tempo einstellen.
