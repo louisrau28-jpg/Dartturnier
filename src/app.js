@@ -265,7 +265,7 @@ function draw() {
         `<div class="slot${r > 0 ? ' in' : ''}${r < R - 1 ? (i % 2 ? ' bot' : ' top') : ''}"><div class="match${m.bye ? ' bye' : ''}${!m.bye && winOf(S.kres[r + '-' + i]) && PREVK && !PREVK.has(r + '-' + i) ? ' fresh' : ''}">${row(m, 'a', r, i)}${row(m, 'b', r, i)}</div></div>`).join('')}</div></div>`).join('');
     const champ = wn(rounds[R - 1][0]);
     if (champ && S.cel !== S.tid && !SIM.quiet) { S.cel = S.tid; save(); setTimeout(() => finale(champ), 600); }
-    $('champ').innerHTML = champ ? `<div class="champ"><span aria-hidden="true">🏆</span> ${esc(champ)} gewinnt das Turnier! <button class="cerb" data-d="cer">Siegerehrung ▸</button><button class="cerb" data-d="eval">Auswertung mit QR-Code ▸</button></div>` : '';
+    $('champ').innerHTML = champ ? `<div class="champ"><span aria-hidden="true">🏆</span> ${esc(champ)} gewinnt das Turnier! <button class="cerb" data-d="cer">Siegerehrung ▸</button><button class="cerb" data-d="eval">Auswertung mit QR-Code ▸</button><button class="cerb" data-d="endt">🏁 Turnier beenden</button></div>` : '';
   }
 }
 
@@ -340,7 +340,14 @@ $('astart').onclick = () => {
   S.groups = Array.from({length: S.ag}, (_, i) => S.players.filter(p => S.am[p] === i));
   freeBoards(); S.gres = {}; S.kres = {}; S.mst = {}; S.mavg = {}; S.tb = {}; S.wd = []; S.seq = []; S.tid = Date.now(); S.phase = 'groups'; save(); render();
 };
-$('clear').onclick = () => { if (confirm('Alle Spieler aus der Liste löschen?')) { S.players = []; save(); render(); } };
+$('clear').onclick = () => { if (confirm(`Alle ${S.players.length} Spieler aus der Liste entfernen?`)) { S.players = []; S.am = {}; S.sel = []; save(); render(); } };
+function endTournament() { // Turnier beenden: zurück zur Spielerliste, Spieler bleiben
+  if (!confirm('Turnier beenden und zurück zur Spielerliste?\nAlle Ergebnisse dieses Turniers werden gelöscht, die Spieler bleiben in der Liste. Tipp: vorher 💾 Speichern.')) return;
+  SIM.run = false; ['winov', 'cer', 'evalp', 'simbadge'].forEach(i => { const e = document.getElementById(i); if (e) e.remove(); });
+  freeBoards(); OV = null; MD = null;
+  S.groups = []; S.fx = []; S.order = []; S.lucky = []; S.gres = {}; S.kres = {}; S.mst = {}; S.mavg = {}; S.tb = {}; S.wd = []; S.wd0 = []; S.seq = []; S.cel = 0; S.tid = Date.now(); S.phase = 'setup';
+  save(); drawModal(); render(); scrollTo(0, 0);
+}
 $('gback').onclick = () => { if (confirm('Zurück? Alle Ergebnisse gehen dabei verloren.')) { freeBoards(); S.phase = !lg() && S.assign === 'manual' ? 'assign' : 'setup'; S.gres = {}; S.kres = {}; S.mst = {}; S.mavg = {}; S.tb = {}; S.wd = []; S.seq = []; save(); render(); } };
 $('kostart').onclick = startKO;
 $('kback').onclick = () => { if (confirm('Zurück zu den Gruppen? Die KO-Ergebnisse gehen dabei verloren.')) { freeBoards(); S.phase = 'groups'; S.kres = {}; dropK(); S.wd = (S.wd0 || []).slice(); S.seq = []; save(); render(); } };
@@ -947,6 +954,7 @@ document.addEventListener('click', e => {
   else if (a === 'cbload') cloudLoad();
   else if (a === 'cer') showCer();
   else if (a === 'eval') showEval();
+  else if (a === 'endt') endTournament();
   else if (a === 'simgo') { if (!confirm('Testlauf starten? Offene Spiele werden mit Zufallsergebnissen gefüllt.')) return; SIM.run = true; SIM.n = 0; if (SIM.sp !== 'now') { OV = null; drawModal(); } simStep(); }
   else if (a === 'simstop') { SIM.run = false; drawModal(); }
   else if (a === 'urk') dlUrk();
@@ -1249,10 +1257,10 @@ function showEval() { // Auswertung: alle Spieler mit QR-Code zur eigenen Urkund
   OV = null; drawModal();
   const {list, done} = ranking(), P = pstats();
   const d = document.createElement('div'); d.id = 'evalp';
-  d.innerHTML = `<div class="evh"><div><h2>Auswertung · ${esc(S.name.trim() || SP().name)}</h2><p>${done ? 'Endstand' : 'Vorläufiger Stand'} · QR-Code scannen, um die eigene Urkunde aufs Handy zu laden</p></div><div class="evb"><button data-e="cer">🏆 Siegerehrung</button><button data-e="print">🖨 Drucken</button><button data-e="x" class="red">Schließen</button></div></div>`
+  d.innerHTML = `<div class="evh"><div><h2>Auswertung · ${esc(S.name.trim() || SP().name)}</h2><p>${done ? 'Endstand' : 'Vorläufiger Stand'} · QR-Code scannen, um die eigene Urkunde aufs Handy zu laden</p></div><div class="evb"><button data-e="cer">🏆 Siegerehrung</button><button data-e="print">🖨 Drucken</button><button data-e="x">Schließen</button><button data-e="end" class="red">🏁 Turnier beenden</button></div></div>`
     + `<div class="evg">${list.map(x => { const u = urkData(x, P); return `<div class="evc${x.pl <= 3 ? ' m' + x.pl : ''}"><div class="evpl">${x.pl}.</div><div class="evn">${esc(x.n)}</div>${u.x && u.a ? `<div class="evs">Ø ${u.a.toFixed(1)} · ${u.m}× 180 · HF ${u.h || '–'}</div>` : ''}<a href="${esc(urkURL(u))}" target="_blank" rel="noopener" title="Urkunde öffnen">${qrSVG(urkURL(u))}</a><button data-e="dl" data-n="${esc(x.n)}">⬇ Urkunde</button></div>`; }).join('')}</div>`;
   d.onclick = e => { const b = e.target.closest('[data-e]'); if (!b) return; const a = b.dataset.e;
-    if (a === 'x') d.remove(); else if (a === 'print') window.print(); else if (a === 'cer') { d.remove(); showCer(); } else if (a === 'dl') dlUrk([b.dataset.n]); };
+    if (a === 'x') d.remove(); else if (a === 'print') window.print(); else if (a === 'cer') { d.remove(); showCer(); } else if (a === 'dl') dlUrk([b.dataset.n]); else if (a === 'end') endTournament(); };
   document.body.appendChild(d);
 }
 async function urkView() { // Handy nach dem Scannen: Urkunde anzeigen und speichern
@@ -1318,7 +1326,7 @@ function simStep() {
 function cerHTML() {
   const r = ranking();
   return `<p class="osmall">${r.done ? 'Das Turnier ist entschieden.' : 'Vorläufig: Das Turnier ist noch nicht entschieden.'} Urkunden als Bild (PNG) für jeden Spieler.</p>`
-    + '<div class="ovbtn"><button class="red" data-d="cer">🏆 Siegerehrung zeigen</button><button class="red" data-d="eval">📱 Auswertung mit QR-Code</button><button data-d="urk">📜 Alle Urkunden laden</button><button data-d="urkp">🖨 Urkunden drucken</button></div>'
+    + '<div class="ovbtn"><button class="red" data-d="cer">🏆 Siegerehrung zeigen</button><button class="red" data-d="eval">📱 Auswertung mit QR-Code</button><button data-d="urk">📜 Alle Urkunden laden</button><button data-d="urkp">🖨 Urkunden drucken</button></div><div class="ovbtn"><button class="red" data-d="endt">🏁 Turnier beenden, zurück zur Spielerliste</button></div>'
     + `<div class="urkl">${r.list.map(x => `<button data-d="urk1" data-n="${esc(x.n)}"><b>${x.pl}.</b> ${esc(x.n)} ⬇</button>`).join('')}</div>`;
 }
 
