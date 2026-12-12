@@ -429,7 +429,6 @@ body.urkmode>*:not(#urkv){display:none!important}
 .urkhint{color:#5a564b;font-size:.9rem}
 .rkset label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0;font-weight:600}.rkset select{min-width:170px}
 .simset label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0;font-weight:600}.simset select,.simset input[type=number]{min-width:170px}
-#simbadge{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:180;background:#1b1a17;color:#ffd23f;border:0;border-radius:999px;padding:10px 20px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer}
 body.urkmode::before,body.urkmode::after{display:none!important}
 .kav{font-style:normal;font-weight:600;font-size:.78em;opacity:.65;margin-left:6px;white-space:nowrap}
 /* Passwort */
@@ -473,3 +472,6 @@ body{background:radial-gradient(ellipse at 50% 45%,rgba(30,80,55,.55),transparen
 @keyframes wname{from{transform:scale(2.2);opacity:0}to{transform:none;opacity:1}}
 @keyframes wshine{from{background-position:100% 0}to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){#winov *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
+#simbadge{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:180;display:flex;align-items:center;gap:8px;background:#1b1a17;color:#ffd23f;border-radius:999px;padding:6px 8px 6px 18px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+#simbadge button{border:0;border-radius:999px;padding:7px 14px;font-weight:800;cursor:pointer;background:#33312b;color:#fff}#simbadge button[data-sb=stop]{background:#d3202a}
+.simset .osec{display:block;margin:12px 0 2px}.simdc{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.simset .simdc select{min-width:0}
