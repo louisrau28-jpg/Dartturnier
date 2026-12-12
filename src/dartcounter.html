@@ -354,6 +354,7 @@ html.fit .sbs{gap:0 12px;padding-top:4px;margin-top:2px}html.fit .sbs span{font-
 </main>
 
 <section id="fun">
+  <button id="fback" class="back">← Anderes Spiel</button>
   <div class="sb" style="display:block"><p class="fsub" id="fmode"></p><div class="ftg" id="ftg"></div><p class="fsub" id="fwho"></p><div class="fdots" id="fdots"></div><table class="ft" id="ftab"></table></div>
   <div class="card"><div class="seg" id="fmult"></div><div class="fbtn" id="fbtn"></div><div id="fmsg" class="meta" style="margin-top:8px"></div>
   <div class="row2" style="margin-top:8px"><button id="fundo">Letzten Dart zurück</button></div></div>
@@ -531,6 +532,12 @@ function frender(){
 document.addEventListener('click',e=>{if(!FUN||!F)return;const t=e.target.closest('[data-f],[data-fm]');if(!t||!t.closest('#fun'))return;
   if(t.dataset.fm){FM=+t.dataset.fm;frender();return}
   const v=t.dataset.f;if(v==='hit'){const p=F.p[F.cur];fdart(p.t>20?25:p.t,1)}else fdart(+v,+(t.dataset.m||(F.gm==='cricket'?FM:1)));FM=1;frender()});
+if(FUN)$('fback').onclick=()=>{
+  if(FH.length&&!confirm('Dieses Spiel verlassen und ein anderes wählen? Die bisher eingetragenen Würfe werden gelöscht.'))return;
+  try{localStorage.removeItem(DCFG.key)}catch(e){}F=null;FH=[];$('bull').hidden=true;
+  const host=window.opener||(parent!==window?parent:null);
+  if(host){$('fun').style.display='none';$('opick').hidden=false;$('olist').innerHTML='<p class="meta">Lade offene Spiele …</p>';try{host.postMessage({dc:'back'},'*')}catch(e){}}else funInit();
+};
 if(FUN)$('fundo').onclick=()=>{if(!FH.length)return;F=JSON.parse(FH.pop());fsave();frender()};
 
 /* Spracheingabe */
