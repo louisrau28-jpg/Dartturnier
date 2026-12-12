@@ -955,8 +955,14 @@ document.addEventListener('click', e => {
   else if (a === 'cer') showCer();
   else if (a === 'eval') showEval();
   else if (a === 'endt') endTournament();
-  else if (a === 'simgo') { if (!confirm('Testlauf starten? Offene Spiele werden mit Zufallsergebnissen gefüllt.')) return; SIM.run = true; SIM.n = 0; if (SIM.sp !== 'now') { OV = null; drawModal(); } simStep(); }
-  else if (a === 'simstop') { SIM.run = false; drawModal(); }
+  else if (a === 'simgo') {
+    if (!confirm(SIM.src === 'new' ? 'Neues Testturnier starten? Das aktuelle Turnier wird dabei zurückgesetzt' + (SIM.np ? ' und die Spielerliste durch Demo-Spieler ersetzt' : '') + '. Tipp: vorher 💾 Speichern.' : 'Aktuelles Turnier weiterspielen? Offene Spiele werden mit Zufallsergebnissen gefüllt.')) return;
+    SIM.run = true; SIM.n = 0; SIM.fails = 0; SIM.pause = false; SIM.err = '';
+    if (SIM.src === 'new') simNew();
+    if (SIM.sp !== 'now') { OV = null; drawModal(); } simBadge(); if (SIM.sp !== 'step') simTick();
+  }
+  else if (a === 'simone') { if (!SIM.run) { SIM.run = true; SIM.n = 0; SIM.pause = true; SIM.src = 'cont'; } simTick(true); }
+  else if (a === 'simstop') { SIM.run = false; simBadge(); drawModal(); }
   else if (a === 'urk') dlUrk();
   else if (a === 'urk1') dlUrk([b.dataset.n]);
   else if (a === 'urkp') printUrk();
@@ -1197,7 +1203,7 @@ const urkURL = u => location.href.split('#')[0].split('?')[0] + '#urk=' + b64u(u
 async function urkunde(u, own) {
   const W = 1754, H = 1240, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   try { await document.fonts.load('800 60px "Barlow Condensed"'); await document.fonts.load('600 40px "Source Sans Pro"'); await document.fonts.load('italic 400 40px "Source Sans Pro"'); } catch (e) {}
-  const x = u, top3 = x.pl <= 3, med = {1: ['#b8901c', '#f6dd7a', '#8a6a10'], 2: ['#7d8994', '#eef2f5', '#5c6670'], 3: ['#8f5424', '#e8b07a', '#6b3c16']}[x.pl] || ['#b01a22', '#e0464d', '#7c1016'];
+  const x = u, top3 = x.pl <= 3, med = {1: ['#b8901c', '#f6dd7a', '#8a6a10'], 2: ['#7d8994', '#eef2f5', '#5c6670'], 3: ['#8f5424', '#e8b07a', '#6b3c16']}[x.pl] || ['#1b1a17', '#4a4741', '#000']; // 1 Gold, 2 Silber, 3 Bronze, sonst Schwarz
   const metal = (x0, y0, x1, y1) => { const r = g.createLinearGradient(x0, y0, x1, y1); r.addColorStop(0, med[0]); r.addColorStop(.45, med[1]); r.addColorStop(1, med[0]); return r; };
   const CX = W / 2, txt = (t, y, font, col, ls) => { g.font = font; g.fillStyle = col; if (ls) { try { g.letterSpacing = ls; } catch (e) {} } g.fillText(t, CX, y); try { g.letterSpacing = '0px'; } catch (e) {} };
   // Papier
@@ -1218,22 +1224,15 @@ async function urkunde(u, own) {
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   txt('URKUNDE', 400, '800 168px "Barlow Condensed",sans-serif', '#1b1a17', '14px');
   g.fillStyle = metal(CX - 420, 0, CX + 420, 0); g.fillRect(CX - 470, 336, 120, 5); g.fillRect(CX + 350, 336, 120, 5);
-  txt((u.t + ' · CVJM Dettingen').toUpperCase(), 462, '700 34px "Source Sans Pro",sans-serif', '#b01a22', '6px');
+  txt((u.t + ' · CVJM Dettingen').toUpperCase(), 462, '700 34px "Source Sans Pro",sans-serif', top3 ? med[2] : '#1b1a17', '6px');
   txt('Hiermit wird bescheinigt, dass', 556, 'italic 400 40px "Source Sans Pro",serif', '#5a564b');
-  let fs = 150; g.font = `800 ${fs}px "Barlow Condensed",sans-serif`; while (g.measureText(x.n).width > W - 640 && fs > 60) { fs -= 6; g.font = `800 ${fs}px "Barlow Condensed",sans-serif`; }
+  let fs = 150; g.font = `800 ${fs}px "Barlow Condensed",sans-serif`; while (g.measureText(x.n).width > W - 360 && fs > 60) { fs -= 6; g.font = `800 ${fs}px "Barlow Condensed",sans-serif`; }
   txt(x.n, 700, g.font, '#1b1a17');
-  const nw = Math.min(W - 640, g.measureText(x.n).width + 120); g.fillStyle = metal(CX - nw / 2, 0, CX + nw / 2, 0); g.fillRect(CX - nw / 2, 728, nw, 4);
+  const nw = Math.min(W - 360, g.measureText(x.n).width + 120); g.fillStyle = metal(CX - nw / 2, 0, CX + nw / 2, 0); g.fillRect(CX - nw / 2, 728, nw, 4);
   g.beginPath(); g.arc(CX, 730, 9, 0, Math.PI * 2); g.fill();
   txt('hat im Turnier den', 800, 'italic 400 40px "Source Sans Pro",serif', '#5a564b');
-  g.save(); g.shadowColor = 'rgba(0,0,0,.18)'; g.shadowOffsetY = 4; g.shadowBlur = 8; txt(x.pl + '. Platz', 920, '800 130px "Barlow Condensed",sans-serif', top3 ? metal(CX - 260, 820, CX + 260, 940) : '#b01a22'); g.restore();
+  g.save(); g.shadowColor = 'rgba(0,0,0,.18)'; g.shadowOffsetY = 4; g.shadowBlur = 8; txt(x.pl + '. Platz', 920, '800 130px "Barlow Condensed",sans-serif', top3 ? (() => { const r = g.createLinearGradient(CX - 260, 820, CX + 260, 940); r.addColorStop(0, med[2]); r.addColorStop(.5, med[0]); r.addColorStop(1, med[2]); return r; })() : '#1b1a17'); g.restore();
   txt('belegt.', 978, 'italic 400 40px "Source Sans Pro",serif', '#5a564b');
-  // Siegel rechts
-  const SX = W - 300, SY = 590, SR = 118;
-  g.fillStyle = med[2]; [[-1, -0.35], [1, 0.35]].forEach(([d, rot]) => { g.save(); g.translate(SX + d * 40, SY + 80); g.rotate(rot); g.beginPath(); g.moveTo(-34, 0); g.lineTo(34, 0); g.lineTo(34, 190); g.lineTo(0, 160); g.lineTo(-34, 190); g.closePath(); g.fill(); g.restore(); });
-  g.beginPath(); for (let k = 0; k < 48; k++) { const a = k * Math.PI / 24, r = k % 2 ? SR : SR + 12; g.lineTo(SX + r * Math.cos(a), SY + r * Math.sin(a)); } g.closePath(); g.fillStyle = metal(SX - SR, SY - SR, SX + SR, SY + SR); g.fill();
-  g.beginPath(); g.arc(SX, SY, SR - 16, 0, Math.PI * 2); g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.35)'; g.stroke();
-  g.fillStyle = 'rgba(0,0,0,.62)'; g.font = '800 120px "Barlow Condensed",sans-serif'; g.textBaseline = 'middle'; g.fillText(String(x.pl), SX, SY + 4);
-  g.font = '700 22px "Source Sans Pro",sans-serif'; try { g.letterSpacing = '4px'; } catch (e) {} g.fillText('PLATZ', SX, SY + 72); try { g.letterSpacing = '0px'; } catch (e) {} g.textBaseline = 'alphabetic';
   // Statistik als Kacheln
   if (u.x && u.a) {
     const it = [['Ø', u.a.toFixed(1)], ['180er', String(u.m)], ['Höchstes Finish', String(u.h || '–')], ['Bestes Leg', u.l ? u.l + ' Darts' : '–']], bw = 250, gap = 24, x0 = CX - (it.length * bw + (it.length - 1) * gap) / 2;
@@ -1300,18 +1299,36 @@ async function urkView() { // Handy nach dem Scannen: Urkunde anzeigen und speic
   try { c.toBlob(b => { const file = new File([b], fn, {type: 'image/png'}); if (navigator.canShare && navigator.canShare({files: [file]})) { const sb = $('urksh'); sb.hidden = false; sb.onclick = () => navigator.share({files: [file], title: 'Urkunde'}).catch(() => {}); } }); } catch (e) {}
 }
 // ---------- Testlauf: Ergebnisse und Statistiken zufällig erzeugen ----------
-const SIM = {to: 'all', max: 0, sp: 'slow', np: 8, st: true, run: false, n: 0};
+const SIM = {to: 'all', max: 0, sp: 'slow', np: 8, run: false, n: 0, src: 'new', err: ''};
 const DEMO = ['Anna', 'Ben', 'Carla', 'David', 'Emil', 'Frieda', 'Gustav', 'Hanna', 'Ida', 'Jonas', 'Klara', 'Leo', 'Mia', 'Noah', 'Olga', 'Paul', 'Rita', 'Sam', 'Tina', 'Udo', 'Vera', 'Willi', 'Xenia', 'Yusuf', 'Zoe', 'Arne', 'Bea', 'Chris', 'Dana', 'Erik', 'Fee', 'Gabi'];
 function simHTML() {
-  const o = (v, c, l) => `<option value="${v}"${String(v) === String(c) ? ' selected' : ''}>${l}</option>`;
-  return `<div class="gcard pmin simset"><p class="osmall">Spielt das Turnier mit Zufallsergebnissen${SP().counter ? ' und Dartcounter-Statistiken' : ''} durch. <b>Achtung:</b> Das überschreibt offene Spiele dieses Turniers. Vorher am besten 💾 Speichern.</p>`
-    + `<label>Wie weit? <select data-sim="to">${o('g', SIM.to, 'Gruppenphase fertig')}${o('ko', SIM.to, 'bis KO-Start')}${o('q', SIM.to, 'bis Viertelfinale')}${o('h', SIM.to, 'bis Halbfinale')}${o('f', SIM.to, 'bis Finale')}${o('all', SIM.to, 'komplett mit Sieger')}</select></label>`
-    + `<label>Höchstens Spiele (0 = alle) <input type="number" min="0" max="500" data-sim="max" value="${SIM.max}"></label>`
-    + `<label>Tempo <select data-sim="sp">${o('now', SIM.sp, 'sofort')}${o('slow', SIM.sp, '1 Spiel pro Sekunde')}${o('vslow', SIM.sp, '1 Spiel alle 3 Sekunden')}</select></label>`
-    + (S.phase === 'setup' || S.players.length < 3 ? `<label>Demo-Spieler, falls zu wenige <input type="number" min="3" max="32" data-sim="np" value="${SIM.np}"></label>` : '')
-    + `<div class="ovbtn">${SIM.run ? `<button class="red" data-d="simstop">⏹ Testlauf stoppen (${SIM.n} Spiele)</button>` : '<button class="red" data-d="simgo">▶ Testlauf starten</button>'}</div></div>`;
+  const o = (v, c, l) => `<option value="${v}"${String(v) === String(c) ? ' selected' : ''}>${l}</option>`, sel = (k, cur, opts) => `<select data-sc="${k}">${opts.map(([v, l]) => o(v, cur, l)).join('')}</select>`;
+  const R = rounds(), dart = SP().counter, nw = SIM.src === 'new';
+  return `<div class="gcard pmin simset"><p class="osmall">Spielt ein Turnier mit Zufallsergebnissen${dart ? ' und Dartcounter-Statistiken' : ''} durch. So kannst du alles vorher ausprobieren.</p>`
+    + `<label>Was simulieren? <select data-sim="src">${o('new', SIM.src, 'Neues Testturnier mit diesen Einstellungen')}${S.phase === 'groups' || S.phase === 'ko' ? o('cont', SIM.src, 'Aktuelles Turnier weiterspielen') : ''}</select></label>`
+    + (nw ? `<b class="osec">Turnier wie im echten Ablauf</b>`
+      + `<label>Spieler <select data-sim="np">${[4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 20, 24, 32].map(v => o(v, SIM.np, v + ' Demo-Spieler')).join('')}${S.players.length >= 3 ? o(0, SIM.np, 'meine Spielerliste (' + S.players.length + ')') : ''}</select></label>`
+      + `<label>Turnierform ${sel('mode', S.mode === 'league' ? 'league' : 'groups', [['groups', 'Gruppen + KO'], ['league', 'Liga + KO']])}</label>`
+      + (S.mode === 'league'
+        ? `<label>Spiele pro Spieler ${sel('lgames', S.lgames, [[2, 2], [3, 3], [4, 4]])}</label><label>KO-Teilnehmer ${sel('lko', S.lko, [[4, 4], [8, 8], [16, 16]])}</label>`
+        : `<label>Gruppengröße höchstens ${sel('gsize', S.gsize, [3, 4, 5, 6, 7, 8].map(v => [v, v + ' Spieler']))}</label><label>Weiter pro Gruppe ${sel('adv', S.adv, [[1, 'der Beste'], [2, 'die besten 2'], [3, 'die besten 3'], [4, 'die besten 4']])}</label><label>Freie KO-Plätze auffüllen ${sel('fill', S.fill ? 1 : 0, [[1, 'ja'], [0, 'nein']])}</label><label>Einteilung ${sel('assign', S.assign === 'order' ? 'order' : 'random', [['random', 'zufällig'], ['order', 'reihum']])}</label>`)
+      + `<label>Punkte pro Sieg ${sel('pw', S.pw, [[1, 1], [2, 2], [3, 3]])}</label>`
+      + (dart ? RN.map(([k, n]) => `<label>${n} <span class="simdc">${sel('r:' + k + ':start', R[k].start, [[301, 301], [501, 501], [701, 701]])}${sel('r:' + k + ':legs', R[k].legs, [1, 2, 3, 4, 5, 6, 7].map(v => [v, 'Best of ' + (2 * v - 1)]))}${sel('r:' + k + ':dout', R[k].dout ? 1 : 0, [[1, 'Double-Out'], [0, 'Single-Out']])}</span></label>`).join('') : '')
+      : '<p class="osmall"><b>Achtung:</b> Offene Spiele dieses Turniers werden mit Zufallsergebnissen gefüllt. Vorher am besten 💾 Speichern.</p>')
+    + `<b class="osec">Ablauf</b><label>Wie weit? <select data-sim="to">${o('g', SIM.to, 'Gruppenphase fertig')}${o('ko', SIM.to, 'bis KO-Start')}${o('q', SIM.to, 'bis Viertelfinale')}${o('h', SIM.to, 'bis Halbfinale')}${o('f', SIM.to, 'bis Finale')}${o('all', SIM.to, 'komplett mit Sieger')}</select></label>`
+    + `<label>Höchstens Spiele <select data-sim="max">${[0, 1, 2, 3, 5, 10, 20, 50].map(v => o(v, SIM.max, v ? v + ' Spiele' : 'alle')).join('')}</select></label>`
+    + `<label>Tempo <select data-sim="sp">${o('now', SIM.sp, 'sofort')}${o('slow', SIM.sp, '1 Spiel pro Sekunde')}${o('vslow', SIM.sp, '1 Spiel alle 3 Sekunden')}${o('step', SIM.sp, 'Schritt für Schritt (per Knopf)')}</select></label>`
+    + (SIM.err ? `<p class="osmall" style="color:#b01a22">Letzter Fehler: ${esc(SIM.err)}</p>` : '')
+    + `<div class="ovbtn">${SIM.run ? `<button class="red" data-d="simstop">⏹ Stoppen (${SIM.n} Spiele)</button><button data-d="simone">⏭ 1 Spiel</button>` : `<button class="red" data-d="simgo">▶ Testlauf starten</button>${S.phase === 'groups' || S.phase === 'ko' ? '<button data-d="simone">⏭ Nur 1 Spiel</button>' : ''}`}</div></div>`;
 }
-document.addEventListener('change', e => { const t = e.target; if (BOARD || !t.dataset || !t.dataset.sim) return; const k = t.dataset.sim; SIM[k] = k === 'max' || k === 'np' ? Math.max(0, +t.value || 0) : t.value; });
+document.addEventListener('change', e => {
+  const t = e.target; if (BOARD || !t.dataset) return;
+  if (t.dataset.sim) { const k = t.dataset.sim; SIM[k] = k === 'max' || k === 'np' ? Math.max(0, +t.value || 0) : t.value; drawModal(); return; }
+  const k = t.dataset.sc; if (!k) return;
+  if (k.startsWith('r:')) { const [, rk, fld] = k.split(':'); rounds()[rk][fld] = fld === 'dout' ? t.value === '1' : +t.value; }
+  else if (k === 'mode' || k === 'assign') S[k] = t.value; else if (k === 'fill') S.fill = t.value === '1'; else S[k] = +t.value;
+  save(); drawModal();
+});
 const skill = n => { let h = 7; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 997; return 35 + h % 50; };
 function simMatch(m) {
   const R = S.phase === 'ko' ? compute().length : 0, e = R - 1 - m.g;
@@ -1323,33 +1340,58 @@ function simMatch(m) {
     const mk = (avg, won, legs) => { const n = Math.max(3, Math.round(legs * 501 / avg * (0.9 + Math.random() * .3))), t = Math.round(avg * n); return {t, n, m: Math.random() < avg / 250 ? 1 + (Math.random() < .2) : 0, h: won ? 40 + Math.floor(Math.random() * (avg > 70 ? 100 : 60)) : 0, l: won ? Math.max(9, Math.round(501 / avg * 3) + Math.floor(Math.random() * 6)) : 0}; };
     S.mst[m.id] = {p: [A, B], st: [mk(skill(A) + Math.random() * 15, a > 0, a + b), mk(skill(B) + Math.random() * 15, b > 0, a + b)]};
   }
-  setRes(m.isG, m.key, a, b);
+  delete LIVE[m.id]; setRes(m.isG, m.key, a, b);
 }
-function simStep() {
-  if (!SIM.run) return;
-  let bd = $('simbadge'); if (!bd) { bd = document.createElement('button'); bd.id = 'simbadge'; bd.onclick = () => { SIM.run = false; bd.remove(); drawModal(); }; document.body.appendChild(bd); }
-  bd.textContent = `🧪 Testlauf läuft · ${SIM.n} Spiele · ⏹ Stopp`;
-  const stop = msg => { SIM.run = false; bd.remove(); drawModal(); if (msg) setTimeout(() => alert(msg), 50); };
-  if (SIM.max && SIM.n >= SIM.max) return stop(`Testlauf angehalten: ${SIM.n} Spiele gespielt.`);
-  if (S.phase === 'setup' || S.phase === 'assign') {
-    for (let i = 0; S.players.length < Math.max(3, SIM.np) && i < DEMO.length; i++) if (!S.players.includes(DEMO[i])) S.players.push(DEMO[i]);
-    if (S.mode === 'duel' || S.mode === 'free') return stop('Der Testlauf geht nur mit Gruppen- oder Ligaturnieren.');
-    startGroups();
-  } else if (S.phase === 'groups') {
+function simNew() { // neues Testturnier mit den gewählten Einstellungen
+  ['winov', 'cer', 'evalp'].forEach(i => { const e = document.getElementById(i); if (e) e.remove(); });
+  freeBoards();
+  if (SIM.np > 0) S.players = DEMO.slice(0, SIM.np).concat(Array.from({length: Math.max(0, SIM.np - DEMO.length)}, (_, i) => 'Spieler ' + (DEMO.length + i + 1)));
+  if (S.mode !== 'league') S.mode = 'groups';
+  if (S.assign === 'manual') S.assign = 'random';
+  S.groups = []; S.fx = []; S.order = []; S.lucky = []; S.gres = {}; S.kres = {}; S.mst = {}; S.mavg = {}; S.tb = {}; S.wd = []; S.wd0 = []; S.seq = []; S.cel = 0; S.phase = 'setup';
+  if (!S.name.trim()) S.name = 'Testturnier';
+  startGroups();
+}
+function simOne() { // genau ein Schritt; gibt eine Meldung zurück, wenn das Ziel erreicht ist
+  if (S.phase === 'setup' || S.phase === 'assign') { simNew(); return ''; }
+  if (S.phase === 'groups') {
     const p = pending();
-    if (p.length) { simMatch(p[0]); SIM.n++; }
-    else if (SIM.to === 'g') return stop('Testlauf fertig: Gruppenphase komplett.');
-    else { openTies().forEach(ns => { const w = ns[Math.floor(Math.random() * ns.length)]; ns.forEach(n => delete S.tb[n]); S.tb[w] = 1; }); startKO(); }
-  } else if (S.phase === 'ko') {
-    if (SIM.to === 'ko') return stop('Testlauf fertig: KO-Runde gestartet.');
+    if (p.length) { simMatch(p[0]); SIM.n++; return ''; }
+    if (SIM.to === 'g') return 'Testlauf fertig: Gruppenphase komplett.';
+    openTies().forEach(ns => { const w = ns[Math.floor(Math.random() * ns.length)]; ns.forEach(n => delete S.tb[n]); S.tb[w] = 1; });
+    startKO(); return S.phase === 'ko' ? '' : 'Testlauf angehalten: Die KO-Runde konnte nicht starten.';
+  }
+  if (S.phase === 'ko') {
+    if (SIM.to === 'ko') return 'Testlauf fertig: KO-Runde gestartet.';
     const p = pending(), R = compute().length, lim = {q: 2, h: 1, f: 0}[SIM.to];
-    if (!p.length) return stop('Testlauf fertig: Das Turnier ist entschieden. Siegerehrung und Urkunden findest du unter ⚙.');
-    if (lim != null && p.some(m => R - 1 - m.g <= lim)) return stop(`Testlauf fertig: Als Nächstes kommt das ${['Finale', 'Halbfinale', 'Viertelfinale'][lim]}.`);
-    simMatch(p[0]); SIM.n++;
-  } else return stop();
-  if (OV && OV.k === 'set') drawModal();
-  setTimeout(simStep, SIM.sp === 'now' ? 0 : SIM.sp === 'vslow' ? 3000 : 1000);
+    if (!p.length) return 'Testlauf fertig: Das Turnier ist entschieden.';
+    if (lim != null && p.some(m => R - 1 - m.g <= lim)) return `Testlauf fertig: Als Nächstes kommt das ${['Finale', 'Halbfinale', 'Viertelfinale'][lim]}.`;
+    simMatch(p[0]); SIM.n++; return '';
+  }
+  return 'Der Testlauf geht nur mit Gruppen- oder Ligaturnieren.';
 }
+function simBadge() {
+  let bd = $('simbadge');
+  if (!SIM.run) { if (bd) bd.remove(); return; }
+  if (!bd) { bd = document.createElement('div'); bd.id = 'simbadge'; document.body.appendChild(bd);
+    bd.onclick = e => { const b = e.target.closest('[data-sb]'); if (!b) return; const a = b.dataset.sb;
+      if (a === 'stop') { SIM.run = false; simBadge(); drawModal(); } else if (a === 'one') simTick(true); else if (a === 'pause') { SIM.pause = !SIM.pause; simBadge(); if (!SIM.pause) simTick(); } }; }
+  bd.innerHTML = `<span>🧪 Testlauf · ${SIM.n} Spiele${SIM.pause ? ' · Pause' : ''}</span>${SIM.sp === 'step' || SIM.pause ? '<button data-sb="one">⏭ 1 Spiel</button>' : ''}${SIM.sp !== 'step' ? `<button data-sb="pause">${SIM.pause ? '▶ Weiter' : '⏸ Pause'}</button>` : ''}<button data-sb="stop">⏹ Stopp</button>`;
+}
+let SIMT = 0;
+function simTick(single) {
+  clearTimeout(SIMT); if (!SIM.run || (SIM.pause && !single)) return;
+  const stop = msg => { SIM.run = false; simBadge(); drawModal(); if (msg) setTimeout(() => alert(msg), 50); };
+  if (SIM.max && SIM.n >= SIM.max) return stop(`Testlauf angehalten: ${SIM.n} Spiele gespielt.`);
+  let msg = '';
+  try { msg = simOne(); SIM.err = ''; }
+  catch (e) { SIM.err = (e && e.message) || String(e); console.error('Testlauf', e); SIM.fails = (SIM.fails || 0) + 1; if (SIM.fails > 5) return stop('Testlauf abgebrochen wegen Fehler: ' + SIM.err); }
+  if (msg) return stop(msg);
+  simBadge(); if (OV && OV.k === 'set') drawModal();
+  if (single || SIM.sp === 'step' || SIM.pause) return;
+  SIMT = setTimeout(() => simTick(), SIM.sp === 'now' ? 0 : SIM.sp === 'vslow' ? 3000 : 1000);
+}
+function simStep() { simTick(); } // für ältere Aufrufe
 function cerHTML() {
   const r = ranking();
   return `<p class="osmall">${r.done ? 'Das Turnier ist entschieden.' : 'Vorläufig: Das Turnier ist noch nicht entschieden.'} Urkunden als Bild (PNG) für jeden Spieler.</p>`
