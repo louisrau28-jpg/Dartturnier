@@ -1248,18 +1248,6 @@ async function urkunde(u, own) {
   // Fuß
   g.font = '400 28px "Source Sans Pro",sans-serif'; g.fillStyle = '#5a564b'; g.textAlign = 'left';
   g.fillText('Dettingen, ' + (u.d || new Date().toLocaleDateString('de-DE')), 140, 1156);
-  g.beginPath(); g.moveTo(W - 340, 1128); g.lineTo(W - 120, 1128); g.lineWidth = 2; g.strokeStyle = '#5a564b'; g.stroke();
-  g.textAlign = 'center'; g.fillText('Turnierleitung', W - 230, 1162);
-  // Unterschrift in Tinte, leicht schräg mit Schnörkel
-  g.save(); g.translate(W - 232, 1104); g.rotate(-0.06); g.textAlign = 'center'; g.fillStyle = '#111'; g.strokeStyle = '#111';
-  let sf = 44; const SF = n => `italic 400 ${n}px "Snell Roundhand","Segoe Script","Brush Script MT","Apple Chancery","Lucida Handwriting",cursive`;
-  g.font = SF(sf); while (g.measureText('Louis Rauscher').width > 215 && sf > 24) g.font = SF(sf -= 4);
-  const sw = g.measureText('Louis Rauscher').width; g.shadowColor = 'rgba(0,0,0,.2)'; g.shadowBlur = 1.5; g.fillText('Louis Rauscher', 0, 0);
-  g.lineWidth = 1.8; g.lineCap = 'round'; g.beginPath(); // Schwung unter dem Namen mit Schlaufe
-  g.moveTo(-sw / 2 - 10, 14); g.bezierCurveTo(-sw / 4, 34, sw / 6, 2, sw / 2 - 30, 18); g.bezierCurveTo(sw / 2 + 30, 30, sw / 2 + 40, -6, sw / 2 + 6, -2);
-  g.bezierCurveTo(sw / 2 - 26, 2, sw / 2 - 10, 40, sw / 2 + 60, 10); g.stroke();
-  g.lineWidth = 1.1; g.beginPath(); g.moveTo(-sw / 2 + 20, 28); g.quadraticCurveTo(0, 40, sw / 3, 30); g.stroke();
-  g.restore();
   return c;
 }
 const fname = s => String(s).replace(/[^\wäöüÄÖÜß-]+/g, '-').replace(/^-+|-+$/g, '') || 'Spieler';
