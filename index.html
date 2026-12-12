@@ -4178,7 +4178,6 @@ async function urkunde(u, own) {
   txt('URKUNDE', 400, '800 168px "Barlow Condensed",sans-serif', '#1b1a17', '14px');
   g.fillStyle = metal(CX - 420, 0, CX + 420, 0); g.fillRect(CX - 470, 336, 120, 5); g.fillRect(CX + 350, 336, 120, 5);
   txt((u.t + ' · CVJM Dettingen').toUpperCase(), 462, '700 34px "Source Sans Pro",sans-serif', top3 ? med[2] : '#1b1a17', '6px');
-  txt('Hiermit wird bescheinigt, dass', 556, 'italic 400 40px "Source Sans Pro",serif', '#5a564b');
   let fs = 150; g.font = `800 ${fs}px "Barlow Condensed",sans-serif`; while (g.measureText(x.n).width > W - 360 && fs > 60) { fs -= 6; g.font = `800 ${fs}px "Barlow Condensed",sans-serif`; }
   txt(x.n, 700, g.font, '#1b1a17');
   const nw = Math.min(W - 360, g.measureText(x.n).width + 120); g.fillStyle = metal(CX - nw / 2, 0, CX + nw / 2, 0); g.fillRect(CX - nw / 2, 728, nw, 4);
@@ -4252,19 +4251,25 @@ async function urkView() { // Handy nach dem Scannen: Urkunde anzeigen und speic
   try { c.toBlob(b => { const file = new File([b], fn, {type: 'image/png'}); if (navigator.canShare && navigator.canShare({files: [file]})) { const sb = $('urksh'); sb.hidden = false; sb.onclick = () => navigator.share({files: [file], title: 'Urkunde'}).catch(() => {}); } }); } catch (e) {}
 }
 // ---------- Testlauf: Ergebnisse und Statistiken zufällig erzeugen ----------
-const SIM = {to: 'all', max: 0, sp: 'slow', np: 8, run: false, n: 0, src: 'new', err: ''};
+const SIM = {to: 'all', max: 0, sp: 'slow', np: null, run: false, n: 0, src: 'new', err: ''};
 const DEMO = ['Anna', 'Ben', 'Carla', 'David', 'Emil', 'Frieda', 'Gustav', 'Hanna', 'Ida', 'Jonas', 'Klara', 'Leo', 'Mia', 'Noah', 'Olga', 'Paul', 'Rita', 'Sam', 'Tina', 'Udo', 'Vera', 'Willi', 'Xenia', 'Yusuf', 'Zoe', 'Arne', 'Bea', 'Chris', 'Dana', 'Erik', 'Fee', 'Gabi'];
 function simHTML() {
   const o = (v, c, l) => `<option value="${v}"${String(v) === String(c) ? ' selected' : ''}>${l}</option>`, sel = (k, cur, opts) => `<select data-sc="${k}">${opts.map(([v, l]) => o(v, cur, l)).join('')}</select>`;
-  const R = rounds(), dart = SP().counter, nw = SIM.src === 'new';
+  const R = rounds(), dart = SP().counter, nw = SIM.src === 'new', own = S.players.length;
+  if (SIM.np == null) SIM.np = own >= 3 ? 0 : 8; // Standard: so groß wie das echte Turnier
+  const n = SIM.np || own, nums = [...new Set([4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 20, 24, 32].concat(own >= 3 ? [own] : []))].sort((a, b) => a - b);
+  let prev = '';
+  if (n >= 3) { if (S.mode === 'league') { const k = Math.min(S.lko, n); prev = `Liga mit ${n} Spielern, KO-Runde mit ${sizeFor(k)} Plätzen (${k} Spieler)`; }
+    else { const gs = sizes(n), q = gs.reduce((a, x) => a + Math.min(S.adv, x), 0), ko = sizeFor(q); prev = `${gs.length} ${gs.length === 1 ? 'Gruppe' : 'Gruppen'} (${gs.join('/')}), ${q} kommen weiter, KO-Runde mit ${ko} Plätzen${ko > q ? (S.fill ? ' (aufgefüllt)' : ` (${ko - q} Freilose)`) : ''}`; } }
   return `<div class="gcard pmin simset"><p class="osmall">Spielt ein Turnier mit Zufallsergebnissen${dart ? ' und Dartcounter-Statistiken' : ''} durch. So kannst du alles vorher ausprobieren.</p>`
     + `<label>Was simulieren? <select data-sim="src">${o('new', SIM.src, 'Neues Testturnier mit diesen Einstellungen')}${S.phase === 'groups' || S.phase === 'ko' ? o('cont', SIM.src, 'Aktuelles Turnier weiterspielen') : ''}</select></label>`
     + (nw ? `<b class="osec">Turnier wie im echten Ablauf</b>`
-      + `<label>Spieler <select data-sim="np">${[4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 20, 24, 32].map(v => o(v, SIM.np, v + ' Demo-Spieler')).join('')}${S.players.length >= 3 ? o(0, SIM.np, 'meine Spielerliste (' + S.players.length + ')') : ''}</select></label>`
+      + `<label>Spieler <select data-sim="np">${own >= 3 ? o(0, SIM.np, 'meine Spielerliste (' + own + ')') : ''}${nums.map(v => o(v, SIM.np, v + ' Demo-Spieler' + (v === own ? ' (wie meine Liste)' : ''))).join('')}</select></label>`
       + `<label>Turnierform ${sel('mode', S.mode === 'league' ? 'league' : 'groups', [['groups', 'Gruppen + KO'], ['league', 'Liga + KO']])}</label>`
       + (S.mode === 'league'
         ? `<label>Spiele pro Spieler ${sel('lgames', S.lgames, [[2, 2], [3, 3], [4, 4]])}</label><label>KO-Teilnehmer ${sel('lko', S.lko, [[4, 4], [8, 8], [16, 16]])}</label>`
         : `<label>Gruppengröße höchstens ${sel('gsize', S.gsize, [3, 4, 5, 6, 7, 8].map(v => [v, v + ' Spieler']))}</label><label>Weiter pro Gruppe ${sel('adv', S.adv, [[1, 'der Beste'], [2, 'die besten 2'], [3, 'die besten 3'], [4, 'die besten 4']])}</label><label>Freie KO-Plätze auffüllen ${sel('fill', S.fill ? 1 : 0, [[1, 'ja'], [0, 'nein']])}</label><label>Einteilung ${sel('assign', S.assign === 'order' ? 'order' : 'random', [['random', 'zufällig'], ['order', 'reihum']])}</label>`)
+      + (prev ? `<p class="osmall simprev">➜ ${prev}</p>` : '')
       + `<label>Punkte pro Sieg ${sel('pw', S.pw, [[1, 1], [2, 2], [3, 3]])}</label>`
       + (dart ? RN.map(([k, n]) => `<label>${n} <span class="simdc">${sel('r:' + k + ':start', R[k].start, [[301, 301], [501, 501], [701, 701]])}${sel('r:' + k + ':legs', R[k].legs, [1, 2, 3, 4, 5, 6, 7].map(v => [v, 'Best of ' + (2 * v - 1)]))}${sel('r:' + k + ':dout', R[k].dout ? 1 : 0, [[1, 'Double-Out'], [0, 'Single-Out']])}</span></label>`).join('') : '')
       : '<p class="osmall"><b>Achtung:</b> Offene Spiele dieses Turniers werden mit Zufallsergebnissen gefüllt. Vorher am besten 💾 Speichern.</p>')
@@ -4298,7 +4303,7 @@ function simMatch(m) {
 function simNew() { // neues Testturnier mit den gewählten Einstellungen
   ['winov', 'cer', 'evalp'].forEach(i => { const e = document.getElementById(i); if (e) e.remove(); });
   freeBoards();
-  if (SIM.np > 0) S.players = DEMO.slice(0, SIM.np).concat(Array.from({length: Math.max(0, SIM.np - DEMO.length)}, (_, i) => 'Spieler ' + (DEMO.length + i + 1)));
+  const NP = SIM.np || 8; if (SIM.np > 0 || S.players.length < 3) S.players = DEMO.slice(0, NP).concat(Array.from({length: Math.max(0, NP - DEMO.length)}, (_, i) => 'Spieler ' + (DEMO.length + i + 1)));
   if (S.mode !== 'league') S.mode = 'groups';
   if (S.assign === 'manual') S.assign = 'random';
   S.groups = []; S.fx = []; S.order = []; S.lucky = []; S.gres = {}; S.kres = {}; S.mst = {}; S.mavg = {}; S.tb = {}; S.wd = []; S.wd0 = []; S.seq = []; S.cel = 0; S.phase = 'setup';
