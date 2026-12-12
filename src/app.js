@@ -1196,28 +1196,55 @@ const unb64u = t => JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g, '+
 const urkURL = u => location.href.split('#')[0].split('?')[0] + '#urk=' + b64u(u);
 async function urkunde(u, own) {
   const W = 1754, H = 1240, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  try { await document.fonts.load('800 60px "Barlow Condensed"'); await document.fonts.load('600 40px "Source Sans Pro"'); } catch (e) {}
-  const x = u, med = {1: ['#c9a227', '#f6dd7a'], 2: ['#8e9aa6', '#dfe5ea'], 3: ['#a0602a', '#e2a76b']}[x.pl] || ['#d3202a', '#d3202a'];
-  g.fillStyle = '#fdfaf2'; g.fillRect(0, 0, W, H);
-  const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, med[0]); gr.addColorStop(.5, med[1]); gr.addColorStop(1, med[0]);
-  g.strokeStyle = gr; g.lineWidth = 26; g.strokeRect(40, 40, W - 80, H - 80);
-  g.strokeStyle = '#1b1a17'; g.lineWidth = 3; g.strokeRect(78, 78, W - 156, H - 156);
+  try { await document.fonts.load('800 60px "Barlow Condensed"'); await document.fonts.load('600 40px "Source Sans Pro"'); await document.fonts.load('italic 400 40px "Source Sans Pro"'); } catch (e) {}
+  const x = u, top3 = x.pl <= 3, med = {1: ['#b8901c', '#f6dd7a', '#8a6a10'], 2: ['#7d8994', '#eef2f5', '#5c6670'], 3: ['#8f5424', '#e8b07a', '#6b3c16']}[x.pl] || ['#b01a22', '#e0464d', '#7c1016'];
+  const metal = (x0, y0, x1, y1) => { const r = g.createLinearGradient(x0, y0, x1, y1); r.addColorStop(0, med[0]); r.addColorStop(.45, med[1]); r.addColorStop(1, med[0]); return r; };
+  const CX = W / 2, txt = (t, y, font, col, ls) => { g.font = font; g.fillStyle = col; if (ls) { try { g.letterSpacing = ls; } catch (e) {} } g.fillText(t, CX, y); try { g.letterSpacing = '0px'; } catch (e) {} };
+  // Papier
+  let bg = g.createRadialGradient(CX, H / 2, 100, CX, H / 2, W * .75); bg.addColorStop(0, '#fffdf7'); bg.addColorStop(1, '#efe4c9'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  // Dartscheibe ganz leicht über den ganzen Hintergrund
+  const sv = boardSVG().replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1600" ');
+  const bi = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sv));
+  if (bi) { const D = 1580; g.save(); g.globalAlpha = .055; g.drawImage(bi, CX - D / 2, H / 2 + 20 - D / 2, D, D); g.restore(); }
+  bg = g.createRadialGradient(CX, 560, 80, CX, 560, 640); bg.addColorStop(0, 'rgba(255,253,247,.78)'); bg.addColorStop(1, 'rgba(255,253,247,0)'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  // Rahmen
+  g.lineWidth = 22; g.strokeStyle = metal(0, 0, W, H); g.strokeRect(38, 38, W - 76, H - 76);
+  g.lineWidth = 2.5; g.strokeStyle = '#1b1a17'; g.strokeRect(66, 66, W - 132, H - 132);
+  g.lineWidth = 1; g.strokeStyle = 'rgba(27,26,23,.45)'; g.strokeRect(76, 76, W - 152, H - 152);
+  [[66, 66], [W - 66, 66], [66, H - 66], [W - 66, H - 66]].forEach(([a, b]) => { g.save(); g.translate(a, b); g.rotate(Math.PI / 4); g.fillStyle = metal(-18, -18, 18, 18); g.fillRect(-16, -16, 32, 32); g.strokeStyle = '#1b1a17'; g.lineWidth = 2; g.strokeRect(-16, -16, 32, 32); g.restore(); });
+  // Kopf
   let lg0 = null; if (own !== false) try { lg0 = localStorage.getItem('cvjm-logo'); } catch (e) {}
-  const im = await loadImg(lg0 || LOGO_DEF); if (im) { const h = 150, w = im.width * h / im.height; g.drawImage(im, (W - w) / 2, 120, w, h); }
-  g.textAlign = 'center'; g.fillStyle = '#1b1a17';
-  g.font = '800 150px "Barlow Condensed",sans-serif'; g.fillText('URKUNDE', W / 2, 410);
-  g.font = '600 44px "Source Sans Pro",sans-serif'; g.fillStyle = '#5a564b'; g.fillText(u.t + ' · CVJM Dettingen', W / 2, 480);
-  g.font = 'italic 400 40px "Source Sans Pro",serif'; g.fillText('Hiermit wird bescheinigt, dass', W / 2, 580);
-  let fs = 130; g.font = `800 ${fs}px "Barlow Condensed",sans-serif`; while (g.measureText(x.n).width > W - 360 && fs > 50) { fs -= 6; g.font = `800 ${fs}px "Barlow Condensed",sans-serif`; }
-  g.fillStyle = '#1b1a17'; g.fillText(x.n, W / 2, 720);
-  g.font = 'italic 400 40px "Source Sans Pro",serif'; g.fillStyle = '#5a564b'; g.fillText('im Turnier den', W / 2, 800);
-  g.font = '800 120px "Barlow Condensed",sans-serif'; g.fillStyle = x.pl <= 3 ? med[0] : '#d3202a'; g.fillText(x.pl + '. Platz', W / 2, 925);
-  g.font = 'italic 400 40px "Source Sans Pro",serif'; g.fillStyle = '#5a564b'; g.fillText('belegt hat.', W / 2, 985);
-  if (u.x && u.a) { g.font = '600 34px "Source Sans Pro",sans-serif'; g.fillStyle = '#1b1a17'; g.fillText(['Ø ' + u.a.toFixed(1), u.m + '× 180', 'Höchstes Finish ' + (u.h || '–'), u.l ? 'Bestes Leg ' + u.l + ' Darts' : ''].filter(Boolean).join('   ·   '), W / 2, 1060); }
-  g.font = '400 30px "Source Sans Pro",sans-serif'; g.fillStyle = '#5a564b'; g.textAlign = 'left';
-  g.fillText('Dettingen, ' + (u.d || new Date().toLocaleDateString('de-DE')), 160, 1130);
-  g.beginPath(); g.moveTo(W - 600, 1110); g.lineTo(W - 160, 1110); g.lineWidth = 2; g.strokeStyle = '#5a564b'; g.stroke();
-  g.textAlign = 'center'; g.fillText('Turnierleitung', W - 380, 1150);
+  const im = await loadImg(lg0 || LOGO_DEF); if (im) { const h = 130, w = im.width * h / im.height; g.drawImage(im, CX - w / 2, 108, w, h); }
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  txt('URKUNDE', 400, '800 168px "Barlow Condensed",sans-serif', '#1b1a17', '14px');
+  g.fillStyle = metal(CX - 420, 0, CX + 420, 0); g.fillRect(CX - 470, 336, 120, 5); g.fillRect(CX + 350, 336, 120, 5);
+  txt((u.t + ' · CVJM Dettingen').toUpperCase(), 462, '700 34px "Source Sans Pro",sans-serif', '#b01a22', '6px');
+  txt('Hiermit wird bescheinigt, dass', 556, 'italic 400 40px "Source Sans Pro",serif', '#5a564b');
+  let fs = 150; g.font = `800 ${fs}px "Barlow Condensed",sans-serif`; while (g.measureText(x.n).width > W - 640 && fs > 60) { fs -= 6; g.font = `800 ${fs}px "Barlow Condensed",sans-serif`; }
+  txt(x.n, 700, g.font, '#1b1a17');
+  const nw = Math.min(W - 640, g.measureText(x.n).width + 120); g.fillStyle = metal(CX - nw / 2, 0, CX + nw / 2, 0); g.fillRect(CX - nw / 2, 728, nw, 4);
+  g.beginPath(); g.arc(CX, 730, 9, 0, Math.PI * 2); g.fill();
+  txt('hat im Turnier den', 800, 'italic 400 40px "Source Sans Pro",serif', '#5a564b');
+  g.save(); g.shadowColor = 'rgba(0,0,0,.18)'; g.shadowOffsetY = 4; g.shadowBlur = 8; txt(x.pl + '. Platz', 920, '800 130px "Barlow Condensed",sans-serif', top3 ? metal(CX - 260, 820, CX + 260, 940) : '#b01a22'); g.restore();
+  txt('belegt.', 978, 'italic 400 40px "Source Sans Pro",serif', '#5a564b');
+  // Siegel rechts
+  const SX = W - 300, SY = 590, SR = 118;
+  g.fillStyle = med[2]; [[-1, -0.35], [1, 0.35]].forEach(([d, rot]) => { g.save(); g.translate(SX + d * 40, SY + 80); g.rotate(rot); g.beginPath(); g.moveTo(-34, 0); g.lineTo(34, 0); g.lineTo(34, 190); g.lineTo(0, 160); g.lineTo(-34, 190); g.closePath(); g.fill(); g.restore(); });
+  g.beginPath(); for (let k = 0; k < 48; k++) { const a = k * Math.PI / 24, r = k % 2 ? SR : SR + 12; g.lineTo(SX + r * Math.cos(a), SY + r * Math.sin(a)); } g.closePath(); g.fillStyle = metal(SX - SR, SY - SR, SX + SR, SY + SR); g.fill();
+  g.beginPath(); g.arc(SX, SY, SR - 16, 0, Math.PI * 2); g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.35)'; g.stroke();
+  g.fillStyle = 'rgba(0,0,0,.62)'; g.font = '800 120px "Barlow Condensed",sans-serif'; g.textBaseline = 'middle'; g.fillText(String(x.pl), SX, SY + 4);
+  g.font = '700 22px "Source Sans Pro",sans-serif'; try { g.letterSpacing = '4px'; } catch (e) {} g.fillText('PLATZ', SX, SY + 72); try { g.letterSpacing = '0px'; } catch (e) {} g.textBaseline = 'alphabetic';
+  // Statistik als Kacheln
+  if (u.x && u.a) {
+    const it = [['Ø', u.a.toFixed(1)], ['180er', String(u.m)], ['Höchstes Finish', String(u.h || '–')], ['Bestes Leg', u.l ? u.l + ' Darts' : '–']], bw = 250, gap = 24, x0 = CX - (it.length * bw + (it.length - 1) * gap) / 2;
+    it.forEach(([l, v], k) => { const bx = x0 + k * (bw + gap); g.fillStyle = 'rgba(255,255,255,.75)'; g.strokeStyle = 'rgba(27,26,23,.2)'; g.lineWidth = 2; g.beginPath(); (g.roundRect ? g.roundRect(bx, 1010, bw, 92, 14) : g.rect(bx, 1010, bw, 92)); g.fill(); g.stroke();
+      g.textAlign = 'center'; g.fillStyle = '#1b1a17'; g.font = '800 44px "Barlow Condensed",sans-serif'; g.fillText(v, bx + bw / 2, 1058); g.fillStyle = '#7a7466'; g.font = '600 20px "Source Sans Pro",sans-serif'; g.fillText(l.toUpperCase(), bx + bw / 2, 1088); });
+  }
+  // Fuß
+  g.font = '400 28px "Source Sans Pro",sans-serif'; g.fillStyle = '#5a564b'; g.textAlign = 'left';
+  g.fillText('Dettingen, ' + (u.d || new Date().toLocaleDateString('de-DE')), 140, 1150);
+  g.beginPath(); g.moveTo(W - 560, 1128); g.lineTo(W - 140, 1128); g.lineWidth = 2; g.strokeStyle = '#5a564b'; g.stroke();
+  g.textAlign = 'center'; g.fillText('Turnierleitung', W - 350, 1162);
   return c;
 }
 const fname = s => String(s).replace(/[^\wäöüÄÖÜß-]+/g, '-').replace(/^-+|-+$/g, '') || 'Spieler';
