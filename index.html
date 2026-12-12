@@ -4215,15 +4215,25 @@ async function urkunde(u, own) {
   txt('belegt.', 978, 'italic 400 40px "Source Sans Pro",serif', '#5a564b');
   // Statistik als Kacheln
   if (u.x && u.a) {
-    const it = [['Ø', u.a.toFixed(1)], ['180er', String(u.m)], ['Höchstes Finish', String(u.h || '–')], ['Bestes Leg', u.l ? u.l + ' Darts' : '–']], bw = 250, gap = 24, x0 = CX - (it.length * bw + (it.length - 1) * gap) / 2;
-    it.forEach(([l, v], k) => { const bx = x0 + k * (bw + gap); g.fillStyle = 'rgba(255,255,255,.75)'; g.strokeStyle = 'rgba(27,26,23,.2)'; g.lineWidth = 2; g.beginPath(); (g.roundRect ? g.roundRect(bx, 1010, bw, 92, 14) : g.rect(bx, 1010, bw, 92)); g.fill(); g.stroke();
-      g.textAlign = 'center'; g.fillStyle = '#1b1a17'; g.font = '800 44px "Barlow Condensed",sans-serif'; g.fillText(v, bx + bw / 2, 1058); g.fillStyle = '#7a7466'; g.font = '600 20px "Source Sans Pro",sans-serif'; g.fillText(l.toUpperCase(), bx + bw / 2, 1088); });
+    const it = [['Ø', u.a.toFixed(1)], ['180er', String(u.m)], ['Höchstes Finish', String(u.h || '–')], ['Bestes Leg', u.l ? u.l + ' Darts' : '–']], bw = 215, gap = 18, x0 = 140; // links, rechts ist Platz für die Unterschrift
+    it.forEach(([l, v], k) => { const bx = x0 + k * (bw + gap); g.fillStyle = 'rgba(255,255,255,.75)'; g.strokeStyle = 'rgba(27,26,23,.2)'; g.lineWidth = 2; g.beginPath(); (g.roundRect ? g.roundRect(bx, 1000, bw, 92, 14) : g.rect(bx, 1010, bw, 92)); g.fill(); g.stroke();
+      g.textAlign = 'center'; g.fillStyle = '#1b1a17'; g.font = '800 44px "Barlow Condensed",sans-serif'; g.fillText(v, bx + bw / 2, 1048); g.fillStyle = '#7a7466'; g.font = '600 20px "Source Sans Pro",sans-serif'; g.fillText(l.toUpperCase(), bx + bw / 2, 1078); });
   }
   // Fuß
   g.font = '400 28px "Source Sans Pro",sans-serif'; g.fillStyle = '#5a564b'; g.textAlign = 'left';
-  g.fillText('Dettingen, ' + (u.d || new Date().toLocaleDateString('de-DE')), 140, 1150);
+  g.fillText('Dettingen, ' + (u.d || new Date().toLocaleDateString('de-DE')), 140, 1156);
   g.beginPath(); g.moveTo(W - 560, 1128); g.lineTo(W - 140, 1128); g.lineWidth = 2; g.strokeStyle = '#5a564b'; g.stroke();
   g.textAlign = 'center'; g.fillText('Turnierleitung', W - 350, 1162);
+  // Unterschrift in Tinte, leicht schräg mit Schnörkel
+  g.save(); g.translate(W - 350, 1098); g.rotate(-0.06); g.textAlign = 'center'; g.fillStyle = '#1d2f6f'; g.strokeStyle = '#1d2f6f';
+  let sf = 70; const SF = n => `italic 400 ${n}px "Snell Roundhand","Segoe Script","Brush Script MT","Apple Chancery","Lucida Handwriting",cursive`;
+  g.font = SF(sf); while (g.measureText('Louis Rauscher').width > 430 && sf > 40) g.font = SF(sf -= 4);
+  const sw = g.measureText('Louis Rauscher').width; g.shadowColor = 'rgba(29,47,111,.25)'; g.shadowBlur = 1.5; g.fillText('Louis Rauscher', 0, 0);
+  g.lineWidth = 2.6; g.lineCap = 'round'; g.beginPath(); // Schwung unter dem Namen mit Schlaufe
+  g.moveTo(-sw / 2 - 10, 14); g.bezierCurveTo(-sw / 4, 34, sw / 6, 2, sw / 2 - 30, 18); g.bezierCurveTo(sw / 2 + 30, 30, sw / 2 + 40, -6, sw / 2 + 6, -2);
+  g.bezierCurveTo(sw / 2 - 26, 2, sw / 2 - 10, 40, sw / 2 + 60, 10); g.stroke();
+  g.lineWidth = 1.6; g.beginPath(); g.moveTo(-sw / 2 + 20, 28); g.quadraticCurveTo(0, 40, sw / 3, 30); g.stroke();
+  g.restore();
   return c;
 }
 const fname = s => String(s).replace(/[^\wäöüÄÖÜß-]+/g, '-').replace(/^-+|-+$/g, '') || 'Spieler';
