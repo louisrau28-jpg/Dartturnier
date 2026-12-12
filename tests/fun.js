@@ -9,6 +9,7 @@ for(const gm of ['atc','cricket','shanghai']){
  ok(gm+': Ausbullen sichtbar',await p.isVisible('#bull'));await p.click('#bull [data-b="1"]');
  ok(gm+': Ben beginnt',/Ben/i.test(await p.textContent('#ftab tr.cur')));
  const tap=async s=>p.click('#fbtn '+s);
+ await tap('[data-f="0"]');p.once('dialog',d=>d.accept());await p.click('#fback');ok(gm+': Anderes Spiel → neu starten',await p.isVisible('#bull'));await p.click('#bull [data-b="1"]');
  if(gm==='atc'){for(let i=0;i<500&&!(await p.$('#fnx'));i++)await tap('[data-f="hit"]');}
  if(gm==='cricket'){await p.click('[data-fm="3"]');for(let i=0;i<300&&!(await p.$('#fnx'));i++){const c=[20,19,18,17,16,15][i%6];await p.click('[data-fm="3"]');await tap('[data-f="'+c+'"]');if(i%7==6){await tap('[data-f="25"]');}}}
  if(gm==='shanghai'){for(let i=0;i<200&&!(await p.$('#fnx'));i++)await tap('[data-m="1"]');}
