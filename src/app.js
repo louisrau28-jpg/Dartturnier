@@ -260,9 +260,15 @@ function draw() {
     const rounds = compute(), R = rounds.length;
     KAV = null; if (SP().counter) { const T = ptotals(); KAV = {}; Object.values(T).forEach(t => { if (t.avg) KAV[t.n] = t.avg; }); }
     $('lucky').textContent = S.lucky && S.lucky.length ? 'Nachrücker (beste Nichtqualifizierte): ' + S.lucky.join(', ') + '.' : '';
-    $('bracket').innerHTML = rounds.map((ms, r) =>
-      `<div class="col"><h3>${roundName(R - 1 - r, r)}</h3>${SP().counter ? `<div class="cf">${fmt(['f', 'h', 'q', 'a'][Math.min(3, R - 1 - r)])}</div>` : ''}<div class="slots">${ms.map((m, i) =>
-        `<div class="slot${r > 0 ? ' in' : ''}${r < R - 1 ? (i % 2 ? ' bot' : ' top') : ''}"><div class="match${m.bye ? ' bye' : ''}${!m.bye && winOf(S.kres[r + '-' + i]) && PREVK && !PREVK.has(r + '-' + i) ? ' fresh' : ''}">${row(m, 'a', r, i)}${row(m, 'b', r, i)}</div></div>`).join('')}</div></div>`).join('');
+    const mir = R >= 3; // ab 8 Plätzen: gespiegelter Baum (links/rechts, Finale in der Mitte) über die ganze Breite
+    const col = (r, from, to, side) => { const ms = rounds[r];
+      return `<div class="col${side ? ' ' + side : ''}"><h3>${roundName(R - 1 - r, r)}</h3>${SP().counter ? `<div class="cf">${fmt(['f', 'h', 'q', 'a'][Math.min(3, R - 1 - r)])}</div>` : ''}<div class="slots">${ms.slice(from, to).map((m, k) => { const i = from + k;
+        const cls = r === R - 1 ? (mir ? ' fin' : r > 0 ? ' in' : '') : side === 'cr' ? (r > 0 ? ' rin' : '') + (mir && r === R - 2 ? ' rout' : i % 2 ? ' rbot' : ' rtop') : (r > 0 ? ' in' : '') + (mir && r === R - 2 ? ' out' : i % 2 ? ' bot' : ' top');
+        return `<div class="slot${cls}"><div class="match${m.bye ? ' bye' : ''}${!m.bye && winOf(S.kres[r + '-' + i]) && PREVK && !PREVK.has(r + '-' + i) ? ' fresh' : ''}">${row(m, 'a', r, i)}${row(m, 'b', r, i)}</div></div>`; }).join('')}</div></div>`; };
+    $('bracket').className = 'bracket' + (mir ? ' mir' : '');
+    $('bracket').innerHTML = mir
+      ? rounds.slice(0, R - 1).map((ms, r) => col(r, 0, ms.length / 2, 'cl')).join('') + col(R - 1, 0, 1, 'cfin') + rounds.slice(0, R - 1).map((ms, r) => r).reverse().map(r => col(r, rounds[r].length / 2, rounds[r].length, 'cr')).join('')
+      : rounds.map((ms, r) => col(r, 0, ms.length, '')).join('');
     const champ = wn(rounds[R - 1][0]);
     if (champ && S.cel !== S.tid && !SIM.quiet) { S.cel = S.tid; save(); setTimeout(() => finale(champ), 600); }
     $('champ').innerHTML = champ ? `<div class="champ"><span aria-hidden="true">🏆</span> ${esc(champ)} gewinnt das Turnier! <button class="cerb" data-d="cer">Siegerehrung ▸</button><button class="cerb" data-d="eval">Auswertung mit QR-Code ▸</button><button class="cerb" data-d="endt">🏁 Turnier beenden</button></div>` : '';
