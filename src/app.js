@@ -223,7 +223,7 @@ function draw() {
     $('chips').innerHTML = S.players.map((p, i) => `<li>${esc(p)}<button data-i="${i}" aria-label="${esc(p)} entfernen">×</button></li>`).join('');
     $('go').disabled = n < (sm ? 2 : 3); $('clear').hidden = n === 0;
     let t;
-    if (sm) t = n < 2 ? n + ' Spieler eingetragen. Mindestens 2 werden gebraucht.' : (S.mode === 'duel' ? 'Eins gegen Eins: Im nächsten Schritt wählst du zwei Spieler und startest das Spiel.' : 'Freies Spiel: Im nächsten Schritt wählst du 2 bis 4 Spieler. Es gibt keine Tabelle und keine KO-Runde.');
+    if (sm) t = n < 2 ? n + ' Spieler eingetragen. Mindestens 2 werden gebraucht.' : (S.mode === 'duel' ? 'Eins gegen Eins: Im nächsten Schritt wählst du zwei Spieler und startest das Spiel.' : 'Freies Spiel: Im nächsten Schritt wählst du beliebig viele Spieler und die Spielart (X01, Around the Clock, Cricket, Shanghai). Es gibt keine Tabelle und keine KO-Runde.');
     else if (n < 3) t = n + ' Spieler eingetragen. Mindestens 3 werden gebraucht.';
     else if (lg()) t = `${n} Spieler. Jeder spielt gegen ${T} zufällige Gegner (${Math.floor(n * T / 2)} Spiele). Die besten ${Math.min(S.lko, n)} kommen in die KO-Phase.` + ((n * T) % 2 ? ' Bei ungerader Spielerzahl hat ein Spieler einen Gegner weniger.' : '');
     else {
@@ -390,7 +390,7 @@ function matchInfo(isG, key) {
   if (isG === 's') { // Eins gegen Eins / Freies Spiel
     const g = S.sgs[key]; if (!g) return null;
     return {a: g.names[0], b: g.names.slice(1).join(' · '), names: g.names, isG: 's', key, rk: null, fmtTxt: sfmt(g), id: 's:' + key,
-      cfg: {names: g.names, start: g.start, legs: g.legs, dout: g.dout, key: ['dc', S.tid, 's', key, g.start, g.legs, g.dout ? 'd' : 's', g.names.join('+')].join('|')}};
+      cfg: {names: g.names, start: g.start, legs: g.legs, dout: g.dout, gm: g.gm || 'x01', key: ['dc', S.tid, 's', key, g.gm || 'x01', g.start, g.legs, g.dout ? 'd' : 's', g.names.join('+')].join('|')}};
   }
   let a, b;
   if (isG) { const [gi, i, j] = key.split(':').map(Number); a = S.groups[gi][i]; b = S.groups[gi][j]; }
@@ -1095,31 +1095,32 @@ window.addEventListener('message', e => { // Dartcounter-Meldungen an den Turnie
 
 // ---------- Eins gegen Eins / Freies Spiel ----------
 let LS = null; // Legs aller Spieler aus dem Dartcounter
-const sfmt = g => `${g.start} · ${g.dout ? 'Double-Out' : 'Single-Out'} · Best of ${2 * g.legs - 1} ${g.legs === 1 ? 'Leg' : 'Legs'}`;
+const GMN = {atc: 'Around the Clock', cricket: 'Cricket', shanghai: 'Shanghai'};
+const sfmt = g => GMN[g.gm] || `${g.start} · ${g.dout ? 'Double-Out' : 'Single-Out'} · Best of ${2 * g.legs - 1} ${g.legs === 1 ? 'Leg' : 'Legs'}`;
 function toSingle() { S.phase = 'single'; S.sel = []; S.tid = Date.now(); save(); render(); }
 function finishSingle(key, a, b) {
   const g = S.sgs[key]; if (!g) return;
   g.done = true; g.ls = LS && LS.length === g.names.length ? LS : [a, b].slice(0, g.names.length); LS = null; save(); render();
 }
 function drawSingle() {
-  const duel = S.mode === 'duel', max = duel ? 2 : 4, busy = busyNames();
-  $('sh').textContent = duel ? 'Eins gegen Eins: zwei Spieler wählen' : 'Freies Spiel: 2 bis 4 Spieler wählen';
+  const duel = S.mode === 'duel', max = duel ? 2 : 99, busy = busyNames();
+  $('sh').textContent = duel ? 'Eins gegen Eins: zwei Spieler wählen' : 'Freies Spiel: beliebig viele Spieler wählen';
   $('spick').innerHTML = S.players.map((p, i) => {
     const on = S.sel.includes(i), bz = busy.has(p), dis = !on && (S.sel.length >= max || bz);
     return `<label class="spl"><input type="checkbox" data-sp="${i}"${on ? ' checked' : ''}${dis ? ' disabled' : ''}> ${esc(p)}${on ? ` <i>(Spieler ${S.sel.indexOf(i) + 1})</i>` : ''}${bz ? ' <i>(spielt gerade)</i>' : ''}</label>`;
   }).join('');
   const f = S.sf, opt = (vals, cur, lab) => vals.map(v => `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${lab ? lab(v) : v}</option>`).join('');
-  $('sfmt').innerHTML = `<label>Punkte <select data-sf="start">${opt([301, 501, 701], f.start)}</select></label><label>Ausspielen <select data-sf="dout">${opt([1, 0], f.dout ? 1 : 0, v => v ? 'Double-Out' : 'Single-Out')}</select></label><label>Spielmodus <select data-sf="legs">${opt([1, 2, 3, 4, 5, 6, 7], f.legs, v => 'Best of ' + (2 * v - 1))}</select></label>`;
+  $('sfmt').innerHTML = `<label>Spielart <select data-sf="gm">${opt(['x01', 'atc', 'cricket', 'shanghai'], f.gm || 'x01', v => GMN[v] || 'X01 (301/501/701)')}</select></label>` + (f.gm && f.gm !== 'x01' ? '' : `<label>Punkte <select data-sf="start">${opt([301, 501, 701], f.start)}</select></label><label>Ausspielen <select data-sf="dout">${opt([1, 0], f.dout ? 1 : 0, v => v ? 'Double-Out' : 'Single-Out')}</select></label><label>Spielmodus <select data-sf="legs">${opt([1, 2, 3, 4, 5, 6, 7], f.legs, v => 'Best of ' + (2 * v - 1))}</select></label>`);
   const ok = duel ? S.sel.length === 2 : S.sel.length >= 2;
   $('sgo').disabled = !ok; $('shint').textContent = ok ? '' : (duel ? 'Wähle genau 2 Spieler.' : 'Wähle mindestens 2 Spieler.');
   const done = Object.entries(S.sgs).filter(([, g]) => g.done).sort((a, b) => b[0] - a[0]);
   $('shist').innerHTML = done.map(([, g]) => { const w = g.ls.indexOf(Math.max(...g.ls)); return `<div class="am"><span>${g.names.map((n, i) => (i === w ? '<b>' : '') + esc(n) + ' ' + g.ls[i] + (i === w ? '</b>' : '')).join(' · ')}</span><i>${esc(sfmt(g))}</i></div>`; }).join('') || '<i>Noch kein Spiel gespielt.</i>';
 }
 $('spick').onchange = e => { const i = +e.target.dataset.sp; S.sel = e.target.checked ? S.sel.concat(i) : S.sel.filter(x => x !== i); save(); render(); };
-$('sfmt').onchange = e => { const t = e.target, k = t.dataset.sf; if (!k) return; S.sf[k] = k === 'dout' ? t.value === '1' : +t.value; save(); };
+$('sfmt').onchange = e => { const t = e.target, k = t.dataset.sf; if (!k) return; S.sf[k] = k === 'dout' ? t.value === '1' : k === 'gm' ? t.value : +t.value; save(); if (k === 'gm') render(); };
 $('sgo').onclick = () => {
   const key = String(Date.now()), names = S.sel.map(i => S.players[i]);
-  S.sgs[key] = {names, start: S.sf.start, dout: S.sf.dout, legs: S.sf.legs, done: false};
+  S.sgs[key] = {names, start: S.sf.start, dout: S.sf.dout, legs: S.sf.legs, gm: S.sf.gm || 'x01', done: false};
   S.sel = []; save(); askStart('s', key); render();
 };
 $('sback').onclick = () => { S.phase = 'setup'; save(); render(); };
