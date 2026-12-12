@@ -56,7 +56,10 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
   ok('Zweites Gerät mit gleichem Code wird abgewiesen', await until(() => D.evaluate(() => /gehört schon/.test(document.getElementById('bmsg').textContent))), await D.evaluate(() => document.getElementById('bmsg').textContent).catch(() => ''));
   ok('Scheibe 1 bleibt dabei verbunden', await B.evaluate(() => !!BR));
 
-  const frame = p => until(() => p.frames().find(f => f !== p.mainFrame() && f.url() === 'about:srcdoc'), 8000);
+  const frame = async p => { const f = await until(() => p.frames().find(f => f !== p.mainFrame() && f.url() === 'about:srcdoc'), 8000);
+    if (f) { const b = f.locator('#bull:not([hidden]) [data-b]').first(); try { await b.waitFor({timeout: 2500}); BULLSEEN = true; await b.click(); } catch (e) {} }
+    return f; };
+  let BULLSEEN = false;
   const pick = async p => { await p.locator('[data-bp]:not([disabled])').first().click(); return until(() => p.evaluate(() => BVIEW === 'game' && BR.cur && BR.cur.p), 15000); };
 
   console.log('\nSpiele wählen');
@@ -66,6 +69,7 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
   const g2 = await pick(C); ok('Scheibe 2 startet gleichzeitig ein anderes Spiel', !!g2 && !g2.some(n => g1.includes(n)), g2 && g2.join(' : '));
 
   let F = await frame(B);
+  ok('Ausbullen erscheint vor dem Spiel', BULLSEEN);
   ok('Scoreboard mit 2 Spielern', (await F.locator('.sbp').count()) === 2);
   ok('Walk-on: Namen mit Flagge und GAME ON!', await F.evaluate(() => !document.getElementById('walk').hidden && /GAME ON/.test(document.getElementById('walk').textContent) && document.querySelectorAll('#walk .flag').length === 2));
   ok('Walk-on verschwindet wieder', await until(() => F.evaluate(() => document.getElementById('walk').hidden), 6000));
@@ -112,12 +116,13 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
   t = await thr(141); ok('Leg → "Game shot! and the first leg!"', /Game shot! and the first leg!/.test(t), t);
   ok('Danach "… to throw first. Game on!"', /to throw first\. Game on!/.test(t), t);
   ok('Legs im Scoreboard 1 : 0', (await F.locator('#sl0').textContent()) === '1' && (await F.locator('#sl1').textContent()) === '0');
-  const st = await F.evaluate(() => [0, 1, 2, 3, 4, 5].map(k => [document.getElementById('s' + k + '_0').textContent, document.getElementById('s' + k + '_1').textContent]));
-  ok('Statistik: 180er gezählt (2 : 0)', st[1][0] === '2' && st[1][1] === '0', JSON.stringify(st));
-  ok('Statistik: 100+ gezählt (0 : 1)', st[3][0] === '0' && st[3][1] === '1');
-  ok('Statistik: High Finish 141', st[4][0] === '141');
-  ok('Statistik: Best Leg 12 Darts', st[5][0] === '12 D');
+  const st = await F.evaluate(() => [0, 1, 2, 3, 4, 5, 6, 7].map(k => [document.getElementById('s' + k + '_0').textContent, document.getElementById('s' + k + '_1').textContent]));
+  ok('Statistik: 180er gezählt (2 : 0)', st[3][0] === '2' && st[3][1] === '0', JSON.stringify(st));
+  ok('Statistik: 100+ gezählt (0 : 1)', st[5][0] === '0' && st[5][1] === '1');
+  ok('Statistik: High Finish 141', st[6][0] === '141');
+  ok('Statistik: Best Leg 12 Darts', st[7][0] === '12 D');
   ok('Statistik: 3-Dart-Schnitt', st[0][0] === (501 / 12 * 3).toFixed(1), st[0][0]);
+  ok('Statistik: First 9 und Checkout-Quote', st[1][0] !== '–' && /%/.test(st[2][0]), JSON.stringify(st[1].concat(st[2])));
   for (const v of [180, 0, 180, 0, 141]) t = await thr(v);
   ok('Zweites Leg → "and the second leg!"', /and the second leg!/.test(t), t);
   t = await thr(140); ok('140 → "One hundred and 40!"', /One hundred and 40!/.test(t), t);
