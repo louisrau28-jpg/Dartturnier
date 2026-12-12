@@ -76,6 +76,10 @@ const pwc = async c => { c = await c; await c.addInitScript(() => sessionStorage
   ok('Testlauf mit Höchstzahl hält an', await p.evaluate(() => !SIM.run && SIM.n === 2));
   await p.evaluate(() => { SIM.max = 0; SIM.run = true; SIM.n = 0; simStep(); }); await p.waitForTimeout(3000);
   ok('Testlauf komplett: Sieger steht fest', await p.evaluate(() => ranking().done && Object.keys(S.mst).length > 10));
+  await p.waitForTimeout(800); await p.evaluate(() => { window.confirm = () => true; ['winov', 'cer', 'evalp'].forEach(i => { const e = document.getElementById(i); if (e) e.remove(); }); }); await p.click('#champ [data-d=endt]'); await p.waitForTimeout(400);
+  ok('Turnier beenden: zurück zur Spielerliste, Spieler bleiben', await p.evaluate(() => S.phase === 'setup' && S.players.length >= 3 && !Object.keys(S.gres).length && !$('clear').hidden), await p.evaluate(() => S.phase + ' ' + S.players.length));
+  await p.click('#clear'); await p.waitForTimeout(300);
+  ok('Alle Spieler mit einem Klick entfernt', await p.evaluate(() => S.players.length === 0));
   const dc = await p.evaluate(() => DC_HTML); const q = await ctx.newPage(); q.on('pageerror', e => { if (!/DCFG/.test(e.message)) { console.log('DCERR', e.message); f++; } }); // DCFG fehlt nur, weil der Counter hier ohne Rahmen läuft
   await q.setContent(dc); await q.evaluate(() => show180('Anna Bauer')); await q.waitForTimeout(900);
   ok('180-Show erscheint', await q.evaluate(() => !!document.querySelector('.o180 .num') && document.querySelector('.o180 .who').textContent === 'Anna Bauer'));
