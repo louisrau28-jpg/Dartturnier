@@ -348,6 +348,7 @@ html.fit .cko{font-size:1.1rem;padding:2px 12px}
 .sb.n2 .rw .ring .rem{font-size:24cqw!important;padding:0!important;line-height:1;display:flex;align-items:center;justify-content:center}
 .sb.n2 .rw .dart{left:auto!important;right:13%!important;bottom:21%!important;width:30cqw!important;transform:rotate(-38deg)!important;opacity:0}.sb.n2 .sbp.anw .rw .dart{opacity:.95}
 .ring .dart{display:none!important}
+button,.dgrid,.fbtn{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 </style>
 </head>
 <body>
@@ -732,7 +733,7 @@ function goFS(){ // im Tipp-Ereignis selbst: der Dartcounter geht direkt ins Vol
 document.addEventListener('pointerdown',()=>{if(document.documentElement.classList.contains('fit')){try{(window.opener||parent).postMessage({dc:'tap'},'*')}catch(e){}}},true);
 document.addEventListener('pointerup',()=>{if(document.documentElement.classList.contains('fit'))goFS()},true);
 document.addEventListener('gesturestart',e=>{if(document.documentElement.classList.contains('fit'))e.preventDefault()},{passive:false});
-let LT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(document.documentElement.classList.contains('fit')&&n-LT<350&&!e.target.closest('input,select,textarea'))e.preventDefault();LT=n},{passive:false}); // kein Doppeltipp-Zoom
+let LT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(document.documentElement.classList.contains('fit')&&n-LT<350&&!e.target.closest('input,select,textarea,button,[data-f],[data-b]'))e.preventDefault();LT=n},{passive:false}); // kein Doppeltipp-Zoom
 window.addEventListener('message',e=>{const d=e.data;if(d&&d.dc==='fit'){document.documentElement.classList.toggle('fit',!!d.on);if('fs' in d)PFS=!!d.fs;if(!d.on&&ownFS())try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(x){}scrollTo(0,0);return}if(!d||d.dc!=='list')return;
   $('olist').innerHTML=d.items.length?d.items.map(i=>'<button class="ogame" data-id="'+esc(i.id)+'"'+(i.busy?' disabled':'')+'><b>'+esc(i.p.join(' gegen '))+'</b><small>'+esc(i.gt)+(i.busy?' · spielt gerade':'')+'</small></button>').join(''):'<p class="meta">Gerade ist kein anderes Spiel frei.</p>';
 });
