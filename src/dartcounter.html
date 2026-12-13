@@ -330,6 +330,15 @@ html.fit .chips b{font-size:1.05rem;padding:2px 10px}
 .rw{width:100%;justify-content:center}.rw .ring{flex:1 1 0;min-width:0;width:auto;max-width:190px}.chips .ch2{font-size:.95rem!important;padding:3px 8px!important}.sbp:has(.rw){justify-self:stretch}.chips b{font-size:1.1rem;padding:2px 10px;min-width:2.8em}
 .sb.n2{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
 .rw .ring{container-type:inline-size}.rw .ring .rem{font-size:31cqw!important;padding-bottom:6cqw}.rw .dart{bottom:4%;width:36cqw;z-index:2;filter:drop-shadow(0 2px 3px #000)}.rw .ring .rem{padding-bottom:14cqw}.chips{width:4.6em}.chips b{min-width:0}
+/* Checkout unter dem Ring, Anwurf-Pfeil liegend */
+.chips{width:3.6em!important}
+.cko{margin:2px 0 0;padding:3px 18px;font:800 1.35rem/1.2 "Barlow Condensed",sans-serif;font-style:italic;letter-spacing:.04em;color:#fff;background:#0d1119;border:1px solid #2c3548;transform:skewX(-14deg);white-space:nowrap;animation:ckin .35s cubic-bezier(.2,.8,.2,1)}
+.cko.no{visibility:hidden;animation:none}
+.sbp.cur .cko{background:linear-gradient(90deg,#0a2f78,#1767ec);border-color:#2f7dff;box-shadow:0 0 16px rgba(31,123,255,.5)}
+@keyframes ckin{from{opacity:0;transform:skewX(-14deg) translateY(-6px)}}
+html.fit .cko{font-size:1.1rem;padding:2px 12px}
+.ring .dart,.rw .dart{transform:translateX(-50%)!important;width:58cqw!important;bottom:9%!important;filter:drop-shadow(0 2px 4px rgba(0,0,0,.8))}
+.ring .dart{width:46%}
 </style>
 </head>
 <body>
@@ -593,15 +602,19 @@ function flagOf(i){ // Flaggen zufällig pro Spiel, bleiben bis Spielende gleich
   return G.fl[i];
 }
 const RC=2*Math.PI*52;let RM={matches:false};try{RM=matchMedia('(prefers-reduced-motion:reduce)')}catch(e){}
+const DART2='<svg viewBox="0 0 120 32"><defs><linearGradient id="dbr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fc"/><stop offset=".5" stop-color="#9aa6ba"/><stop offset="1" stop-color="#5d687c"/></linearGradient><linearGradient id="dfl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1f7bff"/><stop offset="1" stop-color="#9cc8ff"/></linearGradient></defs>'
+ +'<path d="M3 16L22 14.6V17.4Z" fill="#dfe5ee"/><rect x="21" y="12" width="38" height="8" rx="4" fill="url(#dbr)"/>'
+ +'<path d="M28 12v8M33 12v8M38 12v8M43 12v8M48 12v8" stroke="#4a5466" stroke-width="1.2"/><rect x="58" y="14" width="26" height="4" rx="2" fill="#c9d1de"/>'
+ +'<path d="M82 16L96 3H117L104 16Z" fill="url(#dfl)"/><path d="M82 16L96 29H117L104 16Z" fill="url(#dfl)" opacity=".8"/><path d="M82 16H112" stroke="#0b3a8c" stroke-width="1.5"/></svg>';
 const DART='<svg viewBox="0 0 40 40"><path d="M2 38l10-10" stroke="#e6e9f2" stroke-width="2" stroke-linecap="round"/><path d="M12 28l11-11" stroke="#9aa3b8" stroke-width="6" stroke-linecap="round"/><path d="M23 17l5-5" stroke="#555d72" stroke-width="3"/><path d="M27 13l3-10 7 0-2 7z M27 13l10-3 0 7-7 2z" fill="#ff2d55"/></svg>';
 const AVG=p=>p.darts?(p.tot/p.darts*3):0,F9=p=>p.f9d?p.f9t/p.f9d*3:0,COQ=p=>p.coa?p.coh/p.coa*100:0;
 const SROWS=[['3-DART Ø',p=>p.darts?AVG(p).toFixed(1):'–',AVG],['FIRST 9 Ø',p=>p.f9d?F9(p).toFixed(1):'–',F9],['CHECKOUT',p=>p.coa?Math.round(COQ(p))+' % ('+(p.coh||0)+'/'+p.coa+')':'–',COQ],['180',p=>p.n180||0,p=>p.n180||0],['140+',p=>p.n140||0,p=>p.n140||0],['100+',p=>p.n100||0,p=>p.n100||0],
   ['HIGH FINISH',p=>p.hf||'–',p=>p.hf||0],['BEST LEG',p=>p.bl?p.bl+' D':'–',p=>p.bl?1000-p.bl:0],['DARTS IM LEG',p=>p.ld||0,()=>0]];
 function sbBuild(g){
-  const two=g.p.length===2,CH='<div class="chips"><b class="ch1"></b><b class="ch2"></b></div>';
+  const two=g.p.length===2,CH='<div class="chips"><b class="ch1"></b></div>';
   const col=(p,i)=>'<div class="sbp" id="sp'+i+'"><span class="flag" aria-hidden="true">'+FLAGS[flagOf(i)]+'</span><div class="tab">'+esc(p.name)+'</div>'
-    +(two?'<div class="rw">'+(i?'':CH):'')+'<div class="ring"><svg viewBox="0 0 120 120"><circle class="rb" cx="60" cy="60" r="52"/><circle class="ra" cx="60" cy="60" r="52" stroke-dasharray="'+RC+'" stroke-dashoffset="'+RC+'"/></svg><b class="rem"></b><i class="dart">'+DART+'</i></div>'
-    +(two?(i?CH:'')+'</div>':'<div class="plg"></div><p class="co"></p><p class="st"></p>')+'</div>';
+    +(two?'<div class="rw">'+(i?'':CH):'')+'<div class="ring"><svg viewBox="0 0 120 120"><circle class="rb" cx="60" cy="60" r="52"/><circle class="ra" cx="60" cy="60" r="52" stroke-dasharray="'+RC+'" stroke-dashoffset="'+RC+'"/></svg><b class="rem"></b><i class="dart">'+DART2+'</i></div>'
+    +(two?(i?CH:'')+'</div><p class="cko no"></p>':'<div class="plg"></div><p class="co"></p><p class="st"></p>')+'</div>';
   return '<div class="sb '+(two?'n2':'nx')+'" style="--n:'+g.p.length+'">'+(two?col(g.p[0],0)+'<div class="sbm"><small id="sft"></small><div class="lgs"><b id="sl0"></b><i>LEGS</i><b id="sl1"></b></div><small id="slg"></small></div>'+col(g.p[1],1)+'<div class="sbf" id="sbf"></div><div class="sbs">'+SROWS.map((x,k)=>'<span id="s'+k+'_0"></span><i>'+x[0]+'</i><span id="s'+k+'_1"></span>').join('')+'</div>':g.p.map(col).join(''))+'</div>';
 }
 function tween(el,v){
@@ -622,7 +635,7 @@ function sbRender(g){
     tween(el.querySelector('.rem'),p.rem);
     el.querySelector('.ra').style.strokeDashoffset=RC*(1-p.rem/g.c.start);
     const co=g.c.dout?checkout(p.rem):'';
-    if(g.p.length===2){setTxt(el.querySelector('.ch1'),p.last===null?'–':p.last);const c2=el.querySelector('.ch2');c2.textContent=co;c2.classList.toggle('no',!co);return}
+    if(g.p.length===2){setTxt(el.querySelector('.ch1'),p.last===null?'–':p.last);const c2=el.querySelector('.cko');c2.textContent=co;c2.classList.toggle('no',!co);return}
     el.querySelector('.co').textContent=co?'FINISH '+co:'';
     el.querySelector('.st').textContent=(g.p.length===2?'':'Ø '+(p.darts?AVG(p).toFixed(1):'–')+' · F9 '+(p.f9d?F9(p).toFixed(1):'–')+' · CO '+(p.coa?Math.round(COQ(p))+'%':'–')+' · ')+'ZULETZT '+(p.last===null?'–':p.last);
     const pl=el.querySelector('.plg');if(pl)pl.textContent=p.legs+' / '+g.c.legs+' LEGS';
