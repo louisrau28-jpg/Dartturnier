@@ -346,7 +346,7 @@ html.fit .cko{font-size:1.1rem;padding:2px 12px}
 .sb.n2 .rw .ring{flex:none;width:100%;max-width:none}
 .sb.n2 .cko{min-width:min(100%,150px);text-align:center}
 .sb.n2 .rw .ring .rem{font-size:24cqw!important;padding:0!important;line-height:1;display:flex;align-items:center;justify-content:center}
-.sb.n2 .rw .dart{bottom:12%!important;width:48cqw!important}
+.sb.n2 .rw .dart{left:auto!important;right:13%!important;bottom:21%!important;width:30cqw!important;transform:rotate(-38deg)!important;opacity:0}.sb.n2 .sbp.anw .rw .dart{opacity:.95}
 </style>
 </head>
 <body>
@@ -610,10 +610,10 @@ function flagOf(i){ // Flaggen zufällig pro Spiel, bleiben bis Spielende gleich
   return G.fl[i];
 }
 const RC=2*Math.PI*52;let RM={matches:false};try{RM=matchMedia('(prefers-reduced-motion:reduce)')}catch(e){}
-const DART2='<svg viewBox="0 0 120 32"><defs><linearGradient id="dbr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fc"/><stop offset=".5" stop-color="#9aa6ba"/><stop offset="1" stop-color="#5d687c"/></linearGradient><linearGradient id="dfl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1f7bff"/><stop offset="1" stop-color="#9cc8ff"/></linearGradient></defs>'
+const DART2='<svg viewBox="0 0 120 32"><defs><linearGradient id="dbr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fc"/><stop offset=".5" stop-color="#9aa6ba"/><stop offset="1" stop-color="#5d687c"/></linearGradient><linearGradient id="dfl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8b94a5"/><stop offset="1" stop-color="#c7cdd8"/></linearGradient></defs>'
  +'<path d="M3 16L22 14.6V17.4Z" fill="#dfe5ee"/><rect x="21" y="12" width="38" height="8" rx="4" fill="url(#dbr)"/>'
  +'<path d="M28 12v8M33 12v8M38 12v8M43 12v8M48 12v8" stroke="#4a5466" stroke-width="1.2"/><rect x="58" y="14" width="26" height="4" rx="2" fill="#c9d1de"/>'
- +'<path d="M82 16L96 3H117L104 16Z" fill="url(#dfl)"/><path d="M82 16L96 29H117L104 16Z" fill="url(#dfl)" opacity=".8"/><path d="M82 16H112" stroke="#0b3a8c" stroke-width="1.5"/></svg>';
+ +'<path d="M82 16L96 3H117L104 16Z" fill="url(#dfl)"/><path d="M82 16L96 29H117L104 16Z" fill="url(#dfl)" opacity=".8"/><path d="M82 16H112" stroke="#5b6476" stroke-width="1.5"/></svg>';
 const DART='<svg viewBox="0 0 40 40"><path d="M2 38l10-10" stroke="#e6e9f2" stroke-width="2" stroke-linecap="round"/><path d="M12 28l11-11" stroke="#9aa3b8" stroke-width="6" stroke-linecap="round"/><path d="M23 17l5-5" stroke="#555d72" stroke-width="3"/><path d="M27 13l3-10 7 0-2 7z M27 13l10-3 0 7-7 2z" fill="#ff2d55"/></svg>';
 const AVG=p=>p.darts?(p.tot/p.darts*3):0,F9=p=>p.f9d?p.f9t/p.f9d*3:0,COQ=p=>p.coa?p.coh/p.coa*100:0;
 const SROWS=[['3-DART Ø',p=>p.darts?AVG(p).toFixed(1):'–',AVG],['FIRST 9 Ø',p=>p.f9d?F9(p).toFixed(1):'–',F9],['CHECKOUT',p=>p.coa?Math.round(COQ(p))+' % ('+(p.coh||0)+'/'+p.coa+')':'–',COQ],['180',p=>p.n180||0,p=>p.n180||0],['140+',p=>p.n140||0,p=>p.n140||0],['100+',p=>p.n100||0,p=>p.n100||0],
