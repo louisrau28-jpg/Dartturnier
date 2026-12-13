@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Dartcounter</title>
 <style>
 :root{--bg:#eaf0ee;--sf:#fff;--tx:#12201c;--mu:#5b6b66;--rd:#d62839;--gn:#0f5c46;--bd:#cbd6d2;--hl:#f4faf7;--on:#fff;color-scheme:light;
@@ -349,6 +349,9 @@ html.fit .cko{font-size:1.1rem;padding:2px 12px}
 .sb.n2 .rw .dart{left:auto!important;right:13%!important;bottom:21%!important;width:30cqw!important;transform:rotate(-38deg)!important;opacity:0}.sb.n2 .sbp.anw .rw .dart{opacity:.95}
 .ring .dart{display:none!important}
 button,.dgrid,.fbtn{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body,button,.card,.dgrid,.fbtn,.kpad,#players{touch-action:manipulation}
+.kpad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.kpad button{min-height:52px;font:800 1.5rem "Barlow Condensed",sans-serif}
+#pts[readonly]{caret-color:transparent;-moz-appearance:textfield}#pts::-webkit-inner-spin-button,#pts::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 </style>
 </head>
 <body>
@@ -392,6 +395,7 @@ button,.dgrid,.fbtn{touch-action:manipulation;-webkit-user-select:none;user-sele
       <div class="dline"><span id="dtxt"></span><button id="dundo">Dart zurück</button></div>
     </div>
     <input id="pts" type="number" inputmode="numeric" min="0" max="180" placeholder="Punkte" aria-label="Geworfene Punktzahl">
+    <div class="kpad" id="kpad"></div>
     <div class="pend" id="pend" hidden><b id="pv"></b><span id="pm"></span><div><button id="py" class="pri">Passt</button><button id="pn">Falsch</button></div><i class="bar" id="pbar"></i></div>
     <div class="hear" id="hear" aria-live="polite">🎤 Mikro aus. Tippe auf Sprechen.</div>
     <div class="row row1">
@@ -732,8 +736,8 @@ function goFS(){ // im Tipp-Ereignis selbst: der Dartcounter geht direkt ins Vol
   try{if(r){const p=r.call(e);if(p&&p.catch)p.catch(()=>{})}}catch(x){}}
 document.addEventListener('pointerdown',()=>{if(document.documentElement.classList.contains('fit')){try{(window.opener||parent).postMessage({dc:'tap'},'*')}catch(e){}}},true);
 document.addEventListener('pointerup',()=>{if(document.documentElement.classList.contains('fit'))goFS()},true);
-document.addEventListener('gesturestart',e=>{if(document.documentElement.classList.contains('fit'))e.preventDefault()},{passive:false});
-let LT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(document.documentElement.classList.contains('fit')&&n-LT<350&&!e.target.closest('input,select,textarea,button,[data-f],[data-b]'))e.preventDefault();LT=n},{passive:false}); // kein Doppeltipp-Zoom
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+let LT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-LT<350&&!e.target.closest('input,select,textarea,button,[data-f],[data-b],[data-k]'))e.preventDefault();LT=n},{passive:false}); // kein Doppeltipp-Zoom
 window.addEventListener('message',e=>{const d=e.data;if(d&&d.dc==='fit'){document.documentElement.classList.toggle('fit',!!d.on);if('fs' in d)PFS=!!d.fs;if(!d.on&&ownFS())try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(x){}scrollTo(0,0);return}if(!d||d.dc!=='list')return;
   $('olist').innerHTML=d.items.length?d.items.map(i=>'<button class="ogame" data-id="'+esc(i.id)+'"'+(i.busy?' disabled':'')+'><b>'+esc(i.p.join(' gegen '))+'</b><small>'+esc(i.gt)+(i.busy?' · spielt gerade':'')+'</small></button>').join(''):'<p class="meta">Gerade ist kein anderes Spiel frei.</p>';
 });
@@ -866,10 +870,16 @@ function renderMode(){
     b.onclick=()=>{cfg.imode=k;DB=[];unpend();save();renderMode();renderDarts()};im.appendChild(b);
   });
 }
+/* Ziffernblock auf dem Bildschirm: keine iPad-Tastatur, also auch kein Hinweis „Eingabe im Vollbildmodus“ */
+const TOUCH=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
+if(TOUCH){$('pts').readOnly=true;$('pts').setAttribute('inputmode','none')}
+$('kpad').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','C'].map(k=>'<button data-k="'+k+'">'+k+'</button>').join('');
+$('kpad').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,i=$('pts');
+  if(k==='⌫')i.value=i.value.slice(0,-1);else if(k==='C')i.value='';else if(i.value.length<3)i.value=(i.value==='0'?'':i.value)+k};
 function renderDarts(){
   const dm=(cfg.imode||'d')==='d',live=!!G&&G.done===null;
   $('dp').hidden=!(dm&&live);$('imode').hidden=!live;
-  ['pts','ok','quick'].forEach(id=>{$(id).hidden=dm});
+  ['pts','ok','quick','kpad'].forEach(id=>{$(id).hidden=dm});
   if(!(dm&&live))return;
   const p=G.p[G.cur],s=DB.reduce((a,x)=>a+x.p,0);
   $('dtxt').textContent=DB.length?'Dart '+(DB.length+1)+'/3 · '+DB.map(x=>x.l).join(' + ')+(DB.length>1?' = '+s:'')+' · Rest '+(p.rem-s):'Dart 1/3';
