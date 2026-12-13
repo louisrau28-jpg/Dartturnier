@@ -339,6 +339,12 @@ html.fit .chips b{font-size:1.05rem;padding:2px 10px}
 html.fit .cko{font-size:1.1rem;padding:2px 12px}
 .ring .dart,.rw .dart{transform:translateX(-50%)!important;width:58cqw!important;bottom:9%!important;filter:drop-shadow(0 2px 4px rgba(0,0,0,.8))}
 .ring .dart{width:46%}
+/* sauber auf einer Mittelachse: Flagge, Name, Ring, Checkout */
+.sb.n2 .sbp{align-items:center;gap:8px}
+.sb.n2 .tab{width:min(100%,230px)}
+.sb.n2 .rw{width:min(100%,230px)}
+.sb.n2 .rw .ring{flex:none;width:100%;max-width:none}
+.sb.n2 .cko{min-width:min(100%,150px);text-align:center}
 </style>
 </head>
 <body>
@@ -611,7 +617,7 @@ const AVG=p=>p.darts?(p.tot/p.darts*3):0,F9=p=>p.f9d?p.f9t/p.f9d*3:0,COQ=p=>p.co
 const SROWS=[['3-DART Ø',p=>p.darts?AVG(p).toFixed(1):'–',AVG],['FIRST 9 Ø',p=>p.f9d?F9(p).toFixed(1):'–',F9],['CHECKOUT',p=>p.coa?Math.round(COQ(p))+' % ('+(p.coh||0)+'/'+p.coa+')':'–',COQ],['180',p=>p.n180||0,p=>p.n180||0],['140+',p=>p.n140||0,p=>p.n140||0],['100+',p=>p.n100||0,p=>p.n100||0],
   ['HIGH FINISH',p=>p.hf||'–',p=>p.hf||0],['BEST LEG',p=>p.bl?p.bl+' D':'–',p=>p.bl?1000-p.bl:0],['DARTS IM LEG',p=>p.ld||0,()=>0]];
 function sbBuild(g){
-  const two=g.p.length===2,CH='<div class="chips"><b class="ch1"></b></div>';
+  const two=g.p.length===2,CH='';
   const col=(p,i)=>'<div class="sbp" id="sp'+i+'"><span class="flag" aria-hidden="true">'+FLAGS[flagOf(i)]+'</span><div class="tab">'+esc(p.name)+'</div>'
     +(two?'<div class="rw">'+(i?'':CH):'')+'<div class="ring"><svg viewBox="0 0 120 120"><circle class="rb" cx="60" cy="60" r="52"/><circle class="ra" cx="60" cy="60" r="52" stroke-dasharray="'+RC+'" stroke-dashoffset="'+RC+'"/></svg><b class="rem"></b><i class="dart">'+DART2+'</i></div>'
     +(two?(i?CH:'')+'</div><p class="cko no"></p>':'<div class="plg"></div><p class="co"></p><p class="st"></p>')+'</div>';
@@ -635,7 +641,7 @@ function sbRender(g){
     tween(el.querySelector('.rem'),p.rem);
     el.querySelector('.ra').style.strokeDashoffset=RC*(1-p.rem/g.c.start);
     const co=g.c.dout?checkout(p.rem):'';
-    if(g.p.length===2){setTxt(el.querySelector('.ch1'),p.last===null?'–':p.last);const c2=el.querySelector('.cko');c2.textContent=co;c2.classList.toggle('no',!co);return}
+    if(g.p.length===2){const c2=el.querySelector('.cko');c2.textContent=co;c2.classList.toggle('no',!co);return}
     el.querySelector('.co').textContent=co?'FINISH '+co:'';
     el.querySelector('.st').textContent=(g.p.length===2?'':'Ø '+(p.darts?AVG(p).toFixed(1):'–')+' · F9 '+(p.f9d?F9(p).toFixed(1):'–')+' · CO '+(p.coa?Math.round(COQ(p))+'%':'–')+' · ')+'ZULETZT '+(p.last===null?'–':p.last);
     const pl=el.querySelector('.plg');if(pl)pl.textContent=p.legs+' / '+g.c.legs+' LEGS';
