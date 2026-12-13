@@ -496,3 +496,6 @@ body.tmode .slot.out::after{right:-.8em;width:.8em}body.tmode .slot.rout::before
 .bracket.mir .col:first-child,.bracket.mir .col:last-child{flex-grow:1.3}
 .bracket.mir .kav{font-size:.68em;margin-left:4px}
 .match .p>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* iPad: kein Doppeltipp-Zoom */
+html,body,button,#bfr{touch-action:manipulation}
