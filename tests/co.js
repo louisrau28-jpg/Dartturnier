@@ -32,4 +32,5 @@ await p.evaluate(()=>{G.cur=0;G.p[0].rem=32;render()});await p.evaluate(()=>subm
 ok('1-Dart-Finish: Optionen 1-3',(await p.locator('#ask [data-n]').count())===3);await p.click('#ask [data-n="1"]');
 ok('1 Dart → kein Doppel-Frage',await p.isHidden('#ask'));
 await p.evaluate(()=>{G.cur=0;G.p[0].rem=300;render()});await p.evaluate(()=>submit(60));ok('kein Finish → keine Frage',await p.isHidden('#ask'));
+await p.evaluate(()=>{G.done=null;G.cur=0;G.p[0].rem=501;render();submit(179)});ok('179 abgelehnt',await p.evaluate(()=>G.p[0].rem===501&&/nicht möglich/.test(document.getElementById('msg').textContent)),await p.evaluate(()=>G.p[0].rem+' '+G.done+' '+document.getElementById('msg').textContent));
 ok('keine Fehler',!errs.length,errs.join('|'));console.log(bad?'FEHLER':'Alles OK');await b.close()})();
