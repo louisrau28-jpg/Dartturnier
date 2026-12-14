@@ -59,7 +59,7 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
   const frame = async p => { const f = await until(() => p.frames().find(f => f !== p.mainFrame() && f.url() === 'about:srcdoc'), 8000);
     if (f) { const b = f.locator('#bull:not([hidden]) [data-b]').first(); try { await b.waitFor({timeout: 2500}); BULLSEEN = true; await b.click(); } catch (e) {} }
     return f; };
-  let BULLSEEN = false;
+  let BULLSEEN = false, ASKS = 0;
   const pick = async p => { await p.locator('[data-bp]:not([disabled])').first().click(); return until(() => p.evaluate(() => BVIEW === 'game' && BR.cur && BR.cur.p), 15000); };
 
   console.log('\nSpiele wählen');
@@ -106,7 +106,7 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
   await F.evaluate(() => { window.__said = []; window.SpeechSynthesisUtterance = window.SpeechSynthesisUtterance || function (t) { this.text = t; }; Object.defineProperty(window, 'speechSynthesis', {configurable: true, value: {speaking: false, pending: false, cancel() {}, resume() {}, getVoices: () => [], speak(u) { __said.push(u.text); setTimeout(() => u.onend && u.onend(), 0); }}}); });
   await F.locator('#imode button', {hasText: 'Summe'}).click();
   const said = () => F.evaluate(() => __said.splice(0).join(' '));
-  const thr = async v => { await F.locator('#kpad [data-k="C"]').click(); for (const d of String(v)) await F.locator('#kpad [data-k="' + d + '"]').click(); await F.locator('#ok').click(); await sleep(150); return said(); };
+  const thr = async v => { await F.locator('#kpad [data-k="C"]').click(); for (const d of String(v)) await F.locator('#kpad [data-k="' + d + '"]').click(); await F.locator('#ok').click(); for (let k = 0; k < 2; k++) { await sleep(60); const q = F.locator('#ask:not([hidden]) .pri').first(); if (await q.count()) { ASKS++; await q.click(); } } await sleep(150); return said(); };
   let t = await thr(180); ok('180 → "One hundred … and … eighty!"', /One hundred and eighty!/.test(t), t);
   t = await thr(0); ok('0 → "No score!"', /No score!/.test(t), t);
   t = await thr(180);
