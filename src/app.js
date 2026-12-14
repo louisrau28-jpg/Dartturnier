@@ -147,7 +147,7 @@ function startGroups() {
     S.groups = Array.from({length: g}, () => []);
     p.forEach((n, i) => S.groups[i % g].push(n));
   }
-  freeBoards(); S.gres = {}; S.kres = {}; S.mst = {}; S.mavg = {}; S.tb = {}; S.wd = []; S.seq = []; S.tid = Date.now(); S.phase = 'groups'; save(); render();
+  freeBoards(); S.gres = {}; S.kres = {}; S.mst = {}; S.mavg = {}; S.tb = {}; S.wd = []; S.seq = []; S.tid = Date.now(); S.simu = 0; S.phase = 'groups'; save(); render();
 }
 
 // ---------- KO-Phase ----------
@@ -270,7 +270,7 @@ function draw() {
       ? rounds.slice(0, R - 1).map((ms, r) => col(r, 0, ms.length / 2, 'cl')).join('') + col(R - 1, 0, 1, 'cfin') + rounds.slice(0, R - 1).map((ms, r) => r).reverse().map(r => col(r, rounds[r].length / 2, rounds[r].length, 'cr')).join('')
       : rounds.map((ms, r) => col(r, 0, ms.length, '')).join('');
     const champ = wn(rounds[R - 1][0]);
-    if (champ && S.cel !== S.tid && !SIM.quiet) { S.cel = S.tid; save(); setTimeout(() => finale(champ), 600); }
+    if (champ && S.cel !== S.tid && !S.simu) arcTour(); if (champ && S.cel !== S.tid && !SIM.quiet) { S.cel = S.tid; save(); setTimeout(() => finale(champ), 600); }
     $('champ').innerHTML = champ ? `<div class="champ"><span aria-hidden="true">🏆</span> ${esc(champ)} gewinnt das Turnier! <button class="cerb" data-d="cer">Siegerehrung ▸</button><button class="cerb" data-d="eval">Auswertung mit QR-Code ▸</button><button class="cerb" data-d="endt">🏁 Turnier beenden</button></div>` : '';
   }
 }
@@ -344,14 +344,14 @@ $('arand').onclick = () => { shuffle(S.players).forEach((p, i) => S.am[p] = i % 
 $('awrap').onchange = e => { const t = e.target; if (t.dataset.pi == null) return; S.am[S.players[+t.dataset.pi]] = +t.value; save(); render(); };
 $('astart').onclick = () => {
   S.groups = Array.from({length: S.ag}, (_, i) => S.players.filter(p => S.am[p] === i));
-  freeBoards(); S.gres = {}; S.kres = {}; S.mst = {}; S.mavg = {}; S.tb = {}; S.wd = []; S.seq = []; S.tid = Date.now(); S.phase = 'groups'; save(); render();
+  freeBoards(); S.gres = {}; S.kres = {}; S.mst = {}; S.mavg = {}; S.tb = {}; S.wd = []; S.seq = []; S.tid = Date.now(); S.simu = 0; S.phase = 'groups'; save(); render();
 };
 $('clear').onclick = () => { if (confirm(`Alle ${S.players.length} Spieler aus der Liste entfernen?`)) { S.players = []; S.am = {}; S.sel = []; save(); render(); } };
 function endTournament() { // Turnier beenden: zurück zur Spielerliste, Spieler bleiben
   if (!confirm('Turnier beenden und zurück zur Spielerliste?\nAlle Ergebnisse dieses Turniers werden gelöscht, die Spieler bleiben in der Liste. Tipp: vorher 💾 Speichern.')) return;
   SIM.run = false; ['winov', 'cer', 'evalp', 'simbadge'].forEach(i => { const e = document.getElementById(i); if (e) e.remove(); });
   freeBoards(); OV = null; MD = null;
-  S.groups = []; S.fx = []; S.order = []; S.lucky = []; S.gres = {}; S.kres = {}; S.mst = {}; S.mavg = {}; S.tb = {}; S.wd = []; S.wd0 = []; S.seq = []; S.cel = 0; S.tid = Date.now(); S.phase = 'setup';
+  S.groups = []; S.fx = []; S.order = []; S.lucky = []; S.gres = {}; S.kres = {}; S.mst = {}; S.mavg = {}; S.tb = {}; S.wd = []; S.wd0 = []; S.seq = []; S.cel = 0; S.simu = 0; S.tid = Date.now(); S.phase = 'setup';
   save(); drawModal(); render(); scrollTo(0, 0);
 }
 $('gback').onclick = () => { if (confirm('Zurück? Alle Ergebnisse gehen dabei verloren.')) { freeBoards(); S.phase = !lg() && S.assign === 'manual' ? 'assign' : 'setup'; S.gres = {}; S.kres = {}; S.mst = {}; S.mavg = {}; S.tb = {}; S.wd = []; S.seq = []; save(); render(); } };
@@ -440,7 +440,7 @@ window.addEventListener('message', e => {
   if (d && d.dc === 'live') { const w = DCW.find(x => x.win === e.source); if (w && !w.done && Array.isArray(d.st)) liveSet(w.id, w.p, d.st); return; }
   if (!d || !['done', 'next', 'back', 'pick'].includes(d.dc)) return;
   const w = DCW.find(x => x.win === e.source); if (!w) return; // aus welchem Fenster kommt die Meldung
-  if (d.dc === 'done') { if (Array.isArray(d.st) && !(w.p || []).some(ISBOT)) S.mst[w.id] = {p: w.p, st: d.st}; w.done = true; LS = d.ls; setRes(w.isG, w.key, d.a, d.b); }
+  if (d.dc === 'done') { if (Array.isArray(d.st) && !(w.p || []).some(ISBOT)) { S.mst[w.id] = {p: w.p, st: d.st}; arcGame(w.id, w.p, d.ls || [d.a, d.b], d.st); } w.done = true; LS = d.ls; setRes(w.isG, w.key, d.a, d.b); }
   else if (d.dc === 'back') { // falsches Spiel: wird frei, Auswahl erscheint im Dartcounter selbst
     if (!w.done) S.seq = S.seq.filter(e => e.id !== w.id); w.id = null; w.p = []; save(); render();
     try { w.win.postMessage({dc: 'list', items: boardItems()}, '*'); } catch (x) {}
@@ -632,11 +632,13 @@ function busyNames() { // Spieler, die gerade spielen oder auf ihr iPad warten
 const streakBlocked = (n, seq) => { const l = seq.slice(-2); return l.length === 2 && l.every(e => e.p.includes(n)); }; // schon 2 Spiele in Folge
 
 // ---------- Scheiben (iPads): Verbindung über Firebase Realtime Database ----------
-// Jede Scheibe hat einen 4-stelligen Code. Unter /r/<code> liegen die Nachrichten zwischen Turnier-Rechner und Scheibe.
+// Jede Scheibe hat einen 4-stelligen Code (CODELEN). Unter /r/<code> liegen die Nachrichten zwischen Turnier-Rechner und Scheibe.
 // Feste Schlüssel (list, start, hb_h, hb_b, end) werden überschrieben, alle anderen Nachrichten (join, pick, done) werden angehängt.
 const FB = 'https://cvjm-dart-default-rtdb.europe-west1.firebasedatabase.app/r/', RID = Math.random().toString(36).slice(2), SEEN = new Set(), BOARD = /^#board/i.test(location.hash);
 const ALIVE = 70000; // so lange gilt eine Gegenstelle ohne Lebenszeichen als verbunden
 let SES = {}, MD = null, OV = null, BR = null, RST = '';
+const CODELEN = 4; // Firebase-Regeln erlauben im Moment nur 4 Ziffern; nach Regel-Änderung auf 6 stellen
+const rcode = n => { const A = n <= 6 ? '0123456789' : 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint32Array(n)); let s = ''; for (let i = 0; i < n; i++) s += A[r[i] % A.length]; return s[0] === '0' ? '1' + s.slice(1) : s; }; // Codes zufällig und lang genug, dass man sie nicht erraten kann
 const boardURL = c => location.href.split('#')[0].split('?')[0] + '#board=' + c;
 const stamp = m => JSON.stringify(Object.assign({from: RID, ts: {'.sv': 'timestamp'}}, m));
 function rpost(code, m) { try { fetch(FB + code + '.json', {method: 'POST', body: stamp(m)}).catch(() => {}); } catch (e) {} }
@@ -698,7 +700,7 @@ function restoreSes() {
   });
 }
 function newBoard() {
-  let c; do { c = String(1000 + (Math.random() * 9000 | 0)); } while (SES[c] || c === S.bk);
+  let c; do { c = rcode(CODELEN); } while (SES[c] || c === S.bk);
   const used = Object.values(SES).map(x => +(String(x.name).match(/\d+$/) || [0])[0]);
   let n = 1; while (used.includes(n)) n++;
   SES[c] = {st: 'idle', mi: null, name: 'Scheibe ' + n, seen: 0, list: '', es: null};
@@ -769,7 +771,7 @@ function onSes(c, m) { // Meldungen von der Scheibe
   if (m.t === 'live' && !m._old && x.st === 'run' && x.mi && m.id === x.mi.id && m.tid === S.tid && Array.isArray(m.st)) { liveSet(m.id, x.mi.names || [x.mi.a, x.mi.b], m.st); return; }
   if (m.t === 'done' && x.st === 'run' && x.mi && m.id === x.mi.id && m.tid === S.tid) {
     x.seen = Date.now();
-    if (Array.isArray(m.st) && !(x.mi.names || []).some(ISBOT)) S.mst[m.id] = {p: x.mi.names || [x.mi.a, x.mi.b], st: m.st};
+    if (Array.isArray(m.st) && !(x.mi.names || []).some(ISBOT)) { S.mst[m.id] = {p: x.mi.names || [x.mi.a, x.mi.b], st: m.st}; arcGame(m.id, S.mst[m.id].p, m.ls || [m.a, m.b], m.st); }
     const mi = x.mi; x.st = 'idle'; x.mi = null; saveSes(); rput(c, 'start', null);
     LS = m.ls; setRes(mi.isG, mi.key, m.a, m.b); return;
   }
@@ -883,34 +885,34 @@ function ovHTML() {
     + '<button data-d="proxy" data-t="save">💾 Speichern</button><button data-d="proxy" data-t="load">📂 Laden</button>'
     + (run ? '<button data-d="print">🖨 Drucken</button>' : '') + '</div>'
     + '<div class="ovbtn">' + (back ? `<button data-d="proxy" data-t="${bid}">↩ ${back}</button>` : '') + '<button data-d="proxy" data-t="home">← Startseite</button></div>'
-    + sec('Cloud-Sicherung') + `<p class="osmall">${dot(CB.st === 'ok' ? 'on' : CB.st === 'err' ? 'off' : 'wait')} ${S.bk ? `Automatisch gesichert unter Code <b>${S.bk}</b>` : 'Wird nach der ersten Änderung automatisch gesichert'}${CB.at ? ' · zuletzt ' + new Date(CB.at).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}) : ''}${CB.st === 'err' ? ' · gerade kein Internet, wird wiederholt' : ''}</p><div class="ovbtn"><button data-d="cbload">☁ Aus Cloud laden …</button></div>`
+    + sec('Statistik') + '<div class="ovbtn"><button class="red" data-d="stats">📊 Statistik ansehen</button></div>' + sec('Cloud-Sicherung') + `<p class="osmall">${dot(CB.st === 'ok' ? 'on' : CB.st === 'err' ? 'off' : 'wait')} ${S.bk ? `Automatisch gesichert unter Code <b>${S.bk}</b>` : 'Wird nach der ersten Änderung automatisch gesichert'}${CB.at ? ' · zuletzt ' + new Date(CB.at).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}) : ''}${CB.st === 'err' ? ' · gerade kein Internet, wird wiederholt' : ''}</p><div class="ovbtn"><button data-d="cbload">☁ Aus Cloud laden …</button></div>`
     + sec('Anzeige') + `<div class="ovbtn"><button data-d="fs">${isFS() ? '⤢ Vollbild beenden' : '⛶ Vollbild'}</button></div>`
     + '<div class="ovbtn" style="margin-top:8px"><button class="ghost" style="color:var(--ink);box-shadow:inset 0 0 0 2px rgba(27,26,23,.3)" data-d="ovclose">Schließen</button></div></div>';
 }
-// ---------- Cloud-Sicherung: Turnierstand automatisch in Firebase (unter einem eigenen 4-stelligen Code) ----------
+// ---------- Cloud-Sicherung: Turnierstand automatisch in Firebase (unter einem eigenen Code) ----------
 var CB = {st: '', at: 0, t: 0};
 function cloudSave() {
   try { if (BOARD || H.view !== 'sport' || !S.players.length) return; } catch (e) { return; } // BOARD ist beim Laden evtl. noch nicht gesetzt
   clearTimeout(CB.t); CB.t = setTimeout(cloudPush, 1500);
 }
 async function cloudPush() {
-  if (!S.bk) { let c; do { c = String(1000 + (Math.random() * 9000 | 0)); } while (SES[c]); S.bk = c; try { localStorage.setItem(keyOf(H.sport), JSON.stringify(S)); } catch (e) {} }
+  if (!S.bk) { let c; do { c = rcode(CODELEN); } while (SES[c]); S.bk = c; try { localStorage.setItem(keyOf(H.sport), JSON.stringify(S)); } catch (e) {} }
   try {
-    const r = await fetch(FB + S.bk + '/backup.json', {method: 'PUT', body: stamp({t: 'backup', sport: H.sport, name: S.name || '', s: JSON.stringify(S)})});
+    const r = await fetch(FB + S.bk + '/backup.json', {method: 'PUT', body: stamp({t: 'backup', sport: H.sport, name: S.name || '', s: JSON.stringify(S), a: JSON.stringify(arcGet())})});
     CB.st = r.ok ? 'ok' : 'err'; if (r.ok) CB.at = Date.now();
   } catch (e) { CB.st = 'err'; }
   if (OV && OV.k === 'set') drawModal();
 }
 setInterval(() => { if (CB.st === 'err') cloudSave(); }, 30000); // ohne Netz: alle 30 s neu versuchen
 async function cloudLoad() {
-  const code = (prompt('Code der Cloud-Sicherung (4 Ziffern, steht im Einstellungsmenü des alten Rechners):', S.bk || '') || '').trim();
-  if (!/^\d{4}$/.test(code)) return;
+  const code = (prompt('Code der Cloud-Sicherung (steht im Einstellungsmenü des alten Rechners):', S.bk || '') || '').trim().toUpperCase();
+  if (!/^(\d{4}|[A-Z0-9]{8})$/.test(code)) { if (code) alert('Bitte den Code genau so eingeben, wie er im Einstellungsmenü steht.'); return; }
   let d = null; try { d = await (await fetch(FB + code + '/backup.json')).json(); } catch (e) {}
   if (!d || !d.s) { alert('Unter Code ' + code + ' ist keine Sicherung gespeichert (oder kein Internet).'); return; }
   if (d.sport !== H.sport) { alert('Diese Sicherung gehört zum ' + (SPORTS[d.sport] ? SPORTS[d.sport].name : d.sport) + '. Bitte dort öffnen.'); return; }
   const when = new Date(d.ts).toLocaleString('de-DE', {dateStyle: 'short', timeStyle: 'short'});
   if (!confirm('Turnier „' + (d.name || SP().name) + '“ vom ' + when + ' laden? Der Stand auf diesem Rechner wird ersetzt.')) return;
-  freeBoards(); S = Object.assign(DEF(), JSON.parse(d.s)); S.dc = Object.assign(DEF().dc, S.dc); S.bk = code; save(); OV = null; render();
+  try { if (d.a) arcMerge(JSON.parse(d.a)); } catch (e) {} freeBoards(); S = Object.assign(DEF(), JSON.parse(d.s)); S.dc = Object.assign(DEF().dc, S.dc); S.bk = code; save(); OV = null; render();
 }
 let DOCKC = false; // Seitenleiste eingeklappt?
 function drawModal() { // Statusleiste über dem Spielplan; Fenster für Spielauswahl, QR-Code und Einstellungen
@@ -971,6 +973,7 @@ document.addEventListener('click', e => {
   else if (a === 'cbload') cloudLoad();
   else if (a === 'cer') showCer();
   else if (a === 'eval') showEval();
+  else if (a === 'stats') showStats();
   else if (a === 'endt') endTournament();
   else if (a === 'simgo') {
     if (!confirm(SIM.src === 'new' ? 'Neues Testturnier starten? Das aktuelle Turnier wird dabei zurückgesetzt' + (SIM.np ? ' und die Spielerliste durch Demo-Spieler ersetzt' : '') + '. Tipp: vorher 💾 Speichern.' : 'Aktuelles Turnier weiterspielen? Offene Spiele werden mit Zufallsergebnissen gefüllt.')) return;
@@ -1010,7 +1013,7 @@ let DEV = ''; try { DEV = localStorage.getItem('cvjm-board-dev') || ''; if (!DEV
 const BKEY = 'cvjm-board-code';
 function initBoard() {
   document.body.classList.add('boardmode'); $('boardui').hidden = false;
-  const m = location.hash.match(/board=?(\d{4})/i);
+  const m = location.hash.match(/board=?(\d{4}(?:\d{2})?)/i);
   let saved = ''; try { saved = localStorage.getItem(BKEY) || ''; } catch (e) {}
   $('brc').value = m ? m[1] : saved;
   $('bgo').onclick = () => { if (BFIT) toggleFS(true); wakeLock(); connectBoard(); };
@@ -1042,7 +1045,7 @@ function bend(msg) {
   $('bfr').removeAttribute('srcdoc'); $('bfr').hidden = true; bdraw();
 }
 function connectBoard() {
-  const code = $('brc').value.trim(); if (!/^\d{4}$/.test(code)) { BMSG = 'Bitte den 4-stelligen Code eingeben.'; bdraw(); return; }
+  const code = $('brc').value.trim(); if (!/^\d{4}(\d{2})?$/.test(code)) { BMSG = 'Bitte den ' + CODELEN + '-stelligen Code eingeben.'; bdraw(); return; }
   if (BR && BR.es) BR.es.close();
   try { localStorage.setItem(BKEY, code); } catch (e) {}
   if (location.hash !== '#board=' + code) history.replaceState(null, '', '#board=' + code);
@@ -1361,7 +1364,7 @@ function simMatch(m) {
   if (!SP().counter && SP().draw && m.isG && Math.random() < .2) b = a;
   if (SP().counter) {
     const mk = (avg, won, legs) => { const n = Math.max(3, Math.round(legs * 501 / avg * (0.9 + Math.random() * .3))), t = Math.round(avg * n); return {t, n, m: Math.random() < avg / 250 ? 1 + (Math.random() < .2) : 0, h: won ? 40 + Math.floor(Math.random() * (avg > 70 ? 100 : 60)) : 0, l: won ? Math.max(9, Math.round(501 / avg * 3) + Math.floor(Math.random() * 6)) : 0}; };
-    S.mst[m.id] = {p: [A, B], st: [mk(skill(A) + Math.random() * 15, a > 0, a + b), mk(skill(B) + Math.random() * 15, b > 0, a + b)]};
+    S.simu = 1; S.mst[m.id] = {p: [A, B], st: [mk(skill(A) + Math.random() * 15, a > 0, a + b), mk(skill(B) + Math.random() * 15, b > 0, a + b)]};
   }
   delete LIVE[m.id]; setRes(m.isG, m.key, a, b);
 }
@@ -1442,7 +1445,7 @@ function pwGate(go) {
 if (/^#urk=/.test(location.hash)) urkView(); else if (BOARD) initBoard(); else pwGate(render);if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 // Browser-Zurück: einen Schritt in der App zurück statt die Seite zu verlassen
 function appBack() {
-  const ov = ['winov', 'evalp', 'cer'].map(i => document.getElementById(i)).find(e => e);
+  const ov = ['statp', 'winov', 'evalp', 'cer'].map(i => document.getElementById(i)).find(e => e);
   if (ov) { ov.remove(); return; }
   if (document.getElementById('pwgate') || BOARD) return;
   if (OV || MD) { if (OV) OV = null; else MD = null; drawModal(); render(); return; }
@@ -1452,3 +1455,78 @@ function appBack() {
 }
 try { if (!history.state || !history.state.trap) history.pushState({trap: 1}, '', location.href); } catch (e) {}
 window.addEventListener('popstate', () => { appBack(); try { history.pushState({trap: 1}, '', location.href); } catch (e) {} });
+
+// ---------- Statistik-Archiv: alle echten Spiele und Turniere dauerhaft speichern ----------
+const ARK = () => 'cvjm-arc-' + H.sport;
+function arcGet() { try { const a = JSON.parse(localStorage.getItem(ARK())); if (a && a.g && a.t) return a; } catch (e) {} return {g: {}, t: {}}; }
+function arcPut(a) { try { localStorage.setItem(ARK(), JSON.stringify(a)); } catch (e) {} cloudSave(); }
+function arcGame(id, p, ls, st) {
+  if (BOARD || !Array.isArray(st) || !p || p.some(ISBOT)) return;
+  const a = arcGet(), single = S.phase === 'single', k = S.tid + '|' + id + (single ? '|' + Date.now() : '');
+  a.g[k] = {ts: Date.now(), tid: S.tid, tn: single ? 'Freies Spiel' : (S.name.trim() || SP().name), fr: single ? 1 : 0, p, ls: ls || [], st};
+  arcPut(a);
+}
+function arcTour() {
+  const {done, list} = ranking(); if (!done) return;
+  const a = arcGet(); a.t[S.tid] = {ts: Date.now(), name: S.name.trim() || SP().name, n: S.players.length, list: list.slice(0, 8)}; arcPut(a);
+}
+function arcMerge(b) { if (!b || !b.g) return; const a = arcGet(); Object.assign(a.g, b.g); Object.assign(a.t, b.t || {}); arcPut(a); }
+
+let STF = {tr: 'all', pl: '', so: 'avg'};
+function arcStats(a) { // Spielerwerte über alle (gefilterten) Spiele
+  const P = {}, G = Object.values(a.g).filter(g => STF.tr === 'all' || (STF.tr === 'fr' ? g.fr : String(g.tid) === STF.tr)).sort((x, y) => x.ts - y.ts);
+  G.forEach(g => { const mx = Math.max(...g.ls.map(Number).filter(Number.isFinite), 0);
+    g.p.forEach((n, i) => { const q = g.st[i] || {}, x = P[n] = P[n] || {n, sp: 0, w: 0, t: 0, z: 0, d: 0, f: 0, fd: 0, ca: 0, ch: 0, m: 0, c4: 0, c1: 0, h: 0, l: 0, hist: []};
+      x.sp++; if (mx > 0 && +g.ls[i] === mx && g.ls.filter(v => +v === mx).length === 1) x.w++;
+      x.t += q.t || 0; x.z += q.n || 0; x.d += q.d || 0; x.f += q.f || 0; x.fd += q.fd || 0; x.ca += q.ca || 0; x.ch += q.ch || 0;
+      x.m += q.m || 0; x.c4 += q.c4 || 0; x.c1 += q.c1 || 0; x.h = Math.max(x.h, q.h || 0); if (q.l && (!x.l || q.l < x.l)) x.l = q.l;
+      const av = q.d ? q.t / q.d * 3 : q.n ? q.t / q.n : 0; if (av) x.hist.push({ts: g.ts, v: av}); }); });
+  Object.values(P).forEach(x => { x.avg = x.d ? x.t / x.d * 3 : x.z ? x.t / x.z : 0; x.f9 = x.fd ? x.f / x.fd * 3 : 0; x.co = x.ca ? x.ch / x.ca * 100 : 0; x.wq = x.sp ? x.w / x.sp * 100 : 0; });
+  return {P, G};
+}
+const svgBars = (rows, fmt, col) => { // waagerechte Balken: [[name, wert]]
+  if (!rows.length) return '<p class="stempty">Noch keine Daten.</p>';
+  const mx = Math.max(...rows.map(r => r[1]), 1), H = 30;
+  return `<svg viewBox="0 0 600 ${rows.length * H + 4}" class="stsvg" role="img">${rows.map((r, i) => `<text x="150" y="${i * H + 20}" text-anchor="end" class="stl">${esc(r[0])}</text><rect x="160" y="${i * H + 5}" width="${Math.max(2, (r[1] / mx) * 370)}" height="20" rx="4" fill="${col}"><title>${esc(r[0])}: ${fmt(r[1])}</title></rect><text x="${166 + (r[1] / mx) * 370}" y="${i * H + 20}" class="stv">${fmt(r[1])}</text>`).join('')}</svg>`;
+};
+const svgLine = pts => { // Verlauf: Schnitt pro Spiel
+  if (pts.length < 2) return '<p class="stempty">Für einen Verlauf braucht es mindestens 2 Spiele.</p>';
+  const W = 1100, Ht = 230, L = 40, mx = Math.ceil(Math.max(...pts.map(p => p.v)) / 10) * 10 || 10, X = i => L + i * (W - L - 10) / (pts.length - 1), Y = v => Ht - 24 - v / mx * (Ht - 40);
+  let g = ''; for (let v = 0; v <= mx; v += mx / 4) g += `<line x1="${L}" x2="${W - 10}" y1="${Y(v)}" y2="${Y(v)}" class="stg"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" class="stv">${Math.round(v)}</text>`;
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join(' ');
+  return `<svg viewBox="0 0 ${W} ${Ht}" class="stsvg stline" role="img">${g}<path d="${d}" fill="none" stroke="#d3202a" stroke-width="3" stroke-linejoin="round"/>${pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.v)}" r="4" fill="#d3202a"><title>${new Date(p.ts).toLocaleDateString('de-DE')}: Ø ${p.v.toFixed(1)}</title></circle>`).join('')}<text x="${L}" y="${Ht - 4}" class="stv">Spiel 1</text><text x="${W - 10}" y="${Ht - 4}" text-anchor="end" class="stv">Spiel ${pts.length}</text></svg>`;
+};
+function showStats() {
+  OV = null; drawModal(); const old = document.getElementById('statp'); if (old) old.remove();
+  const d = document.createElement('div'); d.id = 'statp'; document.body.appendChild(d);
+  const draw = () => {
+    const a = arcGet(), {P, G} = arcStats(a), L = Object.values(P).filter(x => x.sp), T = Object.entries(a.t).sort((x, y) => y[1].ts - x[1].ts);
+    const tids = [...new Set(Object.values(a.g).filter(g => !g.fr).map(g => String(g.tid)))].map(id => { const g = Object.values(a.g).find(x => String(x.tid) === id); return [id, (a.t[id] ? a.t[id].name : g.tn) + ' · ' + new Date(g.ts).toLocaleDateString('de-DE')]; });
+    const SO = {avg: x => x.avg, f9: x => x.f9, co: x => x.co, m: x => x.m, w: x => x.wq, sp: x => x.sp, h: x => x.h};
+    L.sort((x, y) => (SO[STF.so] || SO.avg)(y) - (SO[STF.so] || SO.avg)(x));
+    const kp = (v, l) => `<div class="stk"><b>${v}</b><span>${l}</span></div>`, f1 = v => v ? v.toFixed(1) : '–';
+    const sel = STF.pl && P[STF.pl] ? P[STF.pl] : null, th = (k, l) => `<th data-so="${k}" class="${STF.so === k ? 'on' : ''}">${l}</th>`;
+    d.innerHTML = `<div class="evh"><div><h2>📊 Statistik</h2><p>Alle gespeicherten Spiele (ohne Dartbot und Testlauf) · ${G.length} Spiele</p></div><div class="evb">
+      <select data-st="tr"><option value="all">Alle Spiele</option><option value="fr"${STF.tr === 'fr' ? ' selected' : ''}>Nur Freies Spiel</option>${tids.map(([id, n]) => `<option value="${id}"${STF.tr === id ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
+      <button data-s="exp">⬇ Exportieren</button><button data-s="imp">⬆ Importieren</button><button data-s="del" class="ghost">🗑 Archiv löschen</button><button data-s="x" class="red">Schließen</button></div></div>
+      <div class="stkp">${kp(T.length, 'Turniere')}${kp(G.length, 'Spiele')}${kp(L.length, 'Spieler')}${kp(L.reduce((s, x) => s + x.m, 0), '180er')}${kp(L.length ? Math.max(...L.map(x => x.avg)).toFixed(1) : '–', 'Bester Ø')}${kp(L.length ? Math.max(...L.map(x => x.h)) || '–' : '–', 'Höchstes Finish')}</div>
+      <div class="stgrid"><section class="stc"><h3>3-Dart-Average</h3>${svgBars(L.filter(x => x.avg).slice().sort((x, y) => y.avg - x.avg).slice(0, 12).map(x => [x.n, x.avg]), f1, '#d3202a')}</section>
+      <section class="stc"><h3>Siege</h3>${svgBars(L.filter(x => x.w).slice().sort((x, y) => y.w - x.w).slice(0, 12).map(x => [x.n, x.w]), v => v, '#1f8a4c')}</section>
+      <section class="stc"><h3>180er</h3>${svgBars(L.filter(x => x.m).slice().sort((x, y) => y.m - x.m).slice(0, 12).map(x => [x.n, x.m]), v => v, '#e0a800')}</section>
+      <section class="stc"><h3>Turniersieger</h3>${T.length ? '<ol class="stw">' + T.map(([, t]) => `<li><b>🏆 ${esc((t.list.find(x => x.pl === 1) || {}).n || '–')}</b><span>${esc(t.name)} · ${new Date(t.ts).toLocaleDateString('de-DE')} · ${t.n} Spieler</span></li>`).join('') + '</ol>' : '<p class="stempty">Noch kein Turnier zu Ende gespielt.</p>'}</section></div>
+      <section class="stc"><h3>Alle Spieler <small>(Spalte antippen zum Sortieren, Name antippen für Details)</small></h3><div class="sttw"><table class="stt"><thead><tr><th>Spieler</th>${th('sp', 'Spiele')}${th('w', 'Siegquote')}${th('avg', 'Ø')}${th('f9', 'First 9')}${th('co', 'Checkout')}${th('m', '180')}<th>140+</th><th>100+</th>${th('h', 'Höchstes Finish')}<th>Bestes Leg</th></tr></thead><tbody>
+      ${L.map(x => `<tr class="${sel === x ? 'on' : ''}"><td><a href="#" data-pl="${esc(x.n)}">${esc(x.n)}</a></td><td>${x.sp}</td><td>${Math.round(x.wq)} % (${x.w})</td><td><b>${f1(x.avg)}</b></td><td>${f1(x.f9)}</td><td>${x.ca ? Math.round(x.co) + ' %' : '–'}</td><td>${x.m}</td><td>${x.c4}</td><td>${x.c1}</td><td>${x.h || '–'}</td><td>${x.l ? x.l + ' D' : '–'}</td></tr>`).join('') || '<tr><td colspan="11">Noch keine Spiele gespeichert.</td></tr>'}</tbody></table></div></section>
+      ${sel ? `<section class="stc"><h3>${esc(sel.n)} · Average-Verlauf</h3>${svgLine(sel.hist)}<div class="stkp">${kp(f1(sel.avg), 'Ø')}${kp(f1(sel.f9), 'First 9')}${kp(sel.ca ? Math.round(sel.co) + ' %' : '–', 'Checkout (' + sel.ch + '/' + sel.ca + ')')}${kp(sel.m, '180er')}${kp(sel.c4, '140+')}${kp(sel.c1, '100+')}${kp(sel.h || '–', 'Höchstes Finish')}${kp(sel.l ? sel.l + ' Darts' : '–', 'Bestes Leg')}</div></section>` : ''}`;
+  };
+  d.onchange = e => { if (e.target.dataset.st === 'tr') { STF.tr = e.target.value; draw(); } };
+  d.onclick = e => {
+    const so = e.target.closest('[data-so]'); if (so) { STF.so = so.dataset.so; draw(); return; }
+    const pl = e.target.closest('[data-pl]'); if (pl) { e.preventDefault(); STF.pl = STF.pl === pl.dataset.pl ? '' : pl.dataset.pl; draw(); if (STF.pl) setTimeout(() => d.scrollTo({top: d.scrollHeight, behavior: 'smooth'}), 50); return; }
+    const b = e.target.closest('[data-s]'); if (!b) return; const s = b.dataset.s;
+    if (s === 'x') d.remove();
+    else if (s === 'exp') { const u = URL.createObjectURL(new Blob([JSON.stringify(arcGet())], {type: 'application/json'})), l = document.createElement('a'); l.href = u; l.download = 'statistik-' + H.sport + '-' + new Date().toISOString().slice(0, 10) + '.json'; l.click(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
+    else if (s === 'imp') { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = () => { const f = i.files[0]; if (!f) return; f.text().then(x => { try { const o = JSON.parse(x); if (!o.g) throw 0; arcMerge(o); draw(); alert(Object.keys(o.g).length + ' Spiele importiert.'); } catch (er) { alert('Diese Datei ist keine Statistik-Datei.'); } }); }; i.click(); }
+    else if (s === 'del') { if (confirm('Wirklich das ganze Statistik-Archiv löschen?\nDas kann nicht rückgängig gemacht werden. Tipp: vorher ⬇ Exportieren.')) { arcPut({g: {}, t: {}}); STF.pl = ''; draw(); } }
+  };
+  draw();
+}
