@@ -561,7 +561,7 @@ function render(){
   if(g.done!==null){
     stopMic();const w=g.p[g.done];
     $('wt').textContent='🏆 '+w.name+' gewinnt das Match';
-    $('ws').textContent=g.p.map(p=>p.name+' '+p.legs).join(', ')+' Legs';try{(window.opener||parent).postMessage({dc:'done',a:g.p[0].legs,b:g.p[1].legs,ls:g.p.map(p=>p.legs),st:g.p.map(p=>({t:p.tot,n:p.turns,m:p.n180||0,h:p.hf||0,l:p.bl||0}))},'*')}catch(e){}
+    $('ws').textContent=g.p.map(p=>p.name+' '+p.legs).join(', ')+' Legs';try{(window.opener||parent).postMessage({dc:'done',a:g.p[0].legs,b:g.p[1].legs,ls:g.p.map(p=>p.legs),st:g.p.map(p=>({t:p.tot,n:p.turns,m:p.n180||0,h:p.hf||0,l:p.bl||0,d:p.darts||0,f:p.f9t||0,fd:p.f9d||0,ca:p.coa||0,ch:p.coh||0,c4:p.n140||0,c1:p.n100||0}))},'*')}catch(e){}
   }else if(matchMedia('(pointer:fine)').matches&&!document.documentElement.classList.contains('fit'))$('pts').focus({preventScroll:true});
   renderDarts();
   if(FXQ){const q=FXQ;FXQ=null;runFx(q)}
