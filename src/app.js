@@ -1440,3 +1440,15 @@ function pwGate(go) {
   setTimeout(() => i.focus(), 50);
 }
 if (/^#urk=/.test(location.hash)) urkView(); else if (BOARD) initBoard(); else pwGate(render);if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// Browser-Zurück: einen Schritt in der App zurück statt die Seite zu verlassen
+function appBack() {
+  const ov = ['winov', 'evalp', 'cer'].map(i => document.getElementById(i)).find(e => e);
+  if (ov) { ov.remove(); return; }
+  if (document.getElementById('pwgate') || BOARD) return;
+  if (OV || MD) { if (OV) OV = null; else MD = null; drawModal(); render(); return; }
+  if (H.view !== 'sport') return;
+  if (S.phase === 'single' || S.phase === 'assign') { S.phase = 'setup'; save(); render(); return; }
+  if (S.phase === 'setup' || !DCW.some(w => w.win && !w.win.closed)) goHub(); // Turnier bleibt gespeichert
+}
+try { if (!history.state || !history.state.trap) history.pushState({trap: 1}, '', location.href); } catch (e) {}
+window.addEventListener('popstate', () => { appBack(); try { history.pushState({trap: 1}, '', location.href); } catch (e) {} });
