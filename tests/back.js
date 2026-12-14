@@ -1,0 +1,16 @@
+const {chromium}=require('playwright');const path=require('path');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext();
+await ctx.addInitScript(()=>sessionStorage.setItem('cvjm-pw','c6f476b9f0ff469c3b107f73957f5b4724b1be73ea9aebf2868c25be79aff172'));
+let bad=0;const ok=(n,c,x)=>{console.log((c?'  ✓ ':'  ✗ ')+n+(x?' '+x:''));if(!c)bad++};
+const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+const u='file:///'+path.resolve(__dirname,'../dart-turnier.html').replace(/\\/g,'/');
+await p.goto('about:blank');await p.goto(u);await p.evaluate(()=>localStorage.clear());await p.reload();
+await p.locator('button',{hasText:'Dartturnier'}).first().click();
+ok('im Turnier',await p.evaluate(()=>H.view==='sport'));
+await p.locator('input[placeholder="Name des Spielers"]').fill('A');await p.locator('button',{hasText:/^Hinzufü/}).first().click();
+await p.check('input[name=mode][value=free]');await p.click('#go');
+ok('Freies Spiel',await p.evaluate(()=>S.phase==='single'));
+await p.goBack();await p.waitForTimeout(300);ok('Zurück → Spielerliste',await p.evaluate(()=>S.phase==='setup'&&location.href.startsWith('file')));
+await p.goBack();await p.waitForTimeout(300);ok('Zurück → Startseite',await p.evaluate(()=>H.view==='hub'));
+await p.goBack();await p.waitForTimeout(300);ok('Zurück auf Startseite bleibt',await p.evaluate(()=>location.href.startsWith('file')&&H.view==='hub'));
+ok('keine Fehler',!errs.filter(e=>!/sessionStorage/.test(e)).length,errs.join('|'));console.log(bad?'FEHLER':'Alles OK');await b.close()})();
