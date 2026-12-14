@@ -352,6 +352,8 @@ button,.dgrid,.fbtn{touch-action:manipulation;-webkit-user-select:none;user-sele
 html,body,button,.card,.dgrid,.fbtn,.kpad,#players{touch-action:manipulation}
 .kpad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.kpad button{min-height:52px;font:800 1.5rem "Barlow Condensed",sans-serif}
 #pts[readonly]{caret-color:transparent;-moz-appearance:textfield}#pts::-webkit-inner-spin-button,#pts::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+html.botturn #game>.card{pointer-events:none;opacity:.45;filter:grayscale(.6)}
+html.botturn #undo{pointer-events:none;opacity:.45}
 </style>
 </head>
 <body>
@@ -490,7 +492,7 @@ $('start').onclick=()=>begin(cfg.names.slice(0,cfg.n).map((n,i)=>n.trim()||'Spie
 /* Spiellogik */
 function say(t,c){const m=$('msg');m.textContent=t;m.className=c||''}
 function submit(s,o){
-  unpend();if(!G||G.done!==null)return;
+  unpend();if(!G||G.done!==null)return;if(BOTLV(G.p[G.cur].name)&&!BOTGO)return;
   if(!Number.isInteger(s)||s<0||s>180){say('Ungültig: Pro Aufnahme sind 0 bis 180 Punkte möglich.','err');return}
   DB=[];hist.push(JSON.stringify(G));if(hist.length>300)hist.shift();
   const p=G.p[G.cur],r=p.rem-s;FXQ={i:G.cur,s};let bust=false,win=false;
@@ -519,7 +521,8 @@ $('pts').onkeydown=e=>{if(e.key==='Enter')manual()};
 $('undo').onclick=()=>{
   unpend();if(DB.length){DB.pop();renderDarts();say('Letzter Dart zurückgenommen.','');return}
   if(!hist.length){say('Es gibt nichts zurückzunehmen.','');return}
-  G=JSON.parse(hist.pop());render();save();say('Letzte Aufnahme zurückgenommen.','');
+  G=JSON.parse(hist.pop());while(hist.length&&BOTLV(G.p[G.cur].name)&&G.p.some(q=>!BOTLV(q.name)))G=JSON.parse(hist.pop()); // Bot-Würfe mit zurücknehmen
+  render();save();say('Letzte Aufnahme zurückgenommen.','');
 };
 let armed=0;
 $('newg').onclick=()=>{
@@ -544,6 +547,7 @@ function render(){
   }else if(matchMedia('(pointer:fine)').matches&&!document.documentElement.classList.contains('fit'))$('pts').focus({preventScroll:true});
   renderDarts();
   if(FXQ){const q=FXQ;FXQ=null;runFx(q)}
+  botCheck();
 }
 
 /* Spaßmodi: Around the Clock, Cricket, Shanghai (beliebig viele Spieler) */
@@ -597,6 +601,35 @@ if(FUN)$('fback').onclick=()=>{
   if(host){$('fun').style.display='none';$('opick').hidden=false;$('olist').innerHTML='<p class="meta">Lade offene Spiele …</p>';try{host.postMessage({dc:'back'},'*')}catch(e){}}else funInit();
 };
 if(FUN)$('fundo').onclick=()=>{if(!FH.length)return;F=JSON.parse(FH.pop());fsave();frender()};
+
+/* Dartbot: Stufe 1 (Ø ca. 25-30) bis Stufe 10 (Ø ca. 90+) */
+const BOTLV=n=>{const m=/^Dartbot (\d+)$/.exec(n||'');return m?Math.min(10,Math.max(1,+m[1])):0};
+const BAVG=lv=>[0,41,47,54,61,68,75,82,90,98,106][lv];
+let BOTT=0;
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function botMove(p,lv){ // liefert [Punkte, {dbl, n}]
+  const r=p.rem,d=G.c.dout,canCO=d?!!checkout(r):r<=180,A=BAVG(lv);
+  if(canCO){
+    const P=Math.min(.95,(.06+lv*.05)*(r>100?.35:r>60?.6:r>40?.85:1));
+    if(Math.random()<P)return [r,{dbl:true,n:1+(Math.random()*3|0)}];
+    if(r>40){const lv2=[40,32,36,24,16,20,8],L=lv2[Math.random()*lv2.length|0];
+      if(r-L>0&&r-L<=180&&Math.random()<.35+lv*.05)return [r-L,{n:3}];
+      let s=Math.round(Math.random()*Math.min(60,r-2));if(d&&(r-s)%2)s=Math.max(0,s-1);return [s,{n:3}]}
+    if(Math.random()<.5||r<4)return [0,{n:3}];
+    return r%2?[1,{n:3}]:[r/2%2===0||r/2===2?r/2:0,{n:3}];
+  }
+  let s=Math.random()<Math.max(0,(lv-4)*.006)?180:Math.round(A+gauss()*A*.38);s=Math.max(0,Math.min(180,s));
+  if(s>=170&&s<180)s=[171,174,177][Math.random()*3|0];if(s>180||s===179||s===178||s===176||s===175||s===173||s===172)s=171;
+  if(d&&r-s<2){s=r-40>0?r-40:Math.max(0,r-32)}else if(!d&&r-s<0)s=r;
+  if(d&&(r-s)%2&&r-s<41)s=Math.max(0,s-1);
+  return [s,{n:3}];
+}
+function botPlay(){const p=G.p[G.cur],lv=BOTLV(p.name);if(!lv||G.done!==null)return;const [s,o]=botMove(p,lv);BOTGO=1;try{submit(s,o)}finally{BOTGO=0}}
+let BOTGO=0;
+function botCheck(){
+  const bt=!!(G&&G.done===null&&G.bo&&BOTLV(G.p[G.cur].name));document.documentElement.classList.toggle('botturn',bt);
+  clearTimeout(BOTT);if(!bt)return;say(G.p[G.cur].name+' wirft …','');BOTT=setTimeout(botPlay,1900);
+}
 
 /* Spracheingabe */
 
@@ -885,7 +918,7 @@ function renderDarts(){
   $('dtxt').textContent=DB.length?'Dart '+(DB.length+1)+'/3 · '+DB.map(x=>x.l).join(' + ')+(DB.length>1?' = '+s:'')+' · Rest '+(p.rem-s):'Dart 1/3';
 }
 function addDart(d){
-  if(!G||G.done!==null)return;
+  if(!G||G.done!==null||BOTLV(G.p[G.cur].name))return;
   unpend();DB.push(d);
   const p=G.p[G.cur],s=DB.reduce((a,x)=>a+x.p,0),r=p.rem-s;
   if(DB.length>=3||r<=0||(G.c.dout&&r===1)){submit(s,{dbl:d.d,n:DB.length});return} // 3 Darts, Checkout oder Bust: Spieler wechselt
