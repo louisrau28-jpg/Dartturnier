@@ -422,6 +422,7 @@ html.botturn #undo{pointer-events:none;opacity:.45}
 <div id="opick" class="ov" hidden><div class="card"><h2>Anderes Spiel wählen</h2><div id="olist"><p class="meta">Lade offene Spiele …</p></div></div></div>
 <div id="walk" class="walk" hidden></div>
 <div id="bull" class="ov bull" hidden></div>
+<div id="ask" class="ov bull" hidden></div>
 <div id="win" class="ov" hidden>
   <div class="card">
     <h2 id="wt"></h2>
@@ -494,11 +495,13 @@ function say(t,c){const m=$('msg');m.textContent=t;m.className=c||''}
 function submit(s,o){
   unpend();if(!G||G.done!==null)return;if(BOTLV(G.p[G.cur].name)&&!BOTGO)return;
   if(!Number.isInteger(s)||s<0||s>180){say('Ungültig: Pro Aufnahme sind 0 bis 180 Punkte möglich.','err');return}
+  if(!o&&!BOTGO){const q=G.p[G.cur],rr=q.rem-s,fin=G.c.dout?!!checkout(q.rem):q.rem<=180,w=rr===0&&!(G.c.dout&&(q.rem>170||BOG.includes(q.rem)));
+    if(w||(G.c.dout&&fin)){askCO(q,s,w,o2=>submit(s,o2));return}}
   DB=[];hist.push(JSON.stringify(G));if(hist.length>300)hist.shift();
   const p=G.p[G.cur],r=p.rem-s;FXQ={i:G.cur,s};let bust=false,win=false;
   if(r===0){if(G.c.dout&&(p.rem>170||BOG.includes(p.rem)||(o&&!o.dbl)))bust=true;else win=true}
   else if(r<0||(G.c.dout&&r===1))bust=true;
-  const f9=(p.ld||0)<9,cot=G.c.dout?!!checkout(p.rem):p.rem<=180;if(cot)p.coa=(p.coa||0)+1;
+  const f9=(p.ld||0)<9,cot=G.c.dout?!!checkout(p.rem):p.rem<=180;if(cot)p.coa=(p.coa||0)+(o&&o.da!=null?o.da:1);
   p.turns++;const nd=(o&&o.n)||3;if(f9){p.f9t=(p.f9t||0)+(bust?0:s);p.f9d=(p.f9d||0)+nd}p.darts=(p.darts||0)+nd;p.ld=(p.ld||0)+nd;
   FXQ.bust=bust;FXQ.win=win;
   if(bust){p.last='Bust';say(p.name+': Bust, die Aufnahme zählt nicht.','err')}
@@ -509,6 +512,20 @@ function submit(s,o){
     else{G.leg++;G.starter=(G.starter+1)%G.p.length;G.p.forEach(q=>{q.rem=G.c.start;q.last=null;q.ld=0});G.cur=G.starter;say(p.name+' gewinnt das Leg.','ok')}
   }else G.cur=(G.cur+1)%G.p.length;
   $('pts').value='';render();save();
+}
+function askCO(p,s,win,fn){ // Summen-Eingabe: Darts aufs Doppel und Darts zum Checkout abfragen
+  const a=$('ask'),d=G.c.dout,md=win?(d?checkout(p.rem).split(' ').length:(s<=60?1:s<=120?2:3)):3;
+  const btn=(k,v,l)=>'<button class="pri" data-'+k+'="'+v+'">'+l+'</button>',X='<button data-x="1">Abbrechen</button>';
+  const show=(h,m,b)=>{a.innerHTML='<div class="card"><div class="bico">◎</div><h2>'+h+'</h2><p class="meta">'+esc(p.name)+' · '+m+'</p><div class="blist">'+b+X+'</div></div>';a.hidden=false};
+  const close=()=>{a.hidden=true;a.onclick=null};
+  const askDa=n=>{if(!d){close();fn({dbl:true,n});return}if(win&&n===1){close();fn({dbl:true,n,da:1});return}
+    const lo=win?1:0,hi=win?n:3;let b='';for(let i=lo;i<=hi;i++)b+=btn('da',i,i+(i===1?' Dart':' Darts'));
+    show('Darts aufs Doppel','Wie viele Darts gingen auf ein Doppel?',b);
+    a.onclick=e=>{if(e.target.closest('[data-x]'))return close();const t=e.target.closest('[data-da]');if(!t)return;close();fn({dbl:true,n:win?n:3,da:+t.dataset.da})}};
+  if(win&&md<3){let b='';for(let i=md;i<=3;i++)b+=btn('n',i,i+(i===1?' Dart':' Darts'));
+    show('Leg gecheckt!','Mit wie vielen Darts wurde das Leg beendet? (Rest '+p.rem+')',b);
+    a.onclick=e=>{if(e.target.closest('[data-x]'))return close();const t=e.target.closest('[data-n]');if(!t)return;askDa(+t.dataset.n)}}
+  else askDa(3);
 }
 function manual(){
   const v=$('pts').value.trim();
@@ -611,11 +628,11 @@ function botMove(p,lv){ // liefert [Punkte, {dbl, n}]
   const r=p.rem,d=G.c.dout,canCO=d?!!checkout(r):r<=180,A=BAVG(lv);
   if(canCO){
     const P=Math.min(.95,(.06+lv*.05)*(r>100?.35:r>60?.6:r>40?.85:1));
-    if(Math.random()<P)return [r,{dbl:true,n:1+(Math.random()*3|0)}];
+    if(Math.random()<P){const n=1+(Math.random()*3|0);return [r,{dbl:true,n,da:r<=40||r===50?n:1}]}
     if(r>40){const lv2=[40,32,36,24,16,20,8],L=lv2[Math.random()*lv2.length|0];
       if(r-L>0&&r-L<=180&&Math.random()<.35+lv*.05)return [r-L,{n:3}];
       let s=Math.round(Math.random()*Math.min(60,r-2));if(d&&(r-s)%2)s=Math.max(0,s-1);return [s,{n:3}]}
-    if(Math.random()<.5||r<4)return [0,{n:3}];
+    if(Math.random()<.5||r<4)return [0,{n:3,da:3}];
     return r%2?[1,{n:3}]:[r/2%2===0||r/2===2?r/2:0,{n:3}];
   }
   let s=Math.random()<Math.max(0,(lv-4)*.006)?180:Math.round(A+gauss()*A*.38);s=Math.max(0,Math.min(180,s));
@@ -921,7 +938,7 @@ function addDart(d){
   if(!G||G.done!==null||BOTLV(G.p[G.cur].name))return;
   unpend();DB.push(d);
   const p=G.p[G.cur],s=DB.reduce((a,x)=>a+x.p,0),r=p.rem-s;
-  if(DB.length>=3||r<=0||(G.c.dout&&r===1)){submit(s,{dbl:d.d,n:DB.length});return} // 3 Darts, Checkout oder Bust: Spieler wechselt
+  if(DB.length>=3||r<=0||(G.c.dout&&r===1)){let rr=p.rem,da=0;if(G.c.dout)DB.forEach(x=>{if(rr===50||(rr>=2&&rr<=40&&rr%2===0))da++;rr-=x.p});submit(s,{dbl:d.d,n:DB.length,da});return} // 3 Darts, Checkout oder Bust: Spieler wechselt
   renderDarts();const dt=$('dtxt');dt.classList.remove('bump');void dt.offsetWidth;dt.classList.add('bump');say(p.name+': '+d.l+' ('+d.p+')','ok');
 }
 function addDarts(a){a.forEach(x=>addDart(x))}
