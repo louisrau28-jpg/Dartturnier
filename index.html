@@ -3617,6 +3617,17 @@ let SES = {}, MD = null, OV = null, BR = null, RST = '';
 const boardURL = c => location.href.split('#')[0].split('?')[0] + '#board=' + c;
 const stamp = m => JSON.stringify(Object.assign({from: RID, ts: {'.sv': 'timestamp'}}, m));
 function rpost(code, m) { try { fetch(FB + code + '.json', {method: 'POST', body: stamp(m)}).catch(() => {}); } catch (e) {} }
+// Ausgang: wichtige Nachrichten (Ergebnisse) werden gespeichert und nachgesendet, falls das WLAN kurz weg ist
+const OBK = 'cvjm-outbox'; let OBX = []; try { OBX = JSON.parse(localStorage.getItem(OBK)) || []; } catch (e) {}
+let OBUSY = false;
+const obSave = () => { try { localStorage.setItem(OBK, JSON.stringify(OBX)); } catch (e) {} };
+function rsafe(code, m) { OBX.push({code, body: stamp(m)}); obSave(); obFlush(); }
+async function obFlush() {
+  if (OBUSY || !OBX.length) return; OBUSY = true;
+  try { while (OBX.length) { const o = OBX[0]; const r = await fetch(FB + o.code + '.json', {method: 'POST', body: o.body}); if (!r.ok) break; OBX.shift(); obSave(); } } catch (e) {}
+  OBUSY = false; if (typeof bdraw === 'function') bdraw();
+}
+setInterval(obFlush, 4000); window.addEventListener('online', obFlush);
 function rput(code, key, m) { try { fetch(FB + code + '/' + key + '.json', {method: 'PUT', body: m === null ? 'null' : stamp(m)}).catch(() => {}); } catch (e) {} }
 function rclear(code) { try { return fetch(FB + code + '.json', {method: 'DELETE'}).catch(() => {}); } catch (e) { return Promise.resolve(); } }
 function rlisten(code, cb, st) { // Firebase-REST-Streaming (Server-Sent Events)
@@ -4036,7 +4047,8 @@ function bdraw() {
   $('bst').textContent = !con ? 'Scheibe verbinden' : 'Scheibe ' + BR.code + ' · ' + (ok ? 'verbunden' : RST !== 'verbunden' ? (RST || 'verbinde …') : 'warte auf den Turnier-Rechner …');
   const fit = BFIT; $('bfs').textContent = APP ? '🎯 App' : fit ? '⤢ Vollbild aus' : '⛶ Vollbild'; $('bfs').hidden = APP; document.body.classList.toggle('bfit', fit);
   const fsk = fit + '|' + isFS(); if (BFITS !== fsk) { BFITS = fsk; try { $('bfr').contentWindow.postMessage({dc: 'fit', on: fit, fs: isFS() || !FSAPI}, '*'); } catch (e) {} }
-  $('bmsg').hidden = !BMSG; $('bmsg').textContent = BMSG;
+  const bm = OBX.length ? '⚠ Kein WLAN: ' + OBX.length + (OBX.length === 1 ? ' Ergebnis wird' : ' Ergebnisse werden') + ' gespeichert und automatisch gesendet, sobald die Verbindung wieder da ist.' : BMSG;
+  $('bmsg').hidden = !bm; $('bmsg').textContent = bm;
   const game = con && BVIEW === 'game' && BR.cur;
   $('bfr').hidden = !game; $('blist').hidden = !con || game;
   if (!con || game) return;
@@ -4059,7 +4071,7 @@ window.addEventListener('message', e => { // Dartcounter-Meldungen an den Turnie
   if (d && d.dc === 'live' && BR && BR.cur) { const n = Date.now(); if (n - (BR.lt || 0) > 1500) { BR.lt = n; rput(BR.code, 'live', {t: 'live', id: BR.cur.id, tid: BR.cur.tid, st: d.st}); } else { clearTimeout(BR.ltt); BR.ltt = setTimeout(() => { BR.lt = Date.now(); if (BR && BR.cur) rput(BR.code, 'live', {t: 'live', id: BR.cur.id, tid: BR.cur.tid, st: d.st}); }, 1500); } return; }
   if (d && d.dc === 'done' && BR.cur) {
     if (BR.cur.doneSent) return; BR.cur.doneSent = true;
-    rpost(BR.code, {t: 'done', id: BR.cur.id, tid: BR.cur.tid, a: d.a, b: d.b, ls: d.ls, st: d.st});
+    rsafe(BR.code, {t: 'done', id: BR.cur.id, tid: BR.cur.tid, a: d.a, b: d.b, ls: d.ls, st: d.st});
     BLAST = BR.cur.p.map((n, i) => esc(n) + ' ' + (d.ls ? d.ls[i] : [d.a, d.b][i])).join(' : ');
     clearTimeout(BTIMER); BTIMER = setTimeout(() => { BVIEW = 'list'; bdraw(); }, 6000); // nach dem Siegerbildschirm zur Spielliste
   } else if (d && d.dc === 'tap') { if (BFIT && !isFS()) { toggleFS(true); wakeLock(); } } // Vollbild wurde vom System beendet: beim nächsten Tippen wieder rein
@@ -4404,7 +4416,8 @@ function pwGate(go) {
     else { d.querySelector('.pwerr').hidden = false; i.value = ''; f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); i.focus(); } };
   setTimeout(() => i.focus(), 50);
 }
-if (/^#urk=/.test(location.hash)) urkView(); else if (BOARD) initBoard(); else pwGate(render);
+if (/^#urk=/.test(location.hash)) urkView(); else if (BOARD) initBoard(); else pwGate(render);if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
 </script>
 </body>
 </html>
