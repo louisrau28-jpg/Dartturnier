@@ -202,7 +202,7 @@ const roundName = (e, r) => ['Finale', 'Halbfinale', 'Viertelfinale', 'Achtelfin
 
 const LIVE = {}; // laufende Spiele: Zwischenstand für den Live-Schnitt (nicht gespeichert)
 let LIVET = 0;
-function liveSet(id, p, st) { if (S.mst[id]) return; LIVE[id] = {p, st}; clearTimeout(LIVET); LIVET = setTimeout(() => { if (H.view === 'sport' && !OV && !MD) render(); else draw(); }, 250); }
+function liveSet(id, p, st) { if (S.mst[id] || (p || []).some(n => /^Dartbot \d+$/.test(n))) return; LIVE[id] = {p, st}; clearTimeout(LIVET); LIVET = setTimeout(() => { if (H.view === 'sport' && !OV && !MD) render(); else draw(); }, 250); }
 const mstAll = () => { Object.keys(LIVE).forEach(k => { if (S.mst[k] || !pending().some(m => m.id === k)) delete LIVE[k]; }); return Object.assign({}, LIVE, S.mst); };
 let KAV = null; // Turnier-Schnitt je Spieler für die KO-Ansicht
 function row(m, side, r, i) {
@@ -221,9 +221,9 @@ function draw() {
     $('gopts').hidden = lg() || sm; $('mixl').hidden = lg() || sm; $('lopts').hidden = !lg(); $('lgames').value = S.lgames;
     $('go').textContent = sm ? 'Weiter' : lg() ? 'Spiele auslosen' : S.assign === 'manual' ? 'Gruppen einteilen' : 'Gruppenphase starten';
     $('chips').innerHTML = S.players.map((p, i) => `<li>${esc(p)}<button data-i="${i}" aria-label="${esc(p)} entfernen">×</button></li>`).join('');
-    $('go').disabled = n < (sm ? 2 : 3); $('clear').hidden = n === 0;
+    $('go').disabled = n < (sm ? 1 : 3); $('clear').hidden = n === 0;
     let t;
-    if (sm) t = n < 2 ? n + ' Spieler eingetragen. Mindestens 2 werden gebraucht.' : (S.mode === 'duel' ? 'Eins gegen Eins: Im nächsten Schritt wählst du zwei Spieler und startest das Spiel.' : 'Freies Spiel: Im nächsten Schritt wählst du beliebig viele Spieler und die Spielart (X01, Around the Clock, Cricket, Shanghai). Es gibt keine Tabelle und keine KO-Runde.');
+    if (sm) t = n < 1 ? 'Noch kein Spieler eingetragen. Trag mindestens einen ein, alleine spielst du gegen den Dartbot.' : n < 2 ? '1 Spieler eingetragen. Du kannst im nächsten Schritt gegen den Dartbot (Stufe 1–10) spielen.' : (S.mode === 'duel' ? 'Eins gegen Eins: Im nächsten Schritt wählst du zwei Spieler und startest das Spiel.' : 'Freies Spiel: Im nächsten Schritt wählst du beliebig viele Spieler und die Spielart (X01, Around the Clock, Cricket, Shanghai). Es gibt keine Tabelle und keine KO-Runde.');
     else if (n < 3) t = n + ' Spieler eingetragen. Mindestens 3 werden gebraucht.';
     else if (lg()) t = `${n} Spieler. Jeder spielt gegen ${T} zufällige Gegner (${Math.floor(n * T / 2)} Spiele). Die besten ${Math.min(S.lko, n)} kommen in die KO-Phase.` + ((n * T) % 2 ? ' Bei ungerader Spielerzahl hat ein Spieler einen Gegner weniger.' : '');
     else {
@@ -440,7 +440,7 @@ window.addEventListener('message', e => {
   if (d && d.dc === 'live') { const w = DCW.find(x => x.win === e.source); if (w && !w.done && Array.isArray(d.st)) liveSet(w.id, w.p, d.st); return; }
   if (!d || !['done', 'next', 'back', 'pick'].includes(d.dc)) return;
   const w = DCW.find(x => x.win === e.source); if (!w) return; // aus welchem Fenster kommt die Meldung
-  if (d.dc === 'done') { if (Array.isArray(d.st)) S.mst[w.id] = {p: w.p, st: d.st}; w.done = true; LS = d.ls; setRes(w.isG, w.key, d.a, d.b); }
+  if (d.dc === 'done') { if (Array.isArray(d.st) && !(w.p || []).some(ISBOT)) S.mst[w.id] = {p: w.p, st: d.st}; w.done = true; LS = d.ls; setRes(w.isG, w.key, d.a, d.b); }
   else if (d.dc === 'back') { // falsches Spiel: wird frei, Auswahl erscheint im Dartcounter selbst
     if (!w.done) S.seq = S.seq.filter(e => e.id !== w.id); w.id = null; w.p = []; save(); render();
     try { w.win.postMessage({dc: 'list', items: boardItems()}, '*'); } catch (x) {}
@@ -758,7 +758,7 @@ function onSes(c, m) { // Meldungen von der Scheibe
   if (m.t === 'live' && !m._old && x.st === 'run' && x.mi && m.id === x.mi.id && m.tid === S.tid && Array.isArray(m.st)) { liveSet(m.id, x.mi.names || [x.mi.a, x.mi.b], m.st); return; }
   if (m.t === 'done' && x.st === 'run' && x.mi && m.id === x.mi.id && m.tid === S.tid) {
     x.seen = Date.now();
-    if (Array.isArray(m.st)) S.mst[m.id] = {p: x.mi.names || [x.mi.a, x.mi.b], st: m.st};
+    if (Array.isArray(m.st) && !(x.mi.names || []).some(ISBOT)) S.mst[m.id] = {p: x.mi.names || [x.mi.a, x.mi.b], st: m.st};
     const mi = x.mi; x.st = 'idle'; x.mi = null; saveSes(); rput(c, 'start', null);
     LS = m.ls; setRes(mi.isG, mi.key, m.a, m.b); return;
   }
@@ -1095,6 +1095,7 @@ window.addEventListener('message', e => { // Dartcounter-Meldungen an den Turnie
 
 // ---------- Eins gegen Eins / Freies Spiel ----------
 let LS = null; // Legs aller Spieler aus dem Dartcounter
+const BOTAVG = [0, 27, 35, 41, 48, 55, 62, 68, 75, 80, 87], ISBOT = n => /^Dartbot \d+$/.test(n);
 const GMN = {atc: 'Around the Clock', cricket: 'Cricket', shanghai: 'Shanghai'};
 const sfmt = g => GMN[g.gm] || `${g.start} · ${g.dout ? 'Double-Out' : 'Single-Out'} · Best of ${2 * g.legs - 1} ${g.legs === 1 ? 'Leg' : 'Legs'}`;
 function toSingle() { S.phase = 'single'; S.sel = []; S.tid = Date.now(); save(); render(); }
@@ -1103,23 +1104,23 @@ function finishSingle(key, a, b) {
   g.done = true; g.ls = LS && LS.length === g.names.length ? LS : [a, b].slice(0, g.names.length); LS = null; save(); render();
 }
 function drawSingle() {
-  const duel = S.mode === 'duel', max = duel ? 2 : 99, busy = busyNames();
+  const BL = S.sf.gm && S.sf.gm !== 'x01' ? 0 : S.sf.bot || 0, duel = S.mode === 'duel', max = (duel ? 2 : 99) - (BL ? 1 : 0), busy = busyNames();
   $('sh').textContent = duel ? 'Eins gegen Eins: zwei Spieler wählen' : 'Freies Spiel: beliebig viele Spieler wählen';
   $('spick').innerHTML = S.players.map((p, i) => {
     const on = S.sel.includes(i), bz = busy.has(p), dis = !on && (S.sel.length >= max || bz);
     return `<label class="spl"><input type="checkbox" data-sp="${i}"${on ? ' checked' : ''}${dis ? ' disabled' : ''}> ${esc(p)}${on ? ` <i>(Spieler ${S.sel.indexOf(i) + 1})</i>` : ''}${bz ? ' <i>(spielt gerade)</i>' : ''}</label>`;
   }).join('');
   const f = S.sf, opt = (vals, cur, lab) => vals.map(v => `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${lab ? lab(v) : v}</option>`).join('');
-  $('sfmt').innerHTML = `<label>Spielart <select data-sf="gm">${opt(['x01', 'atc', 'cricket', 'shanghai'], f.gm || 'x01', v => GMN[v] || 'X01 (301/501/701)')}</select></label>` + (f.gm && f.gm !== 'x01' ? '' : `<label>Punkte <select data-sf="start">${opt([301, 501, 701], f.start)}</select></label><label>Ausspielen <select data-sf="dout">${opt([1, 0], f.dout ? 1 : 0, v => v ? 'Double-Out' : 'Single-Out')}</select></label><label>Spielmodus <select data-sf="legs">${opt([1, 2, 3, 4, 5, 6, 7], f.legs, v => 'Best of ' + (2 * v - 1))}</select></label>`);
-  const ok = duel ? S.sel.length === 2 : S.sel.length >= 2;
-  $('sgo').disabled = !ok; $('shint').textContent = ok ? '' : (duel ? 'Wähle genau 2 Spieler.' : 'Wähle mindestens 2 Spieler.');
+  $('sfmt').innerHTML = `<label>Spielart <select data-sf="gm">${opt(['x01', 'atc', 'cricket', 'shanghai'], f.gm || 'x01', v => GMN[v] || 'X01 (301/501/701)')}</select></label>` + (f.gm && f.gm !== 'x01' ? '' : `<label>Punkte <select data-sf="start">${opt([301, 501, 701], f.start)}</select></label><label>Ausspielen <select data-sf="dout">${opt([1, 0], f.dout ? 1 : 0, v => v ? 'Double-Out' : 'Single-Out')}</select></label><label>Spielmodus <select data-sf="legs">${opt([1, 2, 3, 4, 5, 6, 7], f.legs, v => 'Best of ' + (2 * v - 1))}</select></label><label>Dartbot <select data-sf="bot">${opt([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], f.bot || 0, v => v ? `Stufe ${v} (Ø ca. ${BOTAVG[v]})` : 'Kein Dartbot')}</select></label>`);
+  const nn = S.sel.length + (BL ? 1 : 0), ok = duel ? nn === 2 && S.sel.length <= 2 : nn >= 2 && S.sel.length >= 1;
+  $('sgo').disabled = !ok; $('shint').textContent = ok ? '' : (BL ? (duel ? 'Wähle genau 1 Spieler gegen den Dartbot.' : 'Wähle mindestens 1 Spieler gegen den Dartbot.') : duel ? 'Wähle genau 2 Spieler.' : 'Wähle mindestens 2 Spieler (oder einen Dartbot dazu).');
   const done = Object.entries(S.sgs).filter(([, g]) => g.done).sort((a, b) => b[0] - a[0]);
   $('shist').innerHTML = done.map(([, g]) => { const w = g.ls.indexOf(Math.max(...g.ls)); return `<div class="am"><span>${g.names.map((n, i) => (i === w ? '<b>' : '') + esc(n) + ' ' + g.ls[i] + (i === w ? '</b>' : '')).join(' · ')}</span><i>${esc(sfmt(g))}</i></div>`; }).join('') || '<i>Noch kein Spiel gespielt.</i>';
 }
 $('spick').onchange = e => { const i = +e.target.dataset.sp; S.sel = e.target.checked ? S.sel.concat(i) : S.sel.filter(x => x !== i); save(); render(); };
-$('sfmt').onchange = e => { const t = e.target, k = t.dataset.sf; if (!k) return; S.sf[k] = k === 'dout' ? t.value === '1' : k === 'gm' ? t.value : +t.value; save(); if (k === 'gm') render(); };
+$('sfmt').onchange = e => { const t = e.target, k = t.dataset.sf; if (!k) return; S.sf[k] = k === 'dout' ? t.value === '1' : k === 'gm' ? t.value : +t.value; if (k === 'bot' && S.mode === 'duel' && S.sf.bot) S.sel = S.sel.slice(0, 1); save(); if (k === 'gm' || k === 'bot') render(); };
 $('sgo').onclick = () => {
-  const key = String(Date.now()), names = S.sel.map(i => S.players[i]);
+  const key = String(Date.now()), bl = S.sf.gm && S.sf.gm !== 'x01' ? 0 : S.sf.bot || 0, names = S.sel.map(i => S.players[i]).concat(bl ? ['Dartbot ' + bl] : []);
   S.sgs[key] = {names, start: S.sf.start, dout: S.sf.dout, legs: S.sf.legs, gm: S.sf.gm || 'x01', done: false};
   S.sel = []; save(); askStart('s', key); render();
 };
