@@ -495,6 +495,7 @@ function say(t,c){const m=$('msg');m.textContent=t;m.className=c||''}
 function submit(s,o){
   unpend();if(!G||G.done!==null)return;if(BOTLV(G.p[G.cur].name)&&!BOTGO)return;
   if(!Number.isInteger(s)||s<0||s>180){say('Ungültig: Pro Aufnahme sind 0 bis 180 Punkte möglich.','err');return}
+  if(!o&&[163,166,169,172,173,175,176,178,179].includes(s)){say(s+' ist mit 3 Darts nicht möglich (unmöglich sind 163, 166, 169, 172, 173, 175, 176, 178, 179).','err');return}
   if(!o&&!BOTGO){const q=G.p[G.cur],rr=q.rem-s,fin=G.c.dout?!!checkout(q.rem):q.rem<=180,w=rr===0&&!(G.c.dout&&(q.rem>170||BOG.includes(q.rem)));
     if(w||(G.c.dout&&fin)){askCO(q,s,w,o2=>submit(s,o2));return}}
   DB=[];hist.push(JSON.stringify(G));if(hist.length>300)hist.shift();
