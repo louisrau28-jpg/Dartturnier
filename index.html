@@ -534,6 +534,7 @@ html,body,button,#bfr{touch-action:manipulation}
 .stt th{cursor:pointer;font-size:.8rem;text-transform:uppercase;color:#5a564b;user-select:none}.stt th.on{color:#d3202a}.stt th.on::after{content:' ▼'}.stt tr.on td{background:#fdecec}.stt a{color:#1b1a17;font-weight:700}
 @media print{#statp{position:static}#statp .evb{display:none}}
 .stline{max-height:300px}
+.rnrow{display:flex;gap:8px;flex-wrap:wrap}.rnrow select,.rnrow input{font:inherit;padding:8px 10px;border-radius:10px;border:2px solid rgba(27,26,23,.25);background:#fff;min-width:0;flex:1 1 140px}
 
 </style>
 </head>
@@ -3879,7 +3880,7 @@ function ovHTML() {
     + '<button data-d="proxy" data-t="save">💾 Speichern</button><button data-d="proxy" data-t="load">📂 Laden</button>'
     + (run ? '<button data-d="print">🖨 Drucken</button>' : '') + '</div>'
     + '<div class="ovbtn">' + (back ? `<button data-d="proxy" data-t="${bid}">↩ ${back}</button>` : '') + '<button data-d="proxy" data-t="home">← Startseite</button></div>'
-    + sec('Statistik') + '<div class="ovbtn"><button class="red" data-d="stats">📊 Statistik ansehen</button></div>' + sec('Cloud-Sicherung') + `<p class="osmall">${dot(CB.st === 'ok' ? 'on' : CB.st === 'err' ? 'off' : 'wait')} ${S.bk ? `Automatisch gesichert unter Code <b>${S.bk}</b>` : 'Wird nach der ersten Änderung automatisch gesichert'}${CB.at ? ' · zuletzt ' + new Date(CB.at).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}) : ''}${CB.st === 'err' ? ' · gerade kein Internet, wird wiederholt' : ''}</p><div class="ovbtn"><button data-d="cbload">☁ Aus Cloud laden …</button></div>`
+    + (S.players.length ? sec('Spieler umbenennen') + `<div class="ovbtn rnrow"><select id="rnsel">${S.players.slice().sort((a, b) => a.localeCompare(b)).map(n => `<option>${esc(n)}</option>`).join('')}</select><input id="rnnew" maxlength="24" placeholder="Neuer Name" autocomplete="off"><button data-d="ren">✏️ Umbenennen</button></div>` : '') + sec('Statistik') + '<div class="ovbtn"><button class="red" data-d="stats">📊 Statistik ansehen</button></div>' + sec('Cloud-Sicherung') + `<p class="osmall">${dot(CB.st === 'ok' ? 'on' : CB.st === 'err' ? 'off' : 'wait')} ${S.bk ? `Automatisch gesichert unter Code <b>${S.bk}</b>` : 'Wird nach der ersten Änderung automatisch gesichert'}${CB.at ? ' · zuletzt ' + new Date(CB.at).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}) : ''}${CB.st === 'err' ? ' · gerade kein Internet, wird wiederholt' : ''}</p><div class="ovbtn"><button data-d="cbload">☁ Aus Cloud laden …</button></div>`
     + sec('Anzeige') + `<div class="ovbtn"><button data-d="fs">${isFS() ? '⤢ Vollbild beenden' : '⛶ Vollbild'}</button></div>`
     + '<div class="ovbtn" style="margin-top:8px"><button class="ghost" style="color:var(--ink);box-shadow:inset 0 0 0 2px rgba(27,26,23,.3)" data-d="ovclose">Schließen</button></div></div>';
 }
@@ -3965,6 +3966,7 @@ document.addEventListener('click', e => {
   else if (a === 'proxy') { const t = b.dataset.t; if (t === 'home' || t === 'gback' || t === 'kback' || t === 'sback') OV = null; drawModal(); $(t).click(); drawModal(); }
   else if (a === 'tog') { OV[b.dataset.k] = !OV[b.dataset.k]; drawModal(); }
   else if (a === 'cbload') cloudLoad();
+  else if (a === 'ren') { const r = renamePlayer($('rnsel').value, $('rnnew').value); if (r) alert(r); else drawModal(); }
   else if (a === 'cer') showCer();
   else if (a === 'eval') showEval();
   else if (a === 'stats') showStats();
@@ -4523,6 +4525,27 @@ function showStats() {
     else if (s === 'del') { if (confirm('Wirklich das ganze Statistik-Archiv löschen?\nDas kann nicht rückgängig gemacht werden. Tipp: vorher ⬇ Exportieren.')) { arcPut({g: {}, t: {}}); STF.pl = ''; draw(); } }
   };
   draw();
+}
+
+// Spieler im laufenden Turnier umbenennen: Name überall ersetzen (Gruppen, Baum, Ergebnisse, Statistik, Scheiben)
+function renamePlayer(o, n) {
+  n = (n || '').trim().replace(/\s+/g, ' ');
+  if (!o || !S.players.includes(o)) return 'Diesen Spieler gibt es nicht.';
+  if (!n) return 'Bitte einen neuen Namen eingeben.';
+  if (n === o) return '';
+  if (S.players.some(x => x.toLowerCase() === n.toLowerCase() && x !== o)) return '„' + n + '“ gibt es schon. Bitte einen anderen Namen wählen.';
+  if (/^Dartbot \d+$/i.test(n)) return 'Dieser Name ist für den Dartbot reserviert.';
+  const sw = v => { // Werte und Schlüssel ersetzen
+    if (Array.isArray(v)) return v.map(sw);
+    if (v && typeof v === 'object') { const r = {}; Object.keys(v).forEach(k => { r[k === o ? n : k] = sw(v[k]); }); return r; }
+    return v === o ? n : v;
+  };
+  ['players', 'groups', 'order', 'lucky', 'sel', 'wd', 'wd0', 'am', 'mst', 'mavg', 'tb', 'seq', 'sgs', 'gres', 'kres', 'fx'].forEach(k => { if (S[k] != null) S[k] = sw(S[k]); });
+  Object.keys(LIVE).forEach(k => { LIVE[k] = sw(LIVE[k]); });
+  Object.values(SES).forEach(x => { if (x.mi) x.mi = sw(x.mi); }); saveSes();
+  DCW.forEach(w => { if (w.p) w.p = sw(w.p); });
+  const a = arcGet(); Object.values(a.g).forEach(g => { g.p = sw(g.p); }); Object.values(a.t).forEach(t => { t.list = sw(t.list); }); arcPut(a);
+  save(); render(); return '';
 }
 
 </script>
