@@ -516,3 +516,4 @@ html,body,button,#bfr{touch-action:manipulation}
 .stt th{cursor:pointer;font-size:.8rem;text-transform:uppercase;color:#5a564b;user-select:none}.stt th.on{color:#d3202a}.stt th.on::after{content:' ▼'}.stt tr.on td{background:#fdecec}.stt a{color:#1b1a17;font-weight:700}
 @media print{#statp{position:static}#statp .evb{display:none}}
 .stline{max-height:300px}
+.rnrow{display:flex;gap:8px;flex-wrap:wrap}.rnrow select,.rnrow input{font:inherit;padding:8px 10px;border-radius:10px;border:2px solid rgba(27,26,23,.25);background:#fff;min-width:0;flex:1 1 140px}
