@@ -348,6 +348,28 @@ html.fit .cko{font-size:1.1rem;padding:2px 12px}
 .sb.n2 .rw .ring .rem{font-size:24cqw!important;padding:0!important;line-height:1;display:flex;align-items:center;justify-content:center}
 .sb.n2 .rw .dart{left:auto!important;right:13%!important;bottom:21%!important;width:30cqw!important;transform:rotate(-38deg)!important;opacity:0}.sb.n2 .sbp.anw .rw .dart{opacity:.95}
 .ring .dart{display:none!important}
+/* Tippfeld: große Tasten, klare Rückmeldung */
+html,body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none}input{-webkit-user-select:text;user-select:text}
+#mult,#dgrid,#kpad,#quick,#fbtn,#fmult{touch-action:none}
+.dgrid,html.fit .dgrid{grid-template-columns:repeat(15,minmax(0,1fr));gap:7px}
+.dgrid button,html.fit .dgrid button{grid-column:span 3;min-height:54px;font-size:clamp(1.5rem,3.6vh,2.3rem);background:#1b2231;border-color:#33405a;color:#fff;transition:none}
+.dgrid .dsp,html.fit .dgrid .dsp{grid-column:span 5;font-size:clamp(1.15rem,2.8vh,1.7rem);background:#121826}
+html.fit .dgrid button{min-height:0}
+.dgrid.m2 [data-n]{background:#0d5c38;border-color:#23b26d}.dgrid.m3 [data-n]{background:#8d0f2b;border-color:#ff3d63}
+#mult button,html.fit #mult button{min-height:56px;font:800 1.5rem "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;transition:none}
+#mult .on.m2{background:#1a9c5c;border-color:#5fe3a3;color:#fff}#mult .on.m3{background:#e40038;border-color:#ff7d97;color:#fff}
+.kpad button{transition:none;min-height:58px;font-size:1.8rem}
+.dgrid button:active,.quick button:active,.kpad button:active,#mult button:active,.fbtn button:active{transform:none}
+button.hit{animation:hit .22s}@keyframes hit{0%{background:#1f7bff;border-color:#9cc6ff;color:#fff}}
+#dtxt{display:flex;gap:8px;align-items:center;overflow:visible!important;flex:1}
+.dsl{flex:0 1 5.2rem;font-style:normal;text-align:center;padding:4px 6px;border-radius:8px;border:2px solid #33405a;color:#5d6a85;background:#0d1119}
+.dsl.nx{border-color:#1f7bff;color:#6fb1ff}.dsl.on{background:linear-gradient(90deg,#0a2f78,#1767ec);border-color:#2f7dff;color:#fff}
+#dtxt em{font-style:normal;min-width:2.2ch;text-align:center;color:#ffd23f}
+html.fit .dline button{min-height:50px;padding:6px 14px;font-weight:700}
+@media (max-width:899px) and (min-height:821px){ /* iPad hochkant: mehr Platz für die Tasten */
+  html.fit .dgrid{grid-template-columns:repeat(30,minmax(0,1fr))}html.fit .dgrid .dsp{grid-column:span 10}
+  html.fit .sb.n2 .rw{width:min(17vh,200px)}html.fit #meta{display:none}html.fit .sb.n2 .sbp{gap:4px}html.fit .sbs span{font-size:1rem;line-height:1.12}html.fit .sbs i{font-size:.72rem;line-height:1.12}html.fit .sbf{padding-top:2px}}
+@media (max-height:820px) and (max-width:899px){html.fit #mult button{min-height:42px;font-size:1.2rem}html.fit .dgrid{gap:5px}}
 button,.dgrid,.fbtn{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,button,.card,.dgrid,.fbtn,.kpad,#players{touch-action:manipulation}
 .kpad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.kpad button{min-height:52px;font:800 1.5rem "Barlow Condensed",sans-serif}
@@ -449,12 +471,30 @@ const segs=[],dbl=[];
 for(let i=1;i<=20;i++){segs.push([i,'S'+i],[2*i,'D'+i],[3*i,'T'+i]);dbl.push([2*i,'D'+i])}
 segs.push([25,'25'],[50,'Bull']);dbl.push([50,'Bull']);
 segs.sort((a,b)=>b[0]-a[0]);
-function checkout(r){
+function coMin(r){ // kürzester Weg: nur für die Frage, wie viele Darts mindestens nötig sind
   if(r<2||r>170||BOG.includes(r))return '';
   for(const d of dbl)if(d[0]===r)return d[1];
   for(const a of segs)for(const d of dbl)if(a[0]+d[0]===r)return a[1]+' '+d[1];
   for(const a of segs)for(const b of segs)for(const d of dbl)if(a[0]+b[0]+d[0]===r)return a[1]+' '+b[1]+' '+d[1];
   return '';
+}
+
+/* Finishwege wie bei den Profis (Grundlage: Checkout-Tabelle nach „How the Pros Do It“), auf D20, D16, D18, D12, D8 gespielt */
+const CO3={170:'T20 T20 Bull',167:'T20 T19 Bull',164:'T20 T18 Bull',161:'T20 T17 Bull',160:'T20 T20 D20',158:'T20 T20 D19',157:'T20 T19 D20',156:'T20 T20 D18',155:'T20 T19 D19',154:'T20 T18 D20',153:'T20 T19 D18',152:'T20 T20 D16',151:'T20 T17 D20',150:'T20 T18 D18',
+149:'T20 T19 D16',148:'T20 T20 D14',147:'T20 T17 D18',146:'T20 T18 D16',145:'T20 T19 D14',144:'T20 T20 D12',143:'T20 T17 D16',142:'T20 T14 D20',141:'T20 T19 D12',140:'T20 T20 D10',139:'T20 T13 D20',138:'T20 T18 D12',137:'T20 T19 D10',136:'T20 T20 D8',135:'T20 T17 D12',134:'T20 T16 D13',133:'T20 T19 D8',132:'T20 T16 D12',131:'T20 T13 D16',130:'T20 T20 D5',
+129:'T19 T16 D12',128:'T18 T14 D16',127:'T20 T17 D8',126:'T19 T19 D6',125:'T18 T19 D7',124:'T20 T14 D11',123:'T19 T16 D9',122:'T18 T18 D7',121:'T20 T11 D14',120:'T20 20 D20',119:'T19 T12 D13',118:'T20 18 D20',117:'T20 17 D20',116:'T20 16 D20',115:'T20 15 D20',114:'T20 14 D20',113:'T19 16 D20',112:'T20 T12 D8',111:'T19 14 D20',110:'T20 10 D20',
+109:'T20 9 D20',108:'T20 16 D16',107:'T19 10 D20',106:'T20 6 D20',105:'T20 13 D16',104:'T19 15 D16',103:'T19 6 D20',102:'T20 10 D16',101:'T20 9 D16',100:'T20 D20',99:'T19 10 D16',98:'T20 D19',97:'T19 D20',96:'T20 D18',95:'T19 D19',94:'T18 D20',93:'T19 D18',92:'T20 D16',91:'T17 D20',90:'T20 D15',
+89:'T19 D16',88:'T20 D14',87:'T17 D18',86:'T18 D16',85:'T15 D20',84:'T20 D12',83:'T17 D16',82:'T14 D20',81:'T19 D12',80:'T20 D10',79:'T19 D11',78:'T18 D12',77:'T19 D10',76:'T20 D8',75:'T17 D12',74:'T14 D16',73:'T19 D8',72:'T16 D12',71:'T13 D16',70:'T18 D8',
+69:'T19 D6',68:'T20 D4',67:'T17 D8',66:'T10 D18',65:'T19 D4',64:'T16 D8',63:'T13 D12',62:'T10 D16',61:'T15 D8'};
+for(let i=41;i<=60;i++)CO3[i]=({41:9,42:10,43:11,44:12,45:13,46:6,47:15,48:16,49:17,50:18,51:19,52:20}[i]||i-40)+' D'+(i===46||i>52?20:16);
+const CO2={110:'T20 Bull',107:'T19 Bull',104:'T18 Bull',101:'T17 Bull'};
+const coOdd=r=>r>32?[r-32,16]:r>16?[r-16,8]:r>8?[r-8,4]:r>4?[r-4,2]:[r-2,1]; // ungerade: ein Single aufs nächste „gute“ Doppel
+function checkout(r,n){ // n = noch übrige Darts in dieser Aufnahme
+  n=n===undefined?3:n;if(n<1||r<2||r>170||BOG.includes(r))return '';
+  if(r<=40){if(r%2===0)return 'D'+r/2;if(n<2)return '';const o=coOdd(r);return o[0]+' D'+o[1]}
+  if(n===1)return r===50?'Bull':'';
+  if(n===2&&CO2[r])return CO2[r];
+  const c=CO3[r]||'';return c.split(' ').length<=n?c:'';
 }
 
 /* Einrichtung */
@@ -515,7 +555,7 @@ function submit(s,o){
   $('pts').value='';render();save();
 }
 function askCO(p,s,win,fn){ // Summen-Eingabe: Darts aufs Doppel und Darts zum Checkout abfragen
-  const a=$('ask'),d=G.c.dout,md=win?(d?checkout(p.rem).split(' ').length:(s<=60?1:s<=120?2:3)):3;
+  const a=$('ask'),d=G.c.dout,md=win?(d?coMin(p.rem).split(' ').length:(s<=60?1:s<=120?2:3)):3;
   const btn=(k,v,l)=>'<button class="pri" data-'+k+'="'+v+'">'+l+'</button>',X='<button data-x="1">Abbrechen</button>';
   const show=(h,m,b)=>{a.innerHTML='<div class="card"><div class="bico">◎</div><h2>'+h+'</h2><p class="meta">'+esc(p.name)+' · '+m+'</p><div class="blist">'+b+X+'</div></div>';a.hidden=false};
   const close=()=>{a.hidden=true;a.onclick=null};
@@ -682,11 +722,11 @@ function sbBuild(g){
     +(two?(i?CH:'')+'</div><p class="cko no"></p>':'<div class="plg"></div><p class="co"></p><p class="st"></p>')+'</div>';
   return '<div class="sb '+(two?'n2':'nx')+'" style="--n:'+g.p.length+'">'+(two?col(g.p[0],0)+'<div class="sbm"><small id="sft"></small><div class="lgs"><b id="sl0"></b><i>LEGS</i><b id="sl1"></b></div><small id="slg"></small></div>'+col(g.p[1],1)+'<div class="sbf" id="sbf"></div><div class="sbs">'+SROWS.map((x,k)=>'<span id="s'+k+'_0"></span><i>'+x[0]+'</i><span id="s'+k+'_1"></span>').join('')+'</div>':g.p.map(col).join(''))+'</div>';
 }
-function tween(el,v){
+function tween(el,v,ms){
   const from=el.dataset.v===undefined?null:+el.dataset.v;el.dataset.v=v;
   if(from===null||from===v||RM.matches){el.textContent=v;return}
   el.classList.remove('tick');void el.offsetWidth;el.classList.add('tick');
-  const t0=performance.now(),d=550;cancelAnimationFrame(el._r);
+  const t0=performance.now(),d=ms||550;cancelAnimationFrame(el._r);
   const st=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=Math.round(from+(v-from)*e);if(k<1)el._r=requestAnimationFrame(st)};el._r=requestAnimationFrame(st);
 }
 function setTxt(el,t){if(el.textContent!==String(t)){const up=el.textContent!=='';el.textContent=t;if(up&&!RM.matches){el.classList.remove('up');void el.offsetWidth;el.classList.add('up')}}}
@@ -697,9 +737,10 @@ function sbRender(g){
   g.p.forEach((p,i)=>{
     const el=$('sp'+i);el.classList.toggle('cur',i===g.cur&&g.done===null);
     el.querySelector('.tab').classList.toggle('anw',i===g.starter);el.classList.toggle('anw',i===g.starter&&g.done===null);
-    tween(el.querySelector('.rem'),p.rem);
-    el.querySelector('.ra').style.strokeDashoffset=RC*(1-p.rem/g.c.start);
-    const co=g.c.dout?checkout(p.rem):'';
+    const on=i===g.cur&&g.done===null&&DB.length,rest=p.rem-(on?DB.reduce((a,x)=>a+x.p,0):0); // schon geworfene Darts sofort abziehen
+    tween(el.querySelector('.rem'),rest,on?180:550);
+    el.querySelector('.ra').style.strokeDashoffset=RC*(1-rest/g.c.start);
+    const co=g.c.dout?checkout(rest,on?3-DB.length:3):'';
     if(g.p.length===2){const c2=el.querySelector('.cko');c2.textContent=co;c2.classList.toggle('no',!co);return}
     el.querySelector('.co').textContent=co?'FINISH '+co:'';
     el.querySelector('.st').textContent=(g.p.length===2?'':'Ø '+(p.darts?AVG(p).toFixed(1):'–')+' · F9 '+(p.f9d?F9(p).toFixed(1):'–')+' · CO '+(p.coa?Math.round(COQ(p))+'%':'–')+' · ')+'ZULETZT '+(p.last===null?'–':p.last);
@@ -906,11 +947,11 @@ function mk(n,m){
   if(n===25)return m===2?{p:50,d:true,l:'Vollbull'}:{p:25,d:false,l:'Bull'};
   return{p:n*m,d:m===2,l:(m===3?'T':m===2?'D':'')+n};
 }
-function setMult(m){mult=m;document.querySelectorAll('#mult button').forEach(b=>{b.className=+b.dataset.m===m?'on':''})}
+function setMult(m){mult=m;document.querySelectorAll('#mult button').forEach(b=>{b.className=+b.dataset.m===m?'on m'+m:''});const g=$('dgrid');g.className='dgrid'+(m>1?' m'+m:'');g.querySelectorAll('[data-n]').forEach(b=>{b.textContent=(m===3?'T':m===2?'D':'')+b.dataset.n})}
 document.querySelectorAll('#mult button').forEach(b=>{b.onclick=()=>setMult(mult===+b.dataset.m?1:+b.dataset.m)});
 (function(){
   const g=$('dgrid');
-  for(let i=1;i<=20;i++){const b=document.createElement('button');b.textContent=i;b.onclick=()=>{addDart(mk(i,mult));setMult(1)};g.appendChild(b)}
+  for(let i=1;i<=20;i++){const b=document.createElement('button');b.textContent=b.dataset.n=i;b.onclick=()=>{const m=mult;setMult(1);addDart(mk(i,m))};g.appendChild(b)}
   [['Bull 25',25],['Vollbull 50',50],['Daneben',0]].forEach(([t,v])=>{const b=document.createElement('button');b.textContent=t;b.className='dsp';b.onclick=()=>{addDart(v===25?mk(25,1):v===50?mk(25,2):mk(0,1));setMult(1)};g.appendChild(b)});
 })();
 $('dundo').onclick=()=>$('undo').onclick();
@@ -921,6 +962,21 @@ function renderMode(){
     b.onclick=()=>{cfg.imode=k;DB=[];unpend();save();renderMode();renderDarts()};im.appendChild(b);
   });
 }
+/* Schnelles Tippen: Tasten lösen schon beim Berühren aus, nicht erst beim Loslassen. So zählt jeder Tipp, auch wenn der Finger
+   rutscht oder zwei Finger gleichzeitig tippen. Wer in die Lücke zwischen zwei Tasten trifft, bekommt die nächstgelegene Taste. */
+const FAST='#mult,#dgrid,#kpad,#quick,#fbtn,#fmult,.dline,.row1';
+let TAPB=null,TAPT=0;
+document.addEventListener('pointerdown',e=>{
+  TAPB=null;if(e.button>0)return;const box=e.target.closest(FAST);if(!box)return;
+  let b=e.target.closest('button');
+  if(!b){let best=15;box.querySelectorAll('button').forEach(x=>{const r=x.getBoundingClientRect(),dx=Math.max(r.left-e.clientX,0,e.clientX-r.right),dy=Math.max(r.top-e.clientY,0,e.clientY-r.bottom),q=Math.hypot(dx,dy);if(q<best){best=q;b=x}})}
+  if(!b||b.disabled||b.closest('[hidden]'))return;
+  b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),220);
+  TAPB=null;b.click();TAPB=b;TAPT=Date.now();
+});
+document.addEventListener('click',e=>{ // der normale Klick danach ist schon verarbeitet
+  if(e.isTrusted&&e.detail>0&&TAPB&&Date.now()-TAPT<1200&&(e.target.closest(FAST)||e.target.contains(TAPB)||!TAPB.isConnected||TAPB.closest('[hidden]'))){TAPB=null;e.stopPropagation();e.preventDefault()}},true);
+
 /* Ziffernblock auf dem Bildschirm: keine iPad-Tastatur, also auch kein Hinweis „Eingabe im Vollbildmodus“ */
 const TOUCH=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
 if(TOUCH){$('pts').readOnly=true;$('pts').setAttribute('inputmode','none')}
@@ -928,12 +984,13 @@ $('kpad').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','C'].map(k=>'
 $('kpad').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,i=$('pts');
   if(k==='⌫')i.value=i.value.slice(0,-1);else if(k==='C')i.value='';else if(i.value.length<3)i.value=(i.value==='0'?'':i.value)+k};
 function renderDarts(){
+  if(G&&$('players').firstChild)sbRender(G);
   const dm=(cfg.imode||'d')==='d',live=!!G&&G.done===null;
   $('dp').hidden=!(dm&&live);$('imode').hidden=!live;
   ['pts','ok','quick','kpad'].forEach(id=>{$(id).hidden=dm});
   if(!(dm&&live))return;
   const p=G.p[G.cur],s=DB.reduce((a,x)=>a+x.p,0);
-  $('dtxt').textContent=DB.length?'Dart '+(DB.length+1)+'/3 · '+DB.map(x=>x.l).join(' + ')+(DB.length>1?' = '+s:'')+' · Rest '+(p.rem-s):'Dart 1/3';
+  $('dtxt').innerHTML=[0,1,2].map(i=>'<i class="dsl'+(DB[i]?' on':i===DB.length?' nx':'')+'">'+(DB[i]?DB[i].l:i+1)+'</i>').join('')+'<em>'+(DB.length?s:'')+'</em>';
 }
 function addDart(d){
   if(!G||G.done!==null||BOTLV(G.p[G.cur].name))return;
