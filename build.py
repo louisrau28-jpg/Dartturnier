@@ -7,7 +7,7 @@ Quellteile:
   src/app.js            Programm der Turnierseite (Dashboard, Scheiben, Firebase)
   src/dartcounter.html  Dartcounter (Scoreboard auf den Scheiben), als normale HTML-Datei
   src/vendor/qrcode.js  QR-Code-Bibliothek (MIT)
-  src/fonts/*.woff2     Schriften (Source Sans Pro, Barlow Condensed; OFL)
+  src/fonts/*.woff2     Schriften (Source Sans Pro, Barlow Condensed, Oswald; OFL)
   src/assets/cvjm-logo.png  Standard-Logo
 Platzhalter:  /*@include datei*/  /*@string datei*/  /*@fonts name*/  /*@fontstring name*/  /*@dataurl datei*/
 """
@@ -19,7 +19,10 @@ FONTS = {
   'source-sans': ('Source Sans Pro', 'font-style:normal;', (400, 600, 700, 900)),
   'barlow': ('Barlow Condensed', '', (500, 600, 700, 800)),
 }
+OSWALD = (('latin', 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD'), ('ext', 'U+0100-02BA,U+1E00-1EFF,U+20A0-20AB,U+20AD-20C4'))
 def fontcss(name):
+    if name == 'oswald':  # eine Datei für alle Schriftstärken
+        return [f'@font-face{{font-family:"Oswald";font-style:normal;font-weight:400 700;font-display:swap;src:url(data:font/woff2;base64,{b64(f"fonts/oswald-{s}.woff2")}) format("woff2");unicode-range:{r}}}' for s, r in OSWALD]
     fam, extra, ws = FONTS[name]
     return [f'@font-face{{font-family:"{fam}";{extra}font-weight:{w};font-display:swap;src:url(data:font/woff2;base64,{b64(f"fonts/{name}-{w}.woff2")}) format("woff2")}}' for w in ws]
 def jsstr(text):  # als JS-String, sicher innerhalb von <script>
