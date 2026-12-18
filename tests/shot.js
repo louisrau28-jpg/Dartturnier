@@ -7,7 +7,7 @@ const p=await ctx.newPage();p.on('pageerror',e=>console.log('ERR',e.message));co
 await p.goto('file:///'+path.resolve(__dirname,'../dart-turnier.html').replace(/\\/g,'/'));
 await p.locator('button',{hasText:'Dartturnier'}).first().click();
 await p.evaluate(()=>{S.name='Fußball Weihnachtsdartturnier';S.players='Anna,Ben,Carla,David,Emil,Frieda,Gustav,Hanna,Guntr,Jonas,Klara,Leo,Mia,Noah,Olga,Paul'.split(',');save();render()});await p.waitForTimeout(400);
-await p.screenshot(O('setup'));await p.setViewportSize({width:1180,height:820});await p.screenshot(O('setup_ipad'));await p.setViewportSize({width:390,height:844});await p.screenshot({...O('setup_handy'),fullPage:true});await p.setViewportSize({width:1871,height:884});
+await p.screenshot(O('setup'));await p.setViewportSize({width:1180,height:820});await p.waitForTimeout(250);await p.screenshot(O('setup_ipad'));await p.setViewportSize({width:820,height:1180});await p.waitForTimeout(250);await p.screenshot(O('setup_hoch'));await p.setViewportSize({width:390,height:844});await p.waitForTimeout(250);await p.screenshot({...O('setup_handy'),fullPage:true});await p.setViewportSize({width:1871,height:884});
 await p.evaluate(()=>{S.mode='free';render()});await p.screenshot(O('setup_frei'));await p.evaluate(()=>{S.mode='groups';startGroups();pending().slice(0,10).forEach((m,i)=>setRes(m.isG,m.key,2,i%2))});await p.waitForTimeout(1500);await p.screenshot(O('gruppen'));
 await p.evaluate(()=>{openSet()});await p.waitForTimeout(300);await p.screenshot(O('einst'));
 await p.evaluate(()=>{OV=null;drawModal();pending().forEach((m,i)=>setRes(m.isG,m.key,2,i%2));window.confirm=()=>true;startKO()});await p.waitForTimeout(1500);await p.screenshot(O('ko'));
