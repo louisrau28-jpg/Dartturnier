@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Urkunde · CVJM Dettingen</title>
+<style>
+/*@fonts source-sans*/
+/*@fonts barlow*/
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#eef2f9;font:16px/1.45 "Source Sans Pro",system-ui,sans-serif}
+#urkv{min-height:100vh;padding:20px 14px 30px;text-align:center;background:#eef2f9;color:#1b1a17}
+#urkv h2{margin:0 0 4px;font:800 1.8rem/1.1 "Oswald","Barlow Condensed",sans-serif!important}
+#urkv img{width:100%;max-width:900px;border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,.2);margin:10px 0 16px}
+.urkdl{display:inline-block;margin:4px;padding:12px 22px;border-radius:12px;background:#d3202a;color:#fff;font-weight:800;text-decoration:none;border:0;font-size:1.05rem}
+</style>
+</head>
+<body>
+<script>
+// Offene Seite für die QR-Codes: zeigt nur die Urkunde, deren Daten im Link selbst stehen. Kein Zugriff auf Turnier oder Datenbank.
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/*@include urk.js*/
+urkView();
+</script>
+</body>
+</html>
