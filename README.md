@@ -233,5 +233,7 @@ Ablauf: in `src/` ändern → `python build.py` → `cd tests && node e2e.js` �
 - Einrichtung: siehe `ANLEITUNG-CLOUDFLARE.md`. Test: `node tests/schutz.js <Adresse> <Testpasswort>`.
 
 ## Design ändern
-- **🎨 Design** (bei der Einrichtung oben, sonst unter ⚙ Einstellungen › Anzeige): Schrift, Größe, Schreibweise und Farbe des Turniernamens, Akzentfarbe, Hintergrund, Schrift im Dashboard, Dartscheibe im Hintergrund und ihre Drehung. Änderungen gelten sofort und werden pro Gerät gespeichert (`cvjm-design`). „Standard“ setzt alles zurück.
-- Titelschriften `src/fonts/t-*.woff2`: Bebas Neue, Anton, Russo One, Racing Sans One, Teko (OFL), Permanent Marker (Apache 2.0).
+- **🎨 Design** (bei der Einrichtung oben, sonst unter ⚙ Einstellungen › Anzeige). Reiter: Vorlagen, Name, Farben, Hintergrund, Scheibe, Karten. Änderungen gelten sofort und werden pro Gerät gespeichert.
+- 12 fertige Vorlagen, Zufall und eigene Designs zum Merken. Dazu eigene Farben und ein eigenes Hintergrundbild, das nur im Browser liegt und nicht hochgeladen wird. „Standard“ setzt alles zurück.
+- Speicher im Browser: `cvjm-design` (Auswahl), `cvjm-design-fav` (gemerkte Designs), `cvjm-bgimg` (Bild). Im Code: `DZ` (Optionen), `DTABS` (Reiter), `DVOR` (Vorlagen) in `src/app.js`. Test: `node tests/des.js`.
+- Titelschriften `src/fonts/t-*.woff2`: Bebas Neue, Anton, Russo One, Racing Sans One, Teko, Bangers, Orbitron, Black Ops One (OFL), Permanent Marker, Mountains of Christmas (Apache 2.0).
