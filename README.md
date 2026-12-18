@@ -226,3 +226,8 @@ Ablauf: in `src/` ändern → `python build.py` → `cd tests && node e2e.js` �
 - Der Schnitt (Ø) aktualisiert sich live während des Spiels, in den Gruppen und in der KO-Ansicht.
 - Platzierung in der KO-Phase: Wer in derselben Runde ausscheidet, wird standardmäßig nach dem Average platziert. Die Reihenfolge lässt sich unter ⚙ einstellen.
 - Am Turnierende erscheint zuerst groß der Turniersieger mit Konfetti. Danach folgt automatisch die Siegerehrung, danach die Urkunden-Auswahl mit QR-Codes.
+
+## Offene Urkunden-Seite und Passwortschutz auf dem Server
+- `urkunde.html` (aus `src/urkunde.html` und `src/urk.js`) zeigt nur die Urkunde aus dem QR-Code. Bei jedem Update zusammen mit `index.html` hochladen.
+- `functions/_middleware.js` ist ein echter Passwortschutz für **Cloudflare Pages**. Auf GitHub Pages hat er keine Wirkung. Das Passwort gehört dort in die geheime Variable `PASSWORT`, nie in dieses Repo.
+- Einrichtung: siehe `ANLEITUNG-CLOUDFLARE.md`. Test: `node tests/schutz.js <Adresse> <Testpasswort>`.
