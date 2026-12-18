@@ -278,12 +278,69 @@ function draw() {
 
 // Logo: Dartscheibe als SVG (Bristle-Board mit dünnen Drähten), dreht sich langsam
 $('logo').innerHTML = boardSVG();
-{ const bg = document.createElement('div'); bg.id = 'bgboard'; bg.setAttribute('aria-hidden', 'true'); bg.innerHTML = boardSVG().replace(/shine/g, 'shine2'); document.body.prepend(bg); } // leichter Dartscheiben-Hintergrund
+{ const bg = document.createElement('div'); bg.id = 'bgboard'; bg.setAttribute('aria-hidden', 'true'); bg.innerHTML = boardSVG(); document.body.prepend(bg); } // leichter Dartscheiben-Hintergrund
+// ---------- Design: Schrift, Farben, Dartscheibe (pro Gerät gespeichert) ----------
+const DZ = { // Schlüssel: [Überschrift, {Wert: [Beschriftung, CSS-Werte, Farbpunkt]}, Mindestbreite]
+  tf: ['Schrift des Turniernamens', {bebas: ['Bebas Neue', {tf: '"Bebas Neue"', tk: 1.08}], anton: ['Anton', {tf: '"Anton"', tk: 0.95}], russo: ['Russo One', {tf: '"Russo One"', tk: 0.86}], racing: ['Racing', {tf: '"Racing Sans One"', tk: 0.98}], teko: ['Teko', {tf: '"Teko"', tk: 1.12}], marker: ['Kreide', {tf: '"Permanent Marker"', tk: 0.86}], oswald: ['Oswald', {tf: '"Oswald"', tk: 0.95}], source: ['Schlicht', {tf: '"Source Sans Pro"', tk: 0.9}]}, '130px'],
+  ts: ['Größe des Turniernamens', {s: ['Klein', {ts: .9}], m: ['Normal', {ts: 1.15}], l: ['Groß', {ts: 1.4}]}],
+  tu: ['Schreibweise', {gross: ['GROSS', {tu: 'uppercase'}], normal: ['Wie eingetippt', {tu: 'none'}]}],
+  tc: ['Farbe des Turniernamens', {weiss: ['Weiß', {tc: '#fff'}, '#fff'], gold: ['Gold', {tc: '#f0bd4a'}, '#f0bd4a'], rot: ['Rot', {tc: '#ff4a4f'}, '#ff4a4f'], akzent: ['Wie Akzent', {tc: 'var(--a4)'}, 'var(--a4)']}, '100px'],
+  ac: ['Akzentfarbe', {
+    blau: ['Blau', {a1: '#0a2f78', a2: '#1767ec', a3: '#2f7dff', a4: '#8fc1ff', a5: '#cfe0ff', ar: '47,125,255'}, '#1767ec'],
+    rot: ['Rot', {a1: '#6d0a14', a2: '#cf1f2c', a3: '#ff4a55', a4: '#ffa3a8', a5: '#ffd9db', ar: '255,74,85'}, '#cf1f2c'],
+    gruen: ['Grün', {a1: '#064a2a', a2: '#0b8646', a3: '#25c272', a4: '#8ce8b6', a5: '#d0f7e1', ar: '37,194,114'}, '#0b8646'],
+    lila: ['Lila', {a1: '#35107a', a2: '#7a35e0', a3: '#9d63ff', a4: '#cdb0ff', a5: '#e8dcff', ar: '157,99,255'}, '#7a35e0'],
+    orange: ['Orange', {a1: '#6e2c04', a2: '#c2540a', a3: '#ff8a3a', a4: '#ffc092', a5: '#ffe5d2', ar: '255,138,58'}, '#c2540a'],
+    grau: ['Grau', {a1: '#2a2f38', a2: '#59616f', a3: '#98a2b3', a4: '#cfd6e2', a5: '#e6eaf1', ar: '152,162,179'}, '#59616f']}, '100px'],
+  bg: ['Hintergrund', {
+    nacht: ['Nachtblau', {bg: '#1d2740', bg2: '#080b13', c1: '#1d2433', c2: '#121722', c3: '#0c101a'}, '#1d2740'],
+    schwarz: ['Schwarz', {bg: '#0c0c0e', bg2: '#000', c1: '#1c1c1f', c2: '#131315', c3: '#0b0b0d'}, '#000'],
+    anthrazit: ['Anthrazit', {bg: '#3a3d44', bg2: '#17181b', c1: '#2b2d33', c2: '#1f2125', c3: '#17181b'}, '#3a3d44'],
+    wein: ['Weinrot', {bg: '#431520', bg2: '#12060a', c1: '#2c1a20', c2: '#1d1116', c3: '#140b0f'}, '#5a1c2b'],
+    wald: ['Waldgrün', {bg: '#12382a', bg2: '#05100b', c1: '#18291f', c2: '#101c16', c3: '#0a130e'}, '#17503a']}, '100px'],
+  uf: ['Schrift im Dashboard', {oswald: ['Oswald', {uf: '"Oswald"'}], source: ['Schlicht', {uf: '"Source Sans Pro"'}], barlow: ['Barlow', {uf: '"Barlow Condensed"'}]}],
+  bo: ['Dartscheibe im Hintergrund', {aus: ['Aus', {bo: 0}], leicht: ['Dezent', {bo: .08}], normal: ['Normal', {bo: .16}], stark: ['Kräftig', {bo: .38}]}, '70px'],
+  bs: ['Drehung der Scheibe', {aus: ['Steht', {bs: '240s'}], langsam: ['Langsam', {bs: '240s'}], schnell: ['Schneller', {bs: '60s'}]}],
+  li: ['Farbstreifen ganz oben', {an: ['An', {}], aus: ['Aus', {}]}]
+};
+const DZ0 = {tf: 'russo', ts: 'm', tu: 'gross', tc: 'weiss', ac: 'blau', bg: 'nacht', uf: 'oswald', bo: 'normal', bs: 'langsam', li: 'an'};
+let DS = {...DZ0}; try { DS = {...DZ0, ...JSON.parse(localStorage.getItem('cvjm-design') || '{}')}; } catch (e) {}
+function applyDesign() {
+  for (const k in DZ) { if (!Object.prototype.hasOwnProperty.call(DZ[k][1], DS[k])) DS[k] = DZ0[k]; const v = DZ[k][1][DS[k]][1]; for (const n in v) document.documentElement.style.setProperty('--' + n, v[n]); }
+  document.body.classList.toggle('nospin', DS.bs === 'aus'); document.body.classList.toggle('nolight', DS.li === 'aus');
+}
+function fitTitle() { // Turniername so groß wie eingestellt, aber ohne Umbruch mitten im Wort und höchstens zwei Zeilen
+  const n = $('tname'), h = n && n.closest('h1'); if (!n || BOARDHASH || H.view !== 'sport' || !h.clientWidth) return;
+  const ok = (k, lines) => { n.style.setProperty('--tz', k.toFixed(2)); return n.scrollWidth <= n.clientWidth + 1 && n.offsetHeight <= parseFloat(getComputedStyle(n).fontSize) * (lines + .4); };
+  for (let k = 1; k > .74; k -= .05) if (ok(k, 1)) return; // lieber eine Zeile, etwas kleiner
+  for (let k = 1; k > .3; k -= .05) if (ok(k, 2)) return;
+}
+const BOARDHASH = /^#board/.test(location.hash);
+function drawDesign() {
+  const el = $('dsgn'); if (!el) return; const y = el.querySelector('.db') ? el.querySelector('.db').scrollTop : 0;
+  el.innerHTML = '<div class="dh"><h3>Design</h3><button data-ds="zu">✕ Schließen</button></div><div class="db">'
+    + Object.entries(DZ).map(([k, [t, o, w]]) => `<span class="dl">${t}</span><div class="do${k === 'tf' || k === 'uf' ? ' fo' : ''}" role="group" aria-label="${t}"${w ? ` style="--w:${w}"` : ''}>` + Object.entries(o).map(([v, [l, c, dotc]]) => `<button data-ds="${k}" data-v="${v}" aria-pressed="${DS[k] === v}">${dotc ? `<i style="background:${dotc}"></i>` : ''}<span>${l}</span></button>`).join('') + '</div>').join('')
+    + '</div><div class="df"><button class="ghost" data-ds="std">↺ Standard</button><button class="red" data-ds="zu">Fertig</button></div>';
+  ['tf', 'uf'].forEach(k => el.querySelectorAll(`[data-ds="${k}"] span`).forEach(s => s.style.setProperty('font-family', DZ[k][1][s.parentNode.dataset.v][1][k], 'important')));
+  el.querySelector('.db').scrollTop = y;
+}
+function openDesign() {
+  OV = null; drawModal(); if ($('dsgn')) return;
+  const el = document.createElement('aside'); el.id = 'dsgn'; el.className = 'noprint'; el.setAttribute('aria-label', 'Design'); document.body.appendChild(el); drawDesign();
+  el.onclick = e => { const b = e.target.closest('[data-ds]'); if (!b) return; const k = b.dataset.ds;
+    if (k === 'zu') { el.remove(); return; }
+    if (k === 'std') DS = {...DZ0}; else DS[k] = b.dataset.v;
+    try { localStorage.setItem('cvjm-design', JSON.stringify(DS)); } catch (x) {}
+    applyDesign(); drawDesign(); const n = k !== 'std' && el.querySelector(`[data-ds="${k}"][data-v="${DS[k]}"]`); if (n) n.focus({preventScroll: true});
+    document.fonts.ready.then(fitView); fitView(); };
+}
+if (!BOARDHASH) applyDesign();
 let PREVDONE = null, PREVK = null, LASTPHASE = '';
 function render() {
   const hub = H.view === 'hub';
   document.body.classList.toggle('setupmode', !hub && S.phase === 'setup'); document.body.classList.toggle('hubmode', hub); $('hubtop').hidden = !hub; $('hubfoot').hidden = !hub;
   $('hub').hidden = !hub; $('tools').hidden = hub;
+  if (hub && $('dsgn')) $('dsgn').remove();
   if (hub) { ['setup', 'assign-sec', 'single', 'groups', 'tour'].forEach(i => $(i).hidden = true); drawHub(); setHead(); drawModal(); return; }
   document.querySelectorAll('.man-l,.sdet,.ddet,.dmode').forEach(e => e.hidden = !SP().counter);
   $('khint').textContent = SP().counter ? 'Tippe auf ein Ergebnisfeld, um das Spiel mit dem Dartcounter zu spielen. Wer mehr Legs hat, kommt weiter.'
@@ -870,7 +927,7 @@ function ovHTML() {
     + (run ? '<button data-d="print">🖨 Drucken</button>' : '') + '</div>'
     + '<div class="ovbtn">' + (back ? `<button data-d="proxy" data-t="${bid}">↩ ${back}</button>` : '') + '<button data-d="proxy" data-t="home">← Startseite</button></div>'
     + (S.players.length ? sec('Spieler umbenennen') + `<div class="ovbtn rnrow"><select id="rnsel">${S.players.slice().sort((a, b) => a.localeCompare(b)).map(n => `<option>${esc(n)}</option>`).join('')}</select><input id="rnnew" maxlength="24" placeholder="Neuer Name" autocomplete="off"><button data-d="ren">✏️ Umbenennen</button></div>` : '') + sec('Statistik') + '<div class="ovbtn"><button class="red" data-d="stats">📊 Statistik ansehen</button></div>' + sec('Cloud-Sicherung') + `<p class="osmall">${dot(CB.st === 'ok' ? 'on' : CB.st === 'err' ? 'off' : 'wait')} ${S.bk ? `Automatisch gesichert unter Code <b>${S.bk}</b>` : 'Wird nach der ersten Änderung automatisch gesichert'}${CB.at ? ' · zuletzt ' + new Date(CB.at).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}) : ''}${CB.st === 'err' ? ' · gerade kein Internet, wird wiederholt' : ''}</p><div class="ovbtn"><button data-d="cbload">☁ Aus Cloud laden …</button></div>`
-    + sec('Anzeige') + `<div class="ovbtn"><button data-d="fs">${isFS() ? '⤢ Vollbild beenden' : '⛶ Vollbild'}</button></div>`
+    + sec('Anzeige') + `<div class="ovbtn"><button class="red" data-d="design">🎨 Design ändern</button><button data-d="fs">${isFS() ? '⤢ Vollbild beenden' : '⛶ Vollbild'}</button></div>`
     + '<div class="ovbtn" style="margin-top:8px"><button class="ghost" style="color:var(--ink);box-shadow:inset 0 0 0 2px rgba(27,26,23,.3)" data-d="ovclose">Schließen</button></div></div>';
 }
 // ---------- Cloud-Sicherung: Turnierstand automatisch in Firebase (unter einem eigenen Code) ----------
@@ -914,13 +971,14 @@ function drawModal() { // Statusleiste über dem Spielplan; Fenster für Spielau
 }
 function fitView() { // Gruppen / KO-Baum so groß wie möglich, aber ohne Scrollen
   const el = S.phase === 'groups' ? $('gwrap') : S.phase === 'ko' ? $('bracket') : null;
-  document.documentElement.style.removeProperty('--gf');
+  document.documentElement.style.removeProperty('--gf'); if (!BOARD) fitTitle();
   if (H.view !== 'sport' || !el || BOARD) return;
   const de = document.documentElement, fits = () => de.scrollHeight <= innerHeight + 1 && (S.phase !== 'ko' || el.scrollWidth <= el.parentElement.clientWidth + 1);
   let lo = 11, hi = 34;
   while (hi - lo > 0.5) { const m = (lo + hi) / 2; de.style.setProperty('--gf', m + 'px'); if (fits()) lo = m; else hi = m; }
   de.style.setProperty('--gf', lo + 'px');
 }
+document.fonts.ready.then(() => { try { fitView(); } catch (e) {} });
 let FITT = null; addEventListener('resize', () => { clearTimeout(FITT); FITT = setTimeout(fitView, 120); });
 function tbarHTML() { // kompakte Leiste: Scheiben mit Status, Fortschritt, KO-Start, nächstes Spiel
   let chips = '';
@@ -949,6 +1007,7 @@ document.addEventListener('click', e => {
   else if (a === 'qr') { if (MD && MD.k === 'start') MD = null; openQR(b.dataset.c); }
   else if (a === 'qrnew') openQR();
   else if (a === 'set') openSet();
+  else if (a === 'design') openDesign();
   else if (a === 'ovclose') { OV = null; drawModal(); }
   else if (a === 'rm') { const x = SES[b.dataset.c]; if (x && x.st === 'run' && !confirm(x.name + ' spielt gerade. Trotzdem trennen?')) return; removeBoard(b.dataset.c); if (OV && OV.k === 'qr') OV = null; render(); }
   else if (a === 'fs') toggleFS();
@@ -1374,7 +1433,7 @@ function pwGate(go) {
 if (/^#urk=/.test(location.hash)) urkView(); else if (BOARD) initBoard(); else pwGate(render);if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 // Browser-Zurück: einen Schritt in der App zurück statt die Seite zu verlassen
 function appBack() {
-  const ov = ['statp', 'winov', 'evalp', 'cer'].map(i => document.getElementById(i)).find(e => e);
+  const ov = ['dsgn', 'statp', 'winov', 'evalp', 'cer'].map(i => document.getElementById(i)).find(e => e);
   if (ov) { ov.remove(); return; }
   if (document.getElementById('pwgate') || BOARD) return;
   if (OV || MD) { if (OV) OV = null; else MD = null; drawModal(); render(); return; }
