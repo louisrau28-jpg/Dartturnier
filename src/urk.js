@@ -1,20 +1,22 @@
 // Urkunde zeichnen und anzeigen: gemeinsam für die Turnierseite und die offene Seite urkunde.html
-function boardSVG() {
-  const N = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5], R = Math.PI / 180;
+let BSVG = 0;
+function boardSVG() { // Profi-Scheibe: schmale Drähte, silberne Zahlen, schwarzer Rand. Maße im Verhältnis einer echten Scheibe (Radius 125).
+  const N = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5], R = Math.PI / 180, D = 94, DI = 88.2, T = 59.4, TI = 53.6, B = 9, BI = 4, id = 'shine' + (++BSVG);
   const pt = (r, a) => [(r * Math.sin(a * R)).toFixed(2), (-r * Math.cos(a * R)).toFixed(2)];
   const seg = (r1, r2, a1, a2, f) => { const [x1, y1] = pt(r2, a1), [x2, y2] = pt(r2, a2), [x3, y3] = pt(r1, a2), [x4, y4] = pt(r1, a1);
     return `<path d="M${x1} ${y1}A${r2} ${r2} 0 0 1 ${x2} ${y2}L${x3} ${y3}A${r1} ${r1} 0 0 0 ${x4} ${y4}Z" fill="${f}"/>`; };
-  let g = '<circle r="125" fill="#111"/>';
+  const txt = (s, r, a, size, col, extra) => { const low = a > 90 && a < 270, [x, y] = pt(r, a); return `<text x="${x}" y="${y}" transform="rotate(${low ? a - 180 : a} ${x} ${y})" text-anchor="middle" dominant-baseline="central" font-size="${size}" font-weight="700" fill="${col}" font-family="Arial,Helvetica,sans-serif"${extra || ''}>${s}</text>`; };
+  let g = '<circle r="125" fill="#0d0d0e"/><circle r="122.4" fill="none" stroke="#2b2c2f" stroke-width="1"/>';
   N.forEach((n, i) => {
-    const a1 = i * 18 - 9, a2 = a1 + 18, dark = i % 2 === 0, single = dark ? '#1b1b1b' : '#f1e4c3', ring = dark ? '#d3202a' : '#1f8a4c';
-    g += seg(16, 99, a1, a2, single) + seg(99, 107, a1, a2, ring) + seg(57, 65, a1, a2, ring);
-    const [tx, ty] = pt(116, i * 18);
-    g += `<text x="${tx}" y="${ty}" transform="rotate(${i * 18} ${tx} ${ty})" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" fill="#e9e9e9" font-family="Arial,sans-serif">${n}</text>`;
+    const a1 = i * 18 - 9, a2 = a1 + 18, dark = i % 2 === 0, single = dark ? '#171717' : '#ded6c5', ring = dark ? '#e5352d' : '#0a8f48';
+    g += seg(B, D, a1, a2, single) + seg(DI, D, a1, a2, ring) + seg(TI, T, a1, a2, ring) + txt(n, 116.5, i * 18, 10.5, '#b9bcc2');
   });
-  for (let i = 0; i < 20; i++) { const [x1, y1] = pt(16, i * 18 - 9), [x2, y2] = pt(107, i * 18 - 9); g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#c9c9c9" stroke-width=".6"/>`; }
-  [16, 57, 65, 99, 107].forEach(r => { g += `<circle r="${r}" fill="none" stroke="#c9c9c9" stroke-width=".7"/>`; });
-  g += '<circle r="16" fill="#1f8a4c" stroke="#c9c9c9" stroke-width=".7"/><circle r="6.5" fill="#d3202a" stroke="#c9c9c9" stroke-width=".7"/>';
-  return `<svg viewBox="-128 -128 256 256" class="spin"><defs><radialGradient id="shine" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><g class="rot">${g}</g><circle r="125" fill="url(#shine)"/><circle r="126" fill="none" stroke="#2a2a2a" stroke-width="3"/></svg>`;
+  for (let i = 0; i < 20; i++) { const [x1, y1] = pt(B, i * 18 - 9), [x2, y2] = pt(D + 4.5, i * 18 - 9); g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#e8e6df" stroke-width=".45"/>`; }
+  [TI, T, DI, D].forEach(r => { g += `<circle r="${r}" fill="none" stroke="#cfcdc6" stroke-opacity=".55" stroke-width=".35"/>`; });
+  g += `<circle r="${B}" fill="#0a8f48" stroke="#cfcdc6" stroke-width=".4"/><circle r="${BI}" fill="#e5352d" stroke="#cfcdc6" stroke-width=".3"/>`;
+  g += txt('CVJM', 103.5, 0, 12, '#efe9d8', ' letter-spacing="1.2"') + txt('DETTINGEN', 103.5, 180, 8.6, '#efe9d8', ' letter-spacing=".9"'); // eigene Schrift statt der Herstellerlogos
+  [45, 135, 225, 315].forEach(a => { const [x, y] = pt(121, a); g += `<rect x="-5" y="-3" width="10" height="6" rx="2.6" transform="translate(${x} ${y}) rotate(${a})" fill="#3a3b3f"/>`; });
+  return `<svg viewBox="-128 -128 256 256" class="spin"><defs><radialGradient id="${id}" cx="35%" cy="28%" r="78%"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient></defs><g class="rot">${g}</g><circle r="125" fill="url(#${id})"/><circle r="125.6" fill="none" stroke="#1d1e21" stroke-width="2.4"/></svg>`;
 }
 const LOGO_DEF = /*@dataurl assets/cvjm-logo.png*/;
 function loadImg(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
