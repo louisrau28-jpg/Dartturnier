@@ -48,6 +48,7 @@
   </section>
 
   <section id="setup" class="noprint">
+    <div class="sp stour"><h2>Turnier</h2>
     <label class="fld">Turniername<input id="tn" type="text" maxlength="60" placeholder="z. B. Sommerturnier 2026" autocomplete="off"></label>
     <div class="modes" role="radiogroup" aria-label="Turniermodus">
       <label class="mode"><input type="radio" name="mode" value="groups"><span><b>Gruppenphase</b>Gruppen mit höchstens 5 Spielern, jeder gegen jeden. Danach KO-Runde.</span></label>
@@ -55,16 +56,19 @@
       <label class="mode dmode"><input type="radio" name="mode" value="duel"><span><b>Eins gegen Eins</b>Ein einzelnes Spiel zwischen zwei Spielern, ohne Tabelle und KO-Runde.</span></label>
       <label class="mode dmode"><input type="radio" name="mode" value="free"><span><b>Freies Spiel</b>Beliebig viele Spieler, X01 oder Spaßmodi (Around the Clock, Cricket, Shanghai), ganz ohne Turnier.</span></label>
     </div>
+    </div>
+    <div class="sp splay"><h2>Spieler <b id="pcount">0</b></h2>
     <div class="add">
       <input id="name" type="text" placeholder="Name des Spielers" autocomplete="off" aria-label="Name des Spielers">
       <button id="add" class="red">Hinzufügen</button>
     </div>
     <p class="hint">Mit Enter hinzufügen. Mehrere Namen gehen auch auf einmal, durch Komma getrennt.</p>
     <ul id="chips" class="chips"></ul>
-    <p id="info" class="hint"></p>
+    </div>
+    <div class="sp sfmtp"><h2>Spielformat</h2>
     <div class="row" id="lopts"><label>Spiele pro Spieler: <select id="lgames"><option>2</option><option>3</option><option>4</option></select></label> <label>KO-Teilnehmer: <select id="lko"><option>4</option><option>8</option><option>16</option></select></label></div>
     <div class="row" id="gopts">
-      <label>Gruppengröße: höchstens <select id="gsize"><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select> Spieler</label>
+      <label>Spieler pro Gruppe (höchstens): <select id="gsize"><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
       <label>Weiter pro Gruppe: <select id="adv"><option value="1">der Beste</option><option value="2">die besten 2</option><option value="3">die besten 3</option><option value="4">die besten 4</option></select></label>
       <label><input id="fill" type="checkbox" checked> Freie KO-Plätze mit den besten Nichtqualifizierten auffüllen</label>
     </div>
@@ -74,10 +78,8 @@
       <p class="hint" style="margin:0 0 8px">Dartcounter: Format für jede Runde einzeln</p>
       <table class="dct"><thead><tr><th></th><th>Punkte</th><th>Ausspielen</th><th>Best of (Legs)</th></tr></thead><tbody id="dcrows"></tbody></table>
     </div>
-    <div class="row">
-      <button id="go" class="red" disabled>Gruppenphase starten</button>
-      <button id="clear" class="red">🗑 Alle Spieler entfernen</button>
     </div>
+    <div class="sgo"><button id="clear">🗑 Alle Spieler entfernen</button><p id="info" class="hint"></p><button id="go" class="red" disabled>Gruppenphase starten</button></div>
   </section>
 
   <section id="assign-sec" hidden class="noprint">
