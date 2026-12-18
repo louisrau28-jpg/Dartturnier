@@ -231,3 +231,7 @@ Ablauf: in `src/` ändern → `python build.py` → `cd tests && node e2e.js` �
 - `urkunde.html` (aus `src/urkunde.html` und `src/urk.js`) zeigt nur die Urkunde aus dem QR-Code. Bei jedem Update zusammen mit `index.html` hochladen.
 - `functions/_middleware.js` ist ein echter Passwortschutz für **Cloudflare Pages**. Auf GitHub Pages hat er keine Wirkung. Das Passwort gehört dort in die geheime Variable `PASSWORT`, nie in dieses Repo.
 - Einrichtung: siehe `ANLEITUNG-CLOUDFLARE.md`. Test: `node tests/schutz.js <Adresse> <Testpasswort>`.
+
+## Design ändern
+- **🎨 Design** (bei der Einrichtung oben, sonst unter ⚙ Einstellungen › Anzeige): Schrift, Größe, Schreibweise und Farbe des Turniernamens, Akzentfarbe, Hintergrund, Schrift im Dashboard, Dartscheibe im Hintergrund und ihre Drehung. Änderungen gelten sofort und werden pro Gerät gespeichert (`cvjm-design`). „Standard“ setzt alles zurück.
+- Titelschriften `src/fonts/t-*.woff2`: Bebas Neue, Anton, Russo One, Racing Sans One, Teko (OFL), Permanent Marker (Apache 2.0).
