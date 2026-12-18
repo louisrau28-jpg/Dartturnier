@@ -9,7 +9,7 @@ Quellteile:
   src/urkunde.html      offene Seite für die Urkunden-QR-Codes
   src/dartcounter.html  Dartcounter (Scoreboard auf den Scheiben), als normale HTML-Datei
   src/vendor/qrcode.js  QR-Code-Bibliothek (MIT)
-  src/fonts/*.woff2     Schriften (Source Sans Pro, Barlow Condensed, Oswald; Titelschriften t-*: OFL, Permanent Marker: Apache 2.0)
+  src/fonts/*.woff2     Schriften (Source Sans Pro, Barlow Condensed, Oswald; Titelschriften t-*: OFL, Permanent Marker und Mountains of Christmas: Apache 2.0)
   src/assets/cvjm-logo.png  Standard-Logo
 Platzhalter:  /*@include datei*/  /*@string datei*/  /*@fonts name*/  /*@fontstring name*/  /*@dataurl datei*/
 """
@@ -22,7 +22,7 @@ FONTS = {
   'barlow': ('Barlow Condensed', '', (500, 600, 700, 800)),
 }
 OSWALD = (('latin', 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD'), ('ext', 'U+0100-02BA,U+1E00-1EFF,U+20A0-20AB,U+20AD-20C4'))
-TITLE = {'Bebas Neue': 'bebasneue', 'Anton': 'anton', 'Russo One': 'russoone', 'Racing Sans One': 'racingsansone', 'Teko': 'teko', 'Permanent Marker': 'permanentmarker'}
+TITLE = {'Bebas Neue': 'bebasneue', 'Anton': 'anton', 'Russo One': 'russoone', 'Racing Sans One': 'racingsansone', 'Teko': 'teko', 'Permanent Marker': 'permanentmarker', 'Bangers': 'bangers', 'Orbitron': 'orbitron', 'Black Ops One': 'blackopsone', 'Mountains of Christmas': 'mountainsofchristmas'}
 def fontcss(name):
     if name == 'title':  # Auswahl für den Turniernamen
         return [f'@font-face{{font-family:"{n}";font-weight:400 900;font-display:swap;src:url(data:font/woff2;base64,{b64(f"fonts/t-{f}.woff2")}) format("woff2")}}' for n, f in TITLE.items()]
