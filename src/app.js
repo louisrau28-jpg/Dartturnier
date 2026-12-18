@@ -220,7 +220,7 @@ function draw() {
     document.querySelector('input[name=mode][value=' + S.mode + ']').checked = true;
     $('gopts').hidden = lg() || sm; $('mixl').hidden = lg() || sm; $('lopts').hidden = !lg(); $('lgames').value = S.lgames;
     $('go').textContent = sm ? 'Weiter' : lg() ? 'Spiele auslosen' : S.assign === 'manual' ? 'Gruppen einteilen' : 'Gruppenphase starten';
-    $('chips').innerHTML = S.players.map((p, i) => `<li>${esc(p)}<button data-i="${i}" aria-label="${esc(p)} entfernen">×</button></li>`).join('');
+    $('setup').classList.toggle('nofmt', sm); $('pcount').textContent = n; $('chips').innerHTML = S.players.map((p, i) => `<li>${esc(p)}<button data-i="${i}" aria-label="${esc(p)} entfernen">×</button></li>`).join('');
     $('go').disabled = n < (sm ? 1 : 3); $('clear').hidden = n === 0;
     let t;
     if (sm) t = n < 1 ? 'Noch kein Spieler eingetragen. Trag mindestens einen ein, alleine spielst du gegen den Dartbot.' : n < 2 ? '1 Spieler eingetragen. Du kannst im nächsten Schritt gegen den Dartbot (Stufe 1–10) spielen.' : (S.mode === 'duel' ? 'Eins gegen Eins: Im nächsten Schritt wählst du zwei Spieler und startest das Spiel.' : 'Freies Spiel: Im nächsten Schritt wählst du beliebig viele Spieler und die Spielart (X01, Around the Clock, Cricket, Shanghai). Es gibt keine Tabelle und keine KO-Runde.');
@@ -298,7 +298,7 @@ $('logo').innerHTML = boardSVG();
 let PREVDONE = null, PREVK = null, LASTPHASE = '';
 function render() {
   const hub = H.view === 'hub';
-  document.body.classList.toggle('hubmode', hub); $('hubtop').hidden = !hub; $('hubfoot').hidden = !hub;
+  document.body.classList.toggle('setupmode', !hub && S.phase === 'setup'); document.body.classList.toggle('hubmode', hub); $('hubtop').hidden = !hub; $('hubfoot').hidden = !hub;
   $('hub').hidden = !hub; $('tools').hidden = hub;
   if (hub) { ['setup', 'assign-sec', 'single', 'groups', 'tour'].forEach(i => $(i).hidden = true); drawHub(); setHead(); drawModal(); return; }
   document.querySelectorAll('.man-l,.sdet,.ddet,.dmode').forEach(e => e.hidden = !SP().counter);
