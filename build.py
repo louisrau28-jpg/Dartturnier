@@ -5,6 +5,8 @@ Quellteile:
   src/index.html        Grundgerüst (Kopf + Seitenaufbau), bindet die Teile unten ein
   src/app.css           Aussehen der Turnierseite
   src/app.js            Programm der Turnierseite (Dashboard, Scheiben, Firebase)
+  src/urk.js            Urkunde zeichnen (Turnierseite und urkunde.html)
+  src/urkunde.html      offene Seite für die Urkunden-QR-Codes
   src/dartcounter.html  Dartcounter (Scoreboard auf den Scheiben), als normale HTML-Datei
   src/vendor/qrcode.js  QR-Code-Bibliothek (MIT)
   src/fonts/*.woff2     Schriften (Source Sans Pro, Barlow Condensed, Oswald; OFL)
@@ -36,6 +38,7 @@ def expand(text):
         if kind == 'fontstring': return "'" + ''.join(fontcss(arg)) + "'"
         if kind == 'dataurl': return '"data:image/png;base64,' + b64(arg) + '"'
     return re.sub(r'/\*@(include|string|fonts|fontstring|dataurl) ([^*]+)\*/', rep, text)
-out = expand(rd('index.html'))
-open(os.path.join(ROOT, 'dart-turnier.html'), 'w', encoding='utf-8', newline='').write(out)
-print('dart-turnier.html gebaut:', len(out.encode('utf-8')) // 1024, 'KB')
+for src, dst in (('index.html', 'dart-turnier.html'), ('urkunde.html', 'urkunde.html')):
+    out = expand(rd(src))
+    open(os.path.join(ROOT, dst), 'w', encoding='utf-8', newline='').write(out)
+    print(dst, 'gebaut:', len(out.encode('utf-8')) // 1024, 'KB')
