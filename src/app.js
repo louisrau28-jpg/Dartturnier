@@ -281,33 +281,109 @@ $('logo').innerHTML = boardSVG();
 { const bg = document.createElement('div'); bg.id = 'bgboard'; bg.setAttribute('aria-hidden', 'true'); bg.innerHTML = boardSVG(); document.body.prepend(bg); } // leichter Dartscheiben-Hintergrund
 // ---------- Design: Schrift, Farben, Dartscheibe (pro Gerät gespeichert) ----------
 const DZ = { // Schlüssel: [Überschrift, {Wert: [Beschriftung, CSS-Werte, Farbpunkt]}, Mindestbreite]
-  tf: ['Schrift des Turniernamens', {bebas: ['Bebas Neue', {tf: '"Bebas Neue"', tk: 1.08}], anton: ['Anton', {tf: '"Anton"', tk: 0.95}], russo: ['Russo One', {tf: '"Russo One"', tk: 0.86}], racing: ['Racing', {tf: '"Racing Sans One"', tk: 0.98}], teko: ['Teko', {tf: '"Teko"', tk: 1.12}], marker: ['Kreide', {tf: '"Permanent Marker"', tk: 0.86}], oswald: ['Oswald', {tf: '"Oswald"', tk: 0.95}], source: ['Schlicht', {tf: '"Source Sans Pro"', tk: 0.9}]}, '130px'],
+  tf: ['Schrift des Turniernamens', {bebas: ['Bebas Neue', {tf: '"Bebas Neue"', tk: 1.08}], anton: ['Anton', {tf: '"Anton"', tk: 0.95}], russo: ['Russo One', {tf: '"Russo One"', tk: 0.86}], racing: ['Racing', {tf: '"Racing Sans One"', tk: 0.98}], teko: ['Teko', {tf: '"Teko"', tk: 1.12}], marker: ['Kreide', {tf: '"Permanent Marker"', tk: 0.86}], comic: ['Comic', {tf: '"Bangers"', tk: 1.05}], orbit: ['Orbitron', {tf: '"Orbitron"', tk: .78}], army: ['Black Ops', {tf: '"Black Ops One"', tk: .88}], xmas: ['Weihnacht', {tf: '"Mountains of Christmas"', tk: 1.15}], oswald: ['Oswald', {tf: '"Oswald"', tk: 0.95}], source: ['Schlicht', {tf: '"Source Sans Pro"', tk: 0.9}]}, '130px'],
   ts: ['Größe des Turniernamens', {s: ['Klein', {ts: .9}], m: ['Normal', {ts: 1.15}], l: ['Groß', {ts: 1.4}]}],
   tu: ['Schreibweise', {gross: ['GROSS', {tu: 'uppercase'}], normal: ['Wie eingetippt', {tu: 'none'}]}],
-  tc: ['Farbe des Turniernamens', {weiss: ['Weiß', {tc: '#fff'}, '#fff'], gold: ['Gold', {tc: '#f0bd4a'}, '#f0bd4a'], rot: ['Rot', {tc: '#ff4a4f'}, '#ff4a4f'], akzent: ['Wie Akzent', {tc: 'var(--a4)'}, 'var(--a4)']}, '100px'],
+  tc: ['Farbe des Turniernamens', {weiss: ['Weiß', {tc: '#fff'}, '#fff'], gold: ['Gold', {tc: '#f0bd4a'}, '#f0bd4a'], rot: ['Rot', {tc: '#ff4a4f'}, '#ff4a4f'], akzent: ['Akzent', {tc: 'var(--a4)'}, 'var(--a4)'], eigen: ['Eigene', {}, 'conic-gradient(red,#ff0,#0c0,#0cf,#00f,#f0f,red)']}, '100px'],
   ac: ['Akzentfarbe', {
     blau: ['Blau', {a1: '#0a2f78', a2: '#1767ec', a3: '#2f7dff', a4: '#8fc1ff', a5: '#cfe0ff', ar: '47,125,255'}, '#1767ec'],
     rot: ['Rot', {a1: '#6d0a14', a2: '#cf1f2c', a3: '#ff4a55', a4: '#ffa3a8', a5: '#ffd9db', ar: '255,74,85'}, '#cf1f2c'],
     gruen: ['Grün', {a1: '#064a2a', a2: '#0b8646', a3: '#25c272', a4: '#8ce8b6', a5: '#d0f7e1', ar: '37,194,114'}, '#0b8646'],
     lila: ['Lila', {a1: '#35107a', a2: '#7a35e0', a3: '#9d63ff', a4: '#cdb0ff', a5: '#e8dcff', ar: '157,99,255'}, '#7a35e0'],
     orange: ['Orange', {a1: '#6e2c04', a2: '#c2540a', a3: '#ff8a3a', a4: '#ffc092', a5: '#ffe5d2', ar: '255,138,58'}, '#c2540a'],
-    grau: ['Grau', {a1: '#2a2f38', a2: '#59616f', a3: '#98a2b3', a4: '#cfd6e2', a5: '#e6eaf1', ar: '152,162,179'}, '#59616f']}, '100px'],
+    grau: ['Grau', {a1: '#2a2f38', a2: '#59616f', a3: '#98a2b3', a4: '#cfd6e2', a5: '#e6eaf1', ar: '152,162,179'}, '#59616f'],
+    tuerkis: ['Türkis', {a1: '#04484e', a2: '#07838c', a3: '#1cc4d0', a4: '#8ceaf0', a5: '#d0f8fa', ar: '28,196,208'}, '#07838c'],
+    pink: ['Pink', {a1: '#6d0a45', a2: '#cf2384', a3: '#ff58b2', a4: '#ffaad8', a5: '#ffdcef', ar: '255,88,178'}, '#cf2384'],
+    gold: ['Gold', {a1: '#4f3806', a2: '#94690c', a3: '#e0ac34', a4: '#f6d88c', a5: '#fbedc6', ar: '224,172,52'}, '#c4901c'],
+    eigen: ['Eigene', {}, 'conic-gradient(red,#ff0,#0c0,#0cf,#00f,#f0f,red)']}, '100px'],
   bg: ['Hintergrund', {
     nacht: ['Nachtblau', {bg: '#1d2740', bg2: '#080b13', c1: '#1d2433', c2: '#121722', c3: '#0c101a'}, '#1d2740'],
     schwarz: ['Schwarz', {bg: '#0c0c0e', bg2: '#000', c1: '#1c1c1f', c2: '#131315', c3: '#0b0b0d'}, '#000'],
     anthrazit: ['Anthrazit', {bg: '#3a3d44', bg2: '#17181b', c1: '#2b2d33', c2: '#1f2125', c3: '#17181b'}, '#3a3d44'],
     wein: ['Weinrot', {bg: '#431520', bg2: '#12060a', c1: '#2c1a20', c2: '#1d1116', c3: '#140b0f'}, '#5a1c2b'],
-    wald: ['Waldgrün', {bg: '#12382a', bg2: '#05100b', c1: '#18291f', c2: '#101c16', c3: '#0a130e'}, '#17503a']}, '100px'],
-  uf: ['Schrift im Dashboard', {oswald: ['Oswald', {uf: '"Oswald"'}], source: ['Schlicht', {uf: '"Source Sans Pro"'}], barlow: ['Barlow', {uf: '"Barlow Condensed"'}]}],
+    wald: ['Waldgrün', {bg: '#12382a', bg2: '#05100b', c1: '#18291f', c2: '#101c16', c3: '#0a130e'}, '#17503a'],
+    violett: ['Violett', {bg: '#2d1a4a', bg2: '#0b0614', c1: '#241a35', c2: '#181124', c3: '#100b19'}, '#3d2466'],
+    petrol: ['Petrol', {bg: '#0f3a44', bg2: '#041013', c1: '#17292e', c2: '#101d21', c3: '#0a1417'}, '#14505e'],
+    braun: ['Holzbraun', {bg: '#43301f', bg2: '#140d07', c1: '#2d231a', c2: '#1f1811', c3: '#15100b'}, '#5b412a'],
+    eigen: ['Eigene', {}, 'conic-gradient(red,#ff0,#0c0,#0cf,#00f,#f0f,red)']}, '100px'],
+  uf: ['Schrift im Dashboard', {oswald: ['Oswald', {uf: '"Oswald"'}], source: ['Schlicht', {uf: '"Source Sans Pro"'}], barlow: ['Barlow', {uf: '"Barlow Condensed"'}], teko: ['Teko', {uf: '"Teko"'}], russo: ['Russo', {uf: '"Russo One"'}]}, '100px'],
   bo: ['Dartscheibe im Hintergrund', {aus: ['Aus', {bo: 0}], leicht: ['Dezent', {bo: .08}], normal: ['Normal', {bo: .16}], stark: ['Kräftig', {bo: .38}]}, '70px'],
   bs: ['Drehung der Scheibe', {aus: ['Steht', {bs: '240s'}], langsam: ['Langsam', {bs: '240s'}], schnell: ['Schneller', {bs: '60s'}]}],
-  li: ['Farbstreifen ganz oben', {an: ['An', {}], aus: ['Aus', {}]}]
+  li: ['Farbstreifen ganz oben', {an: ['An', {}], aus: ['Aus', {}]}],
+  te: ['Effekt des Turniernamens', {ohne: ['Ohne', {}], schatten: ['Schatten', {}], leuchten: ['Leuchten', {}], kontur: ['Kontur', {}], glanz: ['Glanz', {}]}, '90px'],
+  tw: ['Buchstabenabstand', {eng: ['Eng', {tl: '-.01em'}], normal: ['Normal', {tl: '.02em'}], weit: ['Weit', {tl: '.1em'}]}],
+  kf: ['Farbe der Knöpfe', {rot: ['Rot', {kb: '#d3202a', ks: '#9c1219', kt: '#fff'}, '#d3202a'], akzent: ['Akzent', {kb: 'var(--a2)', ks: 'var(--a1)', kt: '#fff'}, 'var(--a2)'], gruen: ['Grün', {kb: '#15803f', ks: '#0a4f25', kt: '#fff'}, '#15803f'], gold: ['Gold', {kb: '#f0bd4a', ks: '#a87a14', kt: '#1b1a17'}, '#f0bd4a'], weiss: ['Weiß', {kb: '#f2f5fb', ks: '#9aa6bd', kt: '#131722'}, '#f2f5fb']}, '100px'],
+  mu: ['Muster', {aus: ['Ohne', {}], streifen: ['Streifen', {}], punkte: ['Punkte', {}], karbon: ['Karbon', {}], strahlen: ['Strahlen', {}], licht: ['Scheinwerfer', {}]}, '100px'],
+  fx: ['Bewegung', {aus: ['Ohne', {}], schnee: ['❄ Schnee', {}], funken: ['✨ Funken', {}], konfetti: ['🎉 Konfetti', {}]}, '90px'],
+  bi: ['Eigenes Hintergrundbild', {aus: ['Ohne', {}], an: ['Eigenes Bild', {}]}],
+  id: ['Bild abdunkeln', {wenig: ['Wenig', {idim: .2}], normal: ['Normal', {idim: .45}], stark: ['Stark', {idim: .7}]}],
+  bf: ['Farben der Scheibe', {
+    klassik: ['Klassisch', {b1: '#171717', b2: '#ded6c5', b3: '#e5352d', b4: '#0a8f48', b5: '#0d0d0e'}, 'linear-gradient(90deg,#e5352d 50%,#0a8f48 50%)'],
+    blau: ['Blau/Rot', {b1: '#111a33', b2: '#e8ecf5', b3: '#e5352d', b4: '#1767ec', b5: '#0a0f1d'}, 'linear-gradient(90deg,#e5352d 50%,#1767ec 50%)'],
+    gold: ['Gold', {b1: '#171510', b2: '#d9c48e', b3: '#b98a1f', b4: '#f0cf72', b5: '#0d0b07'}, 'linear-gradient(90deg,#b98a1f 50%,#f0cf72 50%)'],
+    akzent: ['Akzent', {b1: '#15171c', b2: '#e4e7ee', b3: 'var(--a2)', b4: 'var(--a4)', b5: '#0b0c10'}, 'linear-gradient(90deg,var(--a2) 50%,var(--a4) 50%)'],
+    sw: ['Schwarz-Weiß', {b1: '#151515', b2: '#dcdcdc', b3: '#777', b4: '#b5b5b5', b5: '#0b0b0b'}, 'linear-gradient(90deg,#222 50%,#ddd 50%)']}, '110px'],
+  bp: ['Platz der Scheibe', {mitte: ['Mitte', {bx: '50%', by: '55%'}], links: ['Links', {bx: '4%', by: '55%'}], rechts: ['Rechts', {bx: '96%', by: '55%'}], unten: ['Unten', {bx: '50%', by: '104%'}]}, '80px'],
+  bz: ['Größe der Scheibe', {klein: ['Klein', {bz: '72vmin'}], normal: ['Normal', {bz: 'min(115vmin,1100px)'}], riesig: ['Riesig', {bz: '175vmin'}]}],
+  lb: ['Kleine Scheibe neben dem Namen', {an: ['An', {}], aus: ['Aus', {}]}],
+  lo: ['CVJM-Logo oben rechts', {an: ['An', {}], aus: ['Aus', {}]}],
+  ec: ['Ecken', {eckig: ['Eckig', {er: '2px', eb: '2px'}], normal: ['Normal', {er: '16px', eb: '10px'}], rund: ['Sehr rund', {er: '28px', eb: '22px'}]}],
+  ka: ['Karten durchsichtig', {nein: ['Nein', {}], leicht: ['Leicht', {}], stark: ['Stark', {}]}],
+  ho: ['Kopfzeile der Karten', {verlauf: ['Verlauf', {}], voll: ['Einfarbig', {}], dunkel: ['Dunkel', {}], hell: ['Hell', {}]}, '80px'],
+  ze: ['Tabellenzeilen', {linien: ['Linien', {}], zebra: ['Zebra', {}], ohne: ['Ohne', {}]}],
+  sn: ['Spielernamen im Turnier', {gross: ['GROSS', {sn: 'uppercase'}], normal: ['Wie eingetippt', {sn: 'none'}]}]
 };
-const DZ0 = {tf: 'russo', ts: 'm', tu: 'gross', tc: 'weiss', ac: 'blau', bg: 'nacht', uf: 'oswald', bo: 'normal', bs: 'langsam', li: 'an'};
+const DTABS = {vl: ['Vorlagen', []], ti: ['Name', ['tf', 'ts', 'tu', 'tc', 'te', 'tw']], fa: ['Farben', ['ac', 'kf', 'bg']], hg: ['Hintergrund', ['bi', 'id', 'mu', 'fx', 'li']], sc: ['Scheibe', ['bf', 'bo', 'bp', 'bz', 'bs', 'lb']], kt: ['Karten', ['uf', 'sn', 'ho', 'ec', 'ka', 'ze', 'lo']]};
+const DVOR = { // Vorlagen: Abweichungen vom Standard
+  std: ['Standard', {}, '#1d2740', '#8fc1ff'],
+  buehne: ['Große Bühne', {bg: 'schwarz', ac: 'rot', tc: 'gold', mu: 'licht', bo: 'stark', tf: 'anton', te: 'schatten'}, '#000', '#f0bd4a'],
+  xmas: ['Weihnachten', {bg: 'wald', ac: 'rot', kf: 'gold', tf: 'xmas', tu: 'normal', tc: 'gold', fx: 'schnee', ts: 'l'}, '#17503a', '#f0bd4a'],
+  neon: ['Neon', {bg: 'schwarz', ac: 'pink', kf: 'akzent', tf: 'orbit', te: 'leuchten', bf: 'akzent', mu: 'punkte', ho: 'dunkel'}, '#0c0c0e', '#ff58b2'],
+  gold: ['Goldfinale', {bg: 'schwarz', ac: 'gold', kf: 'gold', tc: 'gold', te: 'glanz', bf: 'gold', fx: 'funken'}, '#171510', '#f0cf72'],
+  tafel: ['Kreidetafel', {bg: 'wald', ac: 'grau', kf: 'weiss', tf: 'marker', ho: 'dunkel', bf: 'sw', ec: 'eckig', bo: 'leicht', li: 'aus'}, '#12382a', '#fff'],
+  kneipe: ['Kneipe', {bg: 'braun', ac: 'gruen', kf: 'gold', tf: 'bebas', tc: 'gold', bo: 'stark', bz: 'riesig', bp: 'unten'}, '#5b412a', '#f0bd4a'],
+  cvjm: ['CVJM', {bg: 'anthrazit', ac: 'rot', tf: 'source', bf: 'sw', ho: 'voll'}, '#3a3d44', '#ffa3a8'],
+  comic: ['Comic', {bg: 'violett', ac: 'orange', tf: 'comic', te: 'kontur', ec: 'rund', mu: 'strahlen', fx: 'konfetti'}, '#3d2466', '#ff8a3a'],
+  eis: ['Eis', {bg: 'petrol', ac: 'tuerkis', kf: 'weiss', tf: 'racing', tc: 'akzent', bf: 'akzent', ka: 'leicht', fx: 'schnee'}, '#14505e', '#8ceaf0'],
+  karbon: ['Karbon', {bg: 'anthrazit', ac: 'orange', kf: 'akzent', tf: 'army', mu: 'karbon', ec: 'eckig', ho: 'dunkel', li: 'aus'}, '#1f2125', '#ff8a3a'],
+  ruhig: ['Schlicht', {bg: 'schwarz', ac: 'grau', kf: 'weiss', tf: 'source', uf: 'source', bo: 'aus', li: 'aus', ho: 'dunkel', ze: 'ohne', tu: 'normal', sn: 'normal'}, '#000', '#cfd6e2']
+};
+const DZ0 = {tf: 'russo', ts: 'm', tu: 'gross', tc: 'weiss', ac: 'blau', bg: 'nacht', uf: 'oswald', bo: 'normal', bs: 'langsam', li: 'an', te: 'ohne', tw: 'normal', kf: 'rot', mu: 'aus', fx: 'aus', bi: 'aus', id: 'normal', bf: 'klassik', bp: 'mitte', bz: 'normal', lb: 'an', lo: 'an', ec: 'normal', ka: 'nein', ho: 'verlauf', ze: 'linien', sn: 'gross', tcx: '#ffd23f', acx: '#1767ec', bgx: '#1d2740'};
 let DS = {...DZ0}; try { DS = {...DZ0, ...JSON.parse(localStorage.getItem('cvjm-design') || '{}')}; } catch (e) {}
+const hex3 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), toHex = c => '#' + c.map(x => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, '0')).join('');
+const mixc = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k), lumi = c => { const [r, g, b] = c.map(x => { x /= 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+function ownAccent(h) { // aus einer Farbe alle Abstufungen; Flächen so dunkel, dass weiße Schrift lesbar bleibt
+  const c = hex3(h), W = [255, 255, 255], K = [0, 0, 0]; let m = c, b = c;
+  while (lumi(m) > .24) m = mixc(m, K, .06);
+  while (lumi(b) < .16) b = mixc(b, W, .08);
+  return {a1: toHex(mixc(m, K, .5)), a2: toHex(m), a3: toHex(b), a4: toHex(mixc(b, W, .5)), a5: toHex(mixc(b, W, .78)), ar: b.map(Math.round).join()};
+}
+function ownBg(h) {
+  const K = [0, 0, 0]; let c = hex3(h); while (lumi(c) > .06) c = mixc(c, K, .06);
+  const d = mixc(c, [30, 32, 38], .45);
+  return {bg: toHex(c), bg2: toHex(mixc(c, K, .72)), c1: toHex(mixc(d, K, .2)), c2: toHex(mixc(d, K, .42)), c3: toHex(mixc(d, K, .6))};
+}
+let BGIMG = null; try { BGIMG = localStorage.getItem('cvjm-bgimg'); } catch (e) {}
 function applyDesign() {
-  for (const k in DZ) { if (!Object.prototype.hasOwnProperty.call(DZ[k][1], DS[k])) DS[k] = DZ0[k]; const v = DZ[k][1][DS[k]][1]; for (const n in v) document.documentElement.style.setProperty('--' + n, v[n]); }
+  const st = document.documentElement.style, V = {};
+  for (const k in DZ) { if (!Object.prototype.hasOwnProperty.call(DZ[k][1], DS[k])) DS[k] = DZ0[k]; Object.assign(V, DZ[k][1][DS[k]][1]); document.body.setAttribute('data-z-' + k, DS[k]); }
+  ['tcx', 'acx', 'bgx'].forEach(k => { if (!/^#[0-9a-f]{6}$/i.test(DS[k])) DS[k] = DZ0[k]; });
+  if (DS.tc === 'eigen') V.tc = DS.tcx;
+  if (DS.ac === 'eigen') Object.assign(V, ownAccent(DS.acx));
+  if (DS.bg === 'eigen') Object.assign(V, ownBg(DS.bgx));
+  V.c4 = toHex(mixc(hex3(V.c3), [0, 0, 0], .12));
+  const al = {nein: 1, leicht: .82, stark: .58}[DS.ka];
+  if (al < 1) ['c1', 'c2', 'c3'].forEach(k => { V[k] = `rgba(${hex3(V[k]).join()},${al})`; });
+  for (const n in V) st.setProperty('--' + n, V[n]);
   document.body.classList.toggle('nospin', DS.bs === 'aus'); document.body.classList.toggle('nolight', DS.li === 'aus');
+  const layer = (id, on) => { let e = $(id); if (on && !e) { e = document.createElement('div'); e.id = id; e.setAttribute('aria-hidden', 'true'); $('bgboard').before(e); } else if (!on && e) e.remove(); return on ? e : null; };
+  const im = layer('bgimg', DS.bi === 'an' && BGIMG); if (im && im._src !== BGIMG) { im.style.backgroundImage = `url("${BGIMG}")`; im._src = BGIMG; }
+  layer('bgpat', DS.mu !== 'aus');
+  const fx = layer('bgfx', DS.fx !== 'aus');
+  if (fx && fx.className !== DS.fx) {
+    const r = (a, b) => (a + Math.random() * (b - a)).toFixed(2), K = ['#ff4a55', '#f0bd4a', '#25c272', '#2f7dff', '#ff58b2'];
+    fx.className = DS.fx; fx.innerHTML = Array.from({length: 36}, (_, i) => `<i style="--x:${r(-4, 100)}%;--s:${r(3, 8)}px;--o:${r(.25, .7)};--d:${r(9, 20)}s;--w:-${r(0, 20)}s;--c:${K[i % 5]}"></i>`).join('');
+  }
 }
 function fitTitle() { // Turniername so groß wie eingestellt, aber ohne Umbruch mitten im Wort und höchstens zwei Zeilen
   const n = $('tname'), h = n && n.closest('h1'); if (!n || BOARDHASH || H.view !== 'sport' || !h.clientWidth) return;
@@ -316,23 +392,60 @@ function fitTitle() { // Turniername so groß wie eingestellt, aber ohne Umbruch
   for (let k = 1; k > .3; k -= .05) if (ok(k, 2)) return;
 }
 const BOARDHASH = /^#board/.test(location.hash);
+let DTAB = 'vl', DFAV = []; try { const a = JSON.parse(localStorage.getItem('cvjm-design-fav') || '[]'); if (Array.isArray(a)) DFAV = a.filter(x => x && typeof x.n === 'string' && x.d); } catch (e) {}
+const dkeep = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+const vorOf = v => ({...DZ0, ...DVOR[v][1], bi: DS.bi, id: DS.id, tcx: DS.tcx, acx: DS.acx, bgx: DS.bgx}); // eigenes Bild und eigene Farben bleiben erhalten
+function dgroup(k) {
+  const [t, o, w] = DZ[k];
+  return `<span class="dl">${t}</span><div class="do${k === 'tf' || k === 'uf' ? ' fo' : ''}" role="group" aria-label="${t}"${w ? ` style="--w:${w}"` : ''}>` + Object.entries(o).map(([v, [l, c, dotc]]) => `<button data-ds="${k}" data-v="${v}" aria-pressed="${DS[k] === v}">${dotc ? `<i style="background:${dotc}"></i>` : ''}<span>${l}</span></button>`).join('') + '</div>'
+    + (DS[k] === 'eigen' ? `<label class="dx"><input type="color" data-dc="${k}x" value="${DS[k + 'x']}"> Farbe antippen und aussuchen</label>` : '')
+    + (k === 'bi' && DS.bi === 'an' ? '<button class="ghost dwide" data-ds="bild">🖼 Anderes Bild wählen</button>' : '');
+}
 function drawDesign() {
-  const el = $('dsgn'); if (!el) return; const y = el.querySelector('.db') ? el.querySelector('.db').scrollTop : 0;
-  el.innerHTML = '<div class="dh"><h3>Design</h3><button data-ds="zu">✕ Schließen</button></div><div class="db">'
-    + Object.entries(DZ).map(([k, [t, o, w]]) => `<span class="dl">${t}</span><div class="do${k === 'tf' || k === 'uf' ? ' fo' : ''}" role="group" aria-label="${t}"${w ? ` style="--w:${w}"` : ''}>` + Object.entries(o).map(([v, [l, c, dotc]]) => `<button data-ds="${k}" data-v="${v}" aria-pressed="${DS[k] === v}">${dotc ? `<i style="background:${dotc}"></i>` : ''}<span>${l}</span></button>`).join('') + '</div>').join('')
-    + '</div><div class="df"><button class="ghost" data-ds="std">↺ Standard</button><button class="red" data-ds="zu">Fertig</button></div>';
+  const el = $('dsgn'); if (!el) return;
+  const od = el.querySelector('.db'), y = od && od.dataset.t === DTAB ? od.scrollTop : 0, same = (a, b) => Object.keys(DZ).every(k => a[k] === b[k]);
+  const body = DTAB !== 'vl' ? DTABS[DTAB][1].filter(k => k !== 'id' || DS.bi === 'an').map(dgroup).join('')
+    : '<span class="dl">Fertige Vorlagen</span><div class="do dv" style="--w:150px">' + Object.entries(DVOR).map(([v, [l, , c1, c2]]) => `<button data-ds="vor" data-v="${v}" aria-pressed="${same(DS, vorOf(v))}"><u style="background:${c1};color:${c2}">Aa</u><span>${l}</span></button>`).join('') + '</div>'
+      + '<button class="ghost dwide" data-ds="zufall">🎲 Zufall: überrasch mich</button>'
+      + '<span class="dl">Meine Designs</span>' + (DFAV.map((f, i) => `<div class="dfav"><button data-ds="fav" data-v="${i}">★ ${esc(f.n)}</button><button data-ds="favx" data-v="${i}" aria-label="${esc(f.n)} löschen">✕</button></div>`).join('') || '<p class="dn">Noch keins gemerkt. Stell dir etwas zusammen und merke es dir hier.</p>')
+      + '<button class="ghost dwide" data-ds="favneu">＋ Jetziges Design merken</button>';
+  el.innerHTML = '<div class="dh"><h3>Design</h3><button data-ds="zu">✕ Schließen</button></div><div class="dt" role="tablist">'
+    + Object.entries(DTABS).map(([k, [l]]) => `<button role="tab" data-ds="tab" data-v="${k}" aria-selected="${k === DTAB}">${l}</button>`).join('') + `</div><div class="db" data-t="${DTAB}">${body}</div>`
+    + '<div class="df"><button class="ghost" data-ds="std">↺ Standard</button><button class="red" data-ds="zu">Fertig</button></div>';
   ['tf', 'uf'].forEach(k => el.querySelectorAll(`[data-ds="${k}"] span`).forEach(s => s.style.setProperty('font-family', DZ[k][1][s.parentNode.dataset.v][1][k], 'important')));
   el.querySelector('.db').scrollTop = y;
 }
+function pickBg() { // eigenes Bild verkleinern und im Browser speichern; es verlässt das Gerät nicht
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+  i.onchange = async () => {
+    const f = i.files[0]; if (!f) return; const u = URL.createObjectURL(f), im = await loadImg(u); URL.revokeObjectURL(u);
+    if (!im) { alert('Dieses Bild kann nicht gelesen werden.'); return; }
+    const z = Math.min(1, 1920 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, im.width * z); c.height = Math.max(1, im.height * z);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    const d = c.toDataURL('image/jpeg', .78); if (!dkeep('cvjm-bgimg', d)) { alert('Das Bild ist zu groß für den Browser-Speicher. Bitte ein kleineres nehmen.'); return; }
+    BGIMG = d; DS.bi = 'an'; setDesign();
+  };
+  i.click();
+}
+function setDesign() { dkeep('cvjm-design', JSON.stringify(DS)); applyDesign(); drawDesign(); document.fonts.ready.then(fitView); fitView(); }
 function openDesign() {
   OV = null; drawModal(); if ($('dsgn')) return;
   const el = document.createElement('aside'); el.id = 'dsgn'; el.className = 'noprint'; el.setAttribute('aria-label', 'Design'); document.body.appendChild(el); drawDesign();
-  el.onclick = e => { const b = e.target.closest('[data-ds]'); if (!b) return; const k = b.dataset.ds;
+  el.oninput = e => { const k = e.target.dataset.dc; if (k) { DS[k] = e.target.value; dkeep('cvjm-design', JSON.stringify(DS)); applyDesign(); } };
+  el.onclick = e => {
+    const b = e.target.closest('[data-ds]'); if (!b) return; const k = b.dataset.ds, v = b.dataset.v;
     if (k === 'zu') { el.remove(); return; }
-    if (k === 'std') DS = {...DZ0}; else DS[k] = b.dataset.v;
-    try { localStorage.setItem('cvjm-design', JSON.stringify(DS)); } catch (x) {}
-    applyDesign(); drawDesign(); const n = k !== 'std' && el.querySelector(`[data-ds="${k}"][data-v="${DS[k]}"]`); if (n) n.focus({preventScroll: true});
-    document.fonts.ready.then(fitView); fitView(); };
+    if (k === 'tab') { DTAB = v; drawDesign(); el.querySelector('[aria-selected=true]').focus(); return; }
+    if (k === 'bild' || (k === 'bi' && v === 'an' && !BGIMG)) { pickBg(); return; }
+    if (k === 'favneu') { const n = (prompt('Name für dieses Design:', 'Mein Design ' + (DFAV.length + 1)) || '').trim().slice(0, 30); if (!n) return; DFAV = DFAV.filter(f => f.n !== n).concat({n, d: {...DS}}); dkeep('cvjm-design-fav', JSON.stringify(DFAV)); drawDesign(); return; }
+    if (k === 'favx') { if (!confirm('„' + DFAV[v].n + '“ löschen?')) return; DFAV.splice(v, 1); dkeep('cvjm-design-fav', JSON.stringify(DFAV)); drawDesign(); return; }
+    if (k === 'std') DS = {...DZ0};
+    else if (k === 'vor') DS = vorOf(v);
+    else if (k === 'fav') DS = {...DZ0, ...DFAV[v].d};
+    else if (k === 'zufall') ['tf', 'tc', 'te', 'ac', 'kf', 'bg', 'mu', 'bf', 'bo', 'bp', 'ho', 'ec'].forEach(q => { const a = Object.keys(DZ[q][1]).filter(x => x !== 'eigen'); DS[q] = a[Math.floor(Math.random() * a.length)]; });
+    else DS[k] = v;
+    setDesign(); const n = v != null && el.querySelector(`[data-ds="${k}"][data-v="${v}"]`); if (n) n.focus({preventScroll: true});
+  };
 }
 if (!BOARDHASH) applyDesign();
 let PREVDONE = null, PREVK = null, LASTPHASE = '';
