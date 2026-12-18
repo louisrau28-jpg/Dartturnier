@@ -98,7 +98,7 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
 
   console.log('\nDarts und Anzeige');
   await F.locator('#dgrid button', {hasText: /^20$/}).click();
-  ok('Dart-Anzeige zeigt Rest', /Rest 481/.test(await F.locator('#dtxt').textContent()), await F.locator('#dtxt').textContent());
+  ok('Rest im Kreis sofort abgezogen', await until(async () => (await F.locator('#sp0 .rem, #sp1 .rem').allTextContents()).includes('481'), 5000), await F.locator('#dtxt').textContent());
   ok('Dart-Anzeige groß', await F.evaluate(() => parseFloat(getComputedStyle(document.getElementById('dtxt')).fontSize) >= 24));
   await F.locator('#dundo').click();
 
