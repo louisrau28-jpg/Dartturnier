@@ -517,6 +517,18 @@ html,body,button,#bfr{touch-action:manipulation}
 .sttw{overflow:auto}.stt{width:100%;border-collapse:collapse;font-size:.95rem;white-space:nowrap}.stt th,.stt td{padding:8px 10px;text-align:right;border-bottom:1px solid rgba(27,26,23,.1)}.stt th:first-child,.stt td:first-child{text-align:left}
 .stt th{cursor:pointer;font-size:.8rem;text-transform:uppercase;color:#5a564b;user-select:none}.stt th.on{color:#d3202a}.stt th.on::after{content:' ▼'}.stt tr.on td{background:#fdecec}.stt a{color:#1b1a17;font-weight:700}
 @media print{#statp{position:static}#statp .evb{display:none}}
+/* Statistik zu einem einzelnen Spiel */
+#mstat{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.7)}
+#mstat .msc{width:100%;max-width:720px;max-height:92vh;overflow:auto;padding:18px 20px;border-radius:16px;background:#fff;color:#1b1a17}
+#mstat h2{margin:0;font:800 1.8rem/1.1 "Oswald","Barlow Condensed",sans-serif;text-transform:uppercase}#mstat p{margin:4px 0 0;color:#5a564b}
+#mstat .mst{overflow-x:auto;margin:12px 0}#mstat table{width:100%;border-collapse:collapse}
+#mstat th,#mstat td{padding:8px 10px;text-align:center;white-space:nowrap;border-bottom:1px solid rgba(27,26,23,.12);font-size:1.05rem;font-weight:700;color:#1b1a17;background:#fff}
+#mstat td:first-child{position:sticky;left:0;text-align:left;font-weight:500;color:#5a564b}#mstat td.hi{color:#d3202a}#mstat .lg td{font-size:1.3rem}
+#mstat .msb{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}#mstat .msb button:not(.red){background:#e6e9f0;color:#1b1a17}
+.lkbox{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-size:.9rem}.lkbox button{padding:8px 12px}
+.mslist{display:grid;gap:7px}.mslist>small{margin-bottom:-4px;color:#5a564b}.am button[data-ms]{flex:none;padding:8px 12px;min-height:38px}
+.bhist{margin-top:24px}.bhist .am{padding:10px 14px;margin-bottom:8px;border-radius:12px;background:rgba(255,255,255,.1)}
+@media print{#mstat{display:none}}
 .stline{max-height:300px}
 .rnrow{display:flex;gap:8px;flex-wrap:wrap}.rnrow select,.rnrow input{font:inherit;padding:8px 10px;border-radius:10px;border:2px solid rgba(27,26,23,.25);background:#fff;min-width:0;flex:1 1 140px}
 

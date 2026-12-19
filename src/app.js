@@ -19,7 +19,7 @@ function loadS(sp) {
   if (!t) x.pw = SPORTS[sp].pw;
   x.dc = Object.assign(DEF().dc, x.dc); return x;
 }
-function openSport(sp) { closeDC(true); H = {view: 'sport', sport: sp}; S = loadS(sp); restoreSes(); render(); }
+function openSport(sp) { closeDC(true); H = {view: 'sport', sport: sp}; S = loadS(sp); restoreSes(); render(); SY.dirty = true; syncRun(); }
 function goHub() { closeDC(true); H.view = 'hub'; render(); }
 function peek(sp) {
   try { const t = localStorage.getItem(keyOf(sp)); if (t) { const x = JSON.parse(t); if (x.players && x.players.length) return (x.name ? x.name + ': ' : '') + ({setup: 'Spieler eingetragen', assign: 'Einteilung läuft', groups: 'Vorrunde läuft', ko: 'KO-Runde läuft', single: 'Einzelspiele'}[x.phase] || ''); } } catch (e) {}
@@ -459,7 +459,7 @@ function render() {
   $('khint').textContent = SP().counter ? 'Tippe auf ein Ergebnisfeld, um das Spiel mit dem Dartcounter zu spielen. Wer mehr Legs hat, kommt weiter.'
     : 'Trage die ' + SP().unit + ' in die Felder ein. Wer mehr hat, kommt weiter. Ein Unentschieden ist in der KO-Runde nicht möglich (bei Gleichstand das Ergebnis nach Verlängerung oder Elfmeterschießen eintragen).';
   document.querySelectorAll('.man').forEach(c => c.checked = S.manual);
-  setHead(); document.querySelectorAll('.statbox').forEach(e => e.innerHTML = statsHTML());
+  setHead(); drawLink(); document.querySelectorAll('.statbox').forEach(e => e.innerHTML = statsHTML());
   document.querySelectorAll('.pmbox').forEach(e => e.innerHTML = pmHTML());
   drawModal();
   const a = document.activeElement, f = a && a.dataset && a.dataset.id;
@@ -500,7 +500,7 @@ $('astart').onclick = () => {
   S.groups = Array.from({length: S.ag}, (_, i) => S.players.filter(p => S.am[p] === i));
   freeBoards(); S.gres = {}; S.kres = {}; S.mst = {}; S.mavg = {}; S.tb = {}; S.wd = []; S.seq = []; S.tid = Date.now(); S.simu = 0; S.phase = 'groups'; save(); render();
 };
-$('clear').onclick = () => { if (confirm(`Alle ${S.players.length} Spieler aus der Liste entfernen?`)) { S.players = []; S.am = {}; S.sel = []; save(); render(); } };
+$('clear').onclick = () => { if (confirm(`Alle ${S.players.length} Spieler aus der Liste entfernen?${syLoad().k ? ' Sie verschwinden auch auf den verbundenen Laptops.' : ''}`)) { S.demo = 0; S.players = []; S.am = {}; S.sel = []; save(); render(); } };
 function endTournament() { // Turnier beenden: zurück zur Spielerliste, Spieler bleiben
   if (!confirm('Turnier beenden und zurück zur Spielerliste?\nAlle Ergebnisse dieses Turniers werden gelöscht, die Spieler bleiben in der Liste. Tipp: vorher 💾 Speichern.')) return;
   SIM.run = false; ['winov', 'cer', 'evalp', 'simbadge'].forEach(i => { const e = document.getElementById(i); if (e) e.remove(); });
@@ -587,14 +587,17 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('click', e => {
   const t = e.target;
-  if (t.classList && t.classList.contains('leg') && t.readOnly) askStart(t.dataset.t === 'g', t.dataset.key);
+  if (t.classList && t.classList.contains('leg') && t.readOnly) { // gespieltes Spiel: erst die Statistik, von dort aus korrigieren
+    const id = t.dataset.t + ':' + t.dataset.key, g = t.value !== '' && tourStat(id);
+    if (g) showMatch(g, () => askStart(t.dataset.t === 'g', t.dataset.key)); else askStart(t.dataset.t === 'g', t.dataset.key);
+  }
 });
 window.addEventListener('message', e => {
   const d = e.data;
   if (d && d.dc === 'live') { const w = DCW.find(x => x.win === e.source); if (w && !w.done && Array.isArray(d.st)) liveSet(w.id, w.p, d.st); return; }
   if (!d || !['done', 'next', 'back', 'pick'].includes(d.dc)) return;
   const w = DCW.find(x => x.win === e.source); if (!w) return; // aus welchem Fenster kommt die Meldung
-  if (d.dc === 'done') { if (Array.isArray(d.st) && !(w.p || []).some(ISBOT)) { S.mst[w.id] = {p: w.p, st: d.st}; arcGame(w.id, w.p, d.ls || [d.a, d.b], d.st); } w.done = true; LS = d.ls; setRes(w.isG, w.key, d.a, d.b); }
+  if (d.dc === 'done') { gameStats(w.id, w.p, d); w.done = true; LS = d.ls; LD = d; setRes(w.isG, w.key, d.a, d.b); }
   else if (d.dc === 'back') { // falsches Spiel: wird frei, Auswahl erscheint im Dartcounter selbst
     if (!w.done) S.seq = S.seq.filter(e => e.id !== w.id); w.id = null; w.p = []; save(); render();
     try { w.win.postMessage({dc: 'list', items: boardItems()}, '*'); } catch (x) {}
@@ -607,6 +610,7 @@ window.addEventListener('message', e => {
 });
 
 // ---------- Name, Optionen, Statistik, Speichern ----------
+function drawLink() { const e = $('lkbox'); if (!e || BOARD) return; const c = syCode(); e.innerHTML = (c ? `<span>🔗 Code für andere Laptops: <b>${c}</b></span>` : '<span>Schon auf einem anderen Laptop gespielt?</span>') + '<button data-d="link">Mit anderem Laptop verbinden</button>'; }
 function setHead() { const t = H.view === 'hub' ? 'Turnier' : (S.name.trim() || SP().name); $('tname').textContent = t; document.title = 'CVJM Dettingen ' + t; }
 $('tn').oninput = e => { S.name = e.target.value; save(); setHead(); };
 $('pw').onchange = e => { S.pw = +e.target.value; save(); };
@@ -620,9 +624,10 @@ function statsHTML() {
     x.sp++; x.t += q.t; x.z += q.n; x.m += q.m; x.h = Math.max(x.h, q.h);
   }));
   const L = Object.values(P).map(x => Object.assign(x, {avg: x.z ? x.t / x.z : 0})).sort((a, b) => b.avg - a.avg);
+  const GL = Object.keys(S.mst).map(id => [id, tourStat(id)]).filter(x => x[1]).reverse();
   if (!L.length) return '<h3>Statistiken</h3><p style="margin:0;padding:12px 16px 16px;color:#6b6656">Noch keine Daten. Die Statistik entsteht, sobald Spiele mit dem Dartcounter gespielt werden.</p>';
   const best = (f, d) => { const m = Math.max(...L.map(f)); return m > 0 ? L.filter(x => f(x) === m).map(x => esc(x.n)).join(', ') + ' (' + (d ? m.toFixed(1) : m) + ')' : '–'; };
-  return `<h3>Statistiken</h3><div class="tiles"><div><small>Bester Schnitt</small>${best(x => x.avg, 1)}</div><div><small>Meiste 180er</small>${best(x => x.m)}</div><div><small>Höchstes Finish</small>${best(x => x.h)}</div></div><table><thead><tr><th>#</th><th>Spieler</th><th title="Spiele mit dem Dartcounter">Sp</th><th title="Durchschnitt pro Aufnahme (3 Darts)">Ø</th><th title="Anzahl 180er">180</th><th title="Höchstes Finish">HF</th></tr></thead><tbody>${L.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.n)}</td><td>${x.sp}</td><td><b>${x.avg.toFixed(1)}</b></td><td>${x.m}</td><td>${x.h || '–'}</td></tr>`).join('')}</tbody></table>`;
+  return `<h3>Statistiken</h3><div class="tiles"><div><small>Bester Schnitt</small>${best(x => x.avg, 1)}</div><div><small>Meiste 180er</small>${best(x => x.m)}</div><div><small>Höchstes Finish</small>${best(x => x.h)}</div></div><table><thead><tr><th>#</th><th>Spieler</th><th title="Spiele mit dem Dartcounter">Sp</th><th title="Durchschnitt pro Aufnahme (3 Darts)">Ø</th><th title="Anzahl 180er">180</th><th title="Höchstes Finish">HF</th></tr></thead><tbody>${L.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.n)}</td><td>${x.sp}</td><td><b>${x.avg.toFixed(1)}</b></td><td>${x.m}</td><td>${x.h || '–'}</td></tr>`).join('')}</tbody></table>` + (GL.length ? `<div class="gms mslist"><b>Gespielte Spiele</b>${GL.map(([id, g]) => msRow(id, g)).join('')}</div>` : '');
 }
 
 $('save').onclick = () => {
@@ -854,7 +859,7 @@ function restoreSes() {
   });
 }
 function newBoard() {
-  let c; do { c = rcode(CODELEN); } while (SES[c] || c === S.bk);
+  let c; do { c = rcode(CODELEN); } while (SES[c] || c === S.bk || c === syCode());
   const used = Object.values(SES).map(x => +(String(x.name).match(/\d+$/) || [0])[0]);
   let n = 1; while (used.includes(n)) n++;
   SES[c] = {st: 'idle', mi: null, name: 'Scheibe ' + n, seen: 0, list: '', es: null};
@@ -899,6 +904,7 @@ function syncBoards() { // Spielliste an alle Scheiben schicken, wenn sie sich g
 }
 function onSes(c, m) { // Meldungen von der Scheibe
   const x = SES[c]; if (!x) return;
+  if (m.t === 'ad') { const a = x.ad && Date.now() - x.ad < ALIVE; if (m._age < ALIVE) x.ad = m.ok ? Date.now() - Math.max(0, m._age) : 0; if (!a !== !(x.ad && Date.now() - x.ad < ALIVE)) drawModal(); return; } // Scheibenbox
   const was = alive(x);
   if (m.dev && !m._old) { // jede Scheibe (jedes iPad) hat ihren eigenen Code
     if (!x.dev || (!was && m.t === 'join')) { x.dev = m.dev; saveSes(); }
@@ -925,9 +931,9 @@ function onSes(c, m) { // Meldungen von der Scheibe
   if (m.t === 'live' && !m._old && x.st === 'run' && x.mi && m.id === x.mi.id && m.tid === S.tid && Array.isArray(m.st)) { liveSet(m.id, x.mi.names || [x.mi.a, x.mi.b], m.st); return; }
   if (m.t === 'done' && x.st === 'run' && x.mi && m.id === x.mi.id && m.tid === S.tid) {
     x.seen = Date.now();
-    if (Array.isArray(m.st) && !(x.mi.names || []).some(ISBOT)) { S.mst[m.id] = {p: x.mi.names || [x.mi.a, x.mi.b], st: m.st}; arcGame(m.id, S.mst[m.id].p, m.ls || [m.a, m.b], m.st); }
+    gameStats(m.id, x.mi.names || [x.mi.a, x.mi.b], m);
     const mi = x.mi; x.st = 'idle'; x.mi = null; saveSes(); rput(c, 'start', null);
-    LS = m.ls; setRes(mi.isG, mi.key, m.a, m.b); return;
+    LS = m.ls; LD = m; setRes(mi.isG, mi.key, m.a, m.b); return;
   }
 }
 setInterval(() => { // Lebenszeichen an die Scheiben, Statusanzeige aktuell halten
@@ -1001,7 +1007,7 @@ function qrSVG(text) {
 function boardRows(withQR) {
   const rows = Object.entries(SES).map(([c, x]) => {
     const s = bstate(x);
-    return `<div class="brow ${s.c}">${dot(s.c)}<span><b>${esc(x.name)}</b> <small>Code ${c}</small><br><small>${esc(s.t)}</small></span>`
+    return `<div class="brow ${s.c}">${dot(s.c)}<span><b>${esc(x.name)}</b> <small>Code ${c}${x.ad && Date.now() - x.ad < ALIVE ? ' · 🎯 Automatik' : ''}</small><br><small>${esc(s.t)}</small></span>`
       + (withQR ? `<button data-d="qr" data-c="${c}">QR</button>` : '')
       + (alive(x) && x.st !== 'run' && S.phase !== 'single' ? `<button data-d="pickses" data-c="${c}">Spiel</button>` : '')
       + `<button class="rm" data-d="rm" data-c="${c}" title="Verbindung trennen">Trennen</button></div>`;
@@ -1039,14 +1045,15 @@ function ovHTML() {
     + '<button data-d="proxy" data-t="save">💾 Speichern</button><button data-d="proxy" data-t="load">📂 Laden</button>'
     + (run ? '<button data-d="print">🖨 Drucken</button>' : '') + '</div>'
     + '<div class="ovbtn">' + (back ? `<button data-d="proxy" data-t="${bid}">↩ ${back}</button>` : '') + '<button data-d="proxy" data-t="home">← Startseite</button></div>'
-    + (S.players.length ? sec('Spieler umbenennen') + `<div class="ovbtn rnrow"><select id="rnsel">${S.players.slice().sort((a, b) => a.localeCompare(b)).map(n => `<option>${esc(n)}</option>`).join('')}</select><input id="rnnew" maxlength="24" placeholder="Neuer Name" autocomplete="off"><button data-d="ren">✏️ Umbenennen</button></div>` : '') + sec('Statistik') + '<div class="ovbtn"><button class="red" data-d="stats">📊 Statistik ansehen</button></div>' + sec('Cloud-Sicherung') + `<p class="osmall">${dot(CB.st === 'ok' ? 'on' : CB.st === 'err' ? 'off' : 'wait')} ${S.bk ? `Automatisch gesichert unter Code <b>${S.bk}</b>` : 'Wird nach der ersten Änderung automatisch gesichert'}${CB.at ? ' · zuletzt ' + new Date(CB.at).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}) : ''}${CB.st === 'err' ? ' · gerade kein Internet, wird wiederholt' : ''}</p><div class="ovbtn"><button data-d="cbload">☁ Aus Cloud laden …</button></div>`
+    + (S.players.length ? sec('Spieler umbenennen') + `<div class="ovbtn rnrow"><select id="rnsel">${S.players.slice().sort((a, b) => a.localeCompare(b)).map(n => `<option>${esc(n)}</option>`).join('')}</select><input id="rnnew" maxlength="24" placeholder="Neuer Name" autocomplete="off"><button data-d="ren">✏️ Umbenennen</button></div>` : '') + sec('Statistik') + '<div class="ovbtn"><button class="red" data-d="stats">📊 Statistik ansehen</button></div>' + sec('Andere Laptops') + `<p class="osmall">${dot(SY.st === 'ok' ? 'on' : SY.st === 'err' ? 'off' : 'wait')} ${syCode() ? `Spielernamen und gespielte Spiele werden abgeglichen. Auf dem anderen Laptop diesen Code eingeben: <b>${syCode()}</b>` : 'Hier kannst du Spielernamen und gespielte Spiele von einem anderen Laptop holen.'}</p><div class="ovbtn"><button data-d="link">🔗 Mit anderem Laptop verbinden …</button></div>` + sec('Cloud-Sicherung') + `<p class="osmall">${dot(CB.st === 'ok' ? 'on' : CB.st === 'err' ? 'off' : 'wait')} ${S.bk ? `Automatisch gesichert unter Code <b>${S.bk}</b>` : 'Wird nach der ersten Änderung automatisch gesichert'}${CB.at ? ' · zuletzt ' + new Date(CB.at).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}) : ''}${CB.st === 'err' ? ' · gerade kein Internet, wird wiederholt' : ''}</p><div class="ovbtn"><button data-d="cbload">☁ Aus Cloud laden …</button></div>`
     + sec('Anzeige') + `<div class="ovbtn"><button class="red" data-d="design">🎨 Design ändern</button><button data-d="fs">${isFS() ? '⤢ Vollbild beenden' : '⛶ Vollbild'}</button></div>`
     + '<div class="ovbtn" style="margin-top:8px"><button class="ghost" style="color:var(--ink);box-shadow:inset 0 0 0 2px rgba(27,26,23,.3)" data-d="ovclose">Schließen</button></div></div>';
 }
 // ---------- Cloud-Sicherung: Turnierstand automatisch in Firebase (unter einem eigenen Code) ----------
 var CB = {st: '', at: 0, t: 0};
 function cloudSave() {
-  try { if (BOARD || H.view !== 'sport' || !S.players.length) return; } catch (e) { return; } // BOARD ist beim Laden evtl. noch nicht gesetzt
+  try { if (BOARD || H.view !== 'sport') return; } catch (e) { return; } // BOARD ist beim Laden evtl. noch nicht gesetzt
+  syncSoon(); if (!S.players.length) return;
   clearTimeout(CB.t); CB.t = setTimeout(cloudPush, 1500);
 }
 async function cloudPush() {
@@ -1056,6 +1063,7 @@ async function cloudPush() {
     CB.st = r.ok ? 'ok' : 'err'; if (r.ok) CB.at = Date.now();
   } catch (e) { CB.st = 'err'; }
   if (OV && OV.k === 'set') drawModal();
+  drawLink(); syncSoon();
 }
 setInterval(() => { if (CB.st === 'err') cloudSave(); }, 30000); // ohne Netz: alle 30 s neu versuchen
 async function cloudLoad() {
@@ -1067,6 +1075,96 @@ async function cloudLoad() {
   const when = new Date(d.ts).toLocaleString('de-DE', {dateStyle: 'short', timeStyle: 'short'});
   if (!confirm('Turnier „' + (d.name || SP().name) + '“ vom ' + when + ' laden? Der Stand auf diesem Rechner wird ersetzt.')) return;
   try { if (d.a) arcMerge(JSON.parse(d.a)); } catch (e) {} freeBoards(); S = Object.assign(DEF(), JSON.parse(d.s)); S.dc = Object.assign(DEF().dc, S.dc); S.bk = code; save(); OV = null; render();
+}
+// ---------- Abgleich zwischen Laptops: Spielernamen, freie Spiele und Statistik-Archiv (nicht das laufende Turnier) ----------
+// Alle Geräte mit demselben Code führen ihre Daten zusammen. Jedes behält alles lokal, daher heilen sich Überschneidungen beim nächsten Abgleich.
+var SY = {st: '', t: 0, busy: false, dirty: true};
+const syKey = () => 'cvjm-sync-' + H.sport, sySort = o => Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]]));
+function syLoad() { // k: Code, v: zuletzt gesehener Stand, l: zuletzt bekannte Namen, n: Name -> [Zeit, da?], r: Umbenennungen, c: Archiv gelöscht [Zeit, bis]
+  let m = {}; try { m = JSON.parse(localStorage.getItem(syKey())) || {}; } catch (e) {}
+  return Object.assign({k: '', v: '', l: [], n: {}, r: [], c: [0, 0]}, m);
+}
+function sySave(m) { try { localStorage.setItem(syKey(), JSON.stringify(m)); } catch (e) {} }
+function syCode() { try { return syLoad().k || S.bk || ''; } catch (e) { return ''; } }
+function syTrack(M) { // was hat sich auf diesem Gerät an der Namensliste geändert?
+  if (S.demo) return; // Testlauf-Namen nicht verteilen
+  const t = Date.now(); S.players.forEach(p => { if (!M.l.includes(p)) M.n[p] = [t, 1]; });
+  M.l.forEach(p => { if (!S.players.includes(p)) M.n[p] = [t, 0]; }); M.l = S.players.slice();
+}
+const syPick = (x, y, t) => { // gleiches Spiel auf zwei Geräten: auf allen Geräten gewinnt derselbe Stand
+  if (!x || !y) return x || y; const a = JSON.stringify(x), b = JSON.stringify(y); if (a === b) return x;
+  const d = (t(x) || 0) - (t(y) || 0) || a.length - b.length; return d ? (d > 0 ? x : y) : a > b ? x : y;
+};
+function syMine(M) {
+  const g = {}; Object.entries(S.sgs || {}).forEach(([k, v]) => { if (v.done && v.ls) { const q = singleStat(k); g[k] = Object.assign({}, v, q && q.st && !v.st ? {st: q.st} : {}); } });
+  const a = arcGet(); return {n: M.n, r: M.r, c: M.c, g, a: {g: a.g, t: a.t}};
+}
+function syMerge(A, B) {
+  const un = (x, y, t) => { const r = {}; new Set(Object.keys(x || {}).concat(Object.keys(y || {}))).forEach(k => { r[k] = syPick((x || {})[k], (y || {})[k], t); }); return r; };
+  const R = {n: un(A.n, B.n, v => v[0] + v[1] / 2), c: syPick(A.c, B.c || [0, 0], v => v[0])};
+  R.r = [...new Set((A.r || []).concat(B.r || []).map(x => JSON.stringify(x)))].map(x => JSON.parse(x)).sort((x, y) => x[0] - y[0] || (x[1] < y[1] ? -1 : 1));
+  const nm = (n, ts) => { R.r.forEach(([t, o, w]) => { if (ts < t && n === o) n = w; }); return n; }; // Umbenennungen auch in älteren Spielen anderer Geräte
+  const fix = (o, f) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, f(k, v)]));
+  const fg = x => fix(x, (k, v) => Object.assign({}, v, {names: v.names.map(n => nm(n, +k))})), fa = x => fix(x, (k, v) => Object.assign({}, v, {p: v.p.map(n => nm(n, v.ts))})), ft = x => fix(x, (k, v) => Object.assign({}, v, {list: (v.list || []).map(p => Object.assign({}, p, {n: nm(p.n, v.ts)}))}));
+  const cut = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v.ts > R.c[1]));
+  R.g = un(fg(A.g), fg(B.g), () => 0); const x = A.a || {}, y = B.a || {};
+  R.a = {g: cut(un(fa(x.g), fa(y.g), v => v.ts)), t: cut(un(ft(x.t), ft(y.t), v => v.ts))};
+  return R;
+}
+const syStr = d => JSON.stringify({n: sySort(d.n || {}), r: d.r || [], c: d.c || [0, 0], g: sySort(d.g || {}), a: {g: sySort((d.a || {}).g || {}), t: sySort((d.a || {}).t || {})}});
+function syApply(R, M) { // zusammengeführten Stand auf diesem Gerät übernehmen; true, wenn sich etwas geändert hat
+  const was = JSON.stringify([S.players, S.sgs]) + JSON.stringify(sySort(arcGet().g));
+  M.n = R.n; M.r = R.r; M.c = R.c;
+  Object.entries(R.g).forEach(([k, v]) => { S.sgs[k] = v; });
+  if (!S.demo && (S.phase === 'setup' || S.phase === 'single')) { // im laufenden Turnier bleibt die Spielerliste, wie sie ist
+    const sel = (S.sel || []).map(i => S.players[i]), P = S.players.filter(p => !R.n[p] || R.n[p][1]);
+    Object.keys(R.n).filter(p => R.n[p][1]).sort((a, b) => R.n[a][0] - R.n[b][0]).forEach(p => { if (P.length < 100 && !P.some(q => q.toLowerCase() === p.toLowerCase())) P.push(p); });
+    S.players = P; S.sel = sel.map(n => P.indexOf(n)).filter(i => i >= 0); M.l = P.slice();
+  }
+  try { localStorage.setItem(ARK(), JSON.stringify(R.a)); localStorage.setItem(keyOf(H.sport), JSON.stringify(S)); } catch (e) {}
+  return was !== JSON.stringify([S.players, S.sgs]) + JSON.stringify(sySort(arcGet().g));
+}
+function syncSoon() { SY.dirty = true; clearTimeout(SY.t); SY.t = setTimeout(syncRun, 1500); }
+async function syncRun() {
+  if (BOARD || H.view !== 'sport' || SY.busy || document.getElementById('pwgate')) return;
+  const sp = H.sport, code = syCode(); if (!code) return;
+  SY.busy = true; let ch = false;
+  const get = async p => { const r = await fetch(FB + code + '/' + p + '.json'); if (!r.ok) throw 0; return r.json(); };
+  const put = async (p, m) => { const r = await fetch(FB + code + '/' + p + '.json', {method: 'PUT', body: stamp(m)}); if (!r.ok) throw 0; };
+  const same = () => H.view === 'sport' && H.sport === sp && syCode() === code;
+  try {
+    const v = ((await get('sync_v')) || {}).v || '';
+    if (same() && (SY.dirty || !v || v !== syLoad().v)) {
+      const d = await get('sync'), far = d && d.sport === sp && d.s ? JSON.parse(d.s) : null;
+      if (same()) {
+        SY.dirty = false; const M = syLoad(); syTrack(M);
+        const R = syMerge(syMine(M), far || {}), body = syStr(R); ch = syApply(R, M); M.v = v; sySave(M);
+        if (!far || body !== syStr(far) || !v) { const nv = RID + Date.now(); await put('sync', {t: 'sync', sport: sp, s: body}); await put('sync_v', {t: 'sync', v: nv}); if (same()) { const N = syLoad(); N.v = nv; sySave(N); } }
+      }
+    }
+    SY.st = 'ok';
+  } catch (e) { SY.st = 'err'; SY.dirty = true; }
+  SY.busy = false;
+  if (ch && same()) { if (!OV && !MD) render(); else draw(); }
+}
+setInterval(() => { if (document.visibilityState === 'visible') syncRun(); }, 20000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncRun(); });
+async function linkLaptop() {
+  const own = syCode(), code = (prompt('Code vom anderen Laptop eingeben.\nEr steht dort unter der Spielerliste und in den Einstellungen bei „Andere Laptops“.') || '').trim();
+  if (!code) return; if (!/^\d{4}$/.test(code)) { alert('Der Code besteht aus 4 Ziffern.'); return; }
+  if (code === own) { alert('Das ist der Code von diesem Laptop. Bitte gib den Code vom anderen Laptop ein.'); return; }
+  let d = null, b = null;
+  try { d = await (await fetch(FB + code + '/sync.json')).json(); if (!d || !d.s) b = await (await fetch(FB + code + '/backup.json')).json(); } catch (e) { alert('Gerade keine Internetverbindung. Bitte später noch einmal versuchen.'); return; }
+  const src = d && d.s ? d : b && b.s ? b : null;
+  if (!src) { alert('Unter Code ' + code + ' ist nichts gespeichert. Bitte den Code prüfen.'); return; }
+  if (src.sport !== H.sport) { alert('Dieser Code gehört zu: ' + (SPORTS[src.sport] ? SPORTS[src.sport].name : src.sport) + '. Bitte dort verbinden.'); return; }
+  const M = syLoad(); syTrack(M);
+  if (src === b) try { // der andere Laptop hat bisher nur die Cloud-Sicherung
+    const o = JSON.parse(b.s), a = b.a ? JSON.parse(b.a) : {}, g = {}; Object.entries(o.sgs || {}).forEach(([k, v]) => { if (v.done && v.ls) g[k] = v; });
+    syApply(syMerge(syMine(M), {n: o.demo ? {} : Object.fromEntries((o.players || []).map(p => [p, [b.ts, 1]])), g, a}), M);
+  } catch (e) {}
+  M.k = code; M.v = ''; sySave(M); SY.dirty = true; while (SY.busy) await new Promise(f => setTimeout(f, 100)); SY.dirty = true; await syncRun(); OV = null; render();
+  alert(SY.st === 'ok' ? 'Verbunden. Spielernamen und gespielte Spiele werden ab jetzt automatisch abgeglichen.' : 'Verbunden, aber gerade ohne Internet. Der Abgleich läuft, sobald die Verbindung wieder da ist.');
 }
 let DOCKC = false; // Seitenleiste eingeklappt?
 function drawModal() { // Statusleiste über dem Spielplan; Fenster für Spielauswahl, QR-Code und Einstellungen
@@ -1127,6 +1225,7 @@ document.addEventListener('click', e => {
   else if (a === 'proxy') { const t = b.dataset.t; if (t === 'home' || t === 'gback' || t === 'kback' || t === 'sback') OV = null; drawModal(); $(t).click(); drawModal(); }
   else if (a === 'tog') { OV[b.dataset.k] = !OV[b.dataset.k]; drawModal(); }
   else if (a === 'cbload') cloudLoad();
+  else if (a === 'link') linkLaptop();
   else if (a === 'ren') { const r = renamePlayer($('rnsel').value, $('rnnew').value); if (r) alert(r); else drawModal(); }
   else if (a === 'cer') showCer();
   else if (a === 'eval') showEval();
@@ -1186,7 +1285,7 @@ function initBoard() {
   document.addEventListener('gesturestart', e => { if (BFIT) e.preventDefault(); }, {passive: false});
   document.addEventListener('pointerup', e => { if (BFIT && !APP && !isFS() && !e.target.closest('#bfs,#bguide')) { toggleFS(true); wakeLock(); } }, true); // Vollbild verloren (Wischen, Tastatur): beim nächsten Tippen zurück
   window.addEventListener('orientationchange', () => setTimeout(() => { scrollTo(0, 0); bdraw(); }, 300));
-  $('bfr').addEventListener('load', () => { BFITS = null; bdraw(); });
+  $('bfr').addEventListener('load', () => { BFITS = null; bdraw(); adSend(); });
   $('blist').onclick = e => {
     const b = e.target.closest('[data-bp]'); if (!b || b.disabled || !BR) return;
     if (BFIT) toggleFS(true); wakeLock();
@@ -1209,7 +1308,8 @@ function connectBoard() {
   BR = {code, cur: null, es: null}; BL = null; BMSG = ''; BHOST = 0; BVIEW = 'list';
   BR.es = rlisten(code, m => {
     if (m._age < ALIVE && (m.t === 'hb' || m.t === 'list')) BHOST = Math.max(BHOST, Date.now() - Math.max(0, m._age));
-    if (m.t === 'list') { BL = m; if (BMSG === 'Spiel wird gestartet …' && !(BR.cur)) {} }
+    if (m.t === 'ad') { BR.ad = m; BR.adt = Date.now() - Math.max(0, m._age); adSend(); } // erkannte Darts von der Scheibenbox
+    if (m.t === 'list') { BL = m; m.items = m.items || []; /* Firebase speichert leere Listen nicht */ if (BMSG === 'Spiel wird gestartet …' && !(BR.cur)) {} }
     else if (m.t === 'start' && m.id !== BR.drop && (!BR.cur || BR.cur.id !== m.id)) { // neues Spiel vom Turnier-Rechner
       BR.cur = m; BMSG = ''; BVIEW = 'game'; clearTimeout(BTIMER);
       $('bfr').srcdoc = dcDoc(m.cfg, m.p.join(' gegen '));
@@ -1222,6 +1322,7 @@ function connectBoard() {
   [3000, 9000].forEach(ms => setTimeout(() => { if (BR && BR.code === code && !BL) { rpost(code, {t: 'join', dev: DEV}); rput(code, 'hb_b', {t: 'hb', dev: DEV}); } }, ms)); // falls die Anmeldung zu früh kam
   bdraw();
 }
+function adSend() { if (BR && BR.ad) try { $('bfr').contentWindow.postMessage({dc: 'ad', m: BR.ad, age: Date.now() - BR.adt}, '*'); } catch (e) {} }
 function bdraw() {
   if (!BOARD) return;
   const con = !!BR, hostOk = BHOST && Date.now() - BHOST < ALIVE, ok = con && RST === 'verbunden' && hostOk;
@@ -1246,6 +1347,7 @@ function bdraw() {
         `<button class="bgame" data-bp="${esc(i.id)}"${i.busy ? ' disabled' : ''}><span>${esc(i.p[0])} <i>gegen</i> ${esc(i.p[1])}</span><small>${i.busy ? 'läuft gerade auf einer anderen Scheibe' : i.sk ? '⚠ ' + esc(i.sk) + ': 3. Spiel in Folge' : ''}</small></button>`).join('') + '</div>';
     });
   }
+  const bh = boardHist(); if (bh.length) h += '<div class="bgrp bhist"><h3>Letzte Spiele auf dieser Scheibe</h3>' + bh.map((g, i) => msRow('b:' + i, g)).join('') + '</div>';
   $('blist').innerHTML = h;
 }
 window.addEventListener('message', e => { // Dartcounter-Meldungen an den Turnier-Rechner weitergeben
@@ -1254,10 +1356,12 @@ window.addEventListener('message', e => { // Dartcounter-Meldungen an den Turnie
   if (d && d.dc === 'live' && BR && BR.cur) { const n = Date.now(); if (n - (BR.lt || 0) > 1500) { BR.lt = n; rput(BR.code, 'live', {t: 'live', id: BR.cur.id, tid: BR.cur.tid, st: d.st}); } else { clearTimeout(BR.ltt); BR.ltt = setTimeout(() => { BR.lt = Date.now(); if (BR && BR.cur) rput(BR.code, 'live', {t: 'live', id: BR.cur.id, tid: BR.cur.tid, st: d.st}); }, 1500); } return; }
   if (d && d.dc === 'done' && BR.cur) {
     if (BR.cur.doneSent) return; BR.cur.doneSent = true;
-    rsafe(BR.code, {t: 'done', id: BR.cur.id, tid: BR.cur.tid, a: d.a, b: d.b, ls: d.ls, st: d.st});
+    rsafe(BR.code, {t: 'done', id: BR.cur.id, tid: BR.cur.tid, a: d.a, b: d.b, ls: d.ls, st: d.st, fs: d.fs});
+    boardKeep({p: BR.cur.p, ls: d.ls || [d.a, d.b], st: d.st, fs: d.fs, t: GMN[d.gm] || '', ts: Date.now()});
     BLAST = BR.cur.p.map((n, i) => esc(n) + ' ' + (d.ls ? d.ls[i] : [d.a, d.b][i])).join(' : ');
-    clearTimeout(BTIMER); BTIMER = setTimeout(() => { BVIEW = 'list'; bdraw(); }, 6000); // nach dem Siegerbildschirm zur Spielliste
-  } else if (d && d.dc === 'tap') { if (BFIT && !isFS()) { toggleFS(true); wakeLock(); } } // Vollbild wurde vom System beendet: beim nächsten Tippen wieder rein
+    clearTimeout(BTIMER); BTIMER = setTimeout(() => { BVIEW = 'list'; bdraw(); }, 15000); // nach dem Siegerbildschirm zur Spielliste
+  } else if (d && d.dc === 'stats') clearTimeout(BTIMER); // Statistik offen: nicht wegschalten
+  else if (d && d.dc === 'tap') { if (BFIT && !isFS()) { toggleFS(true); wakeLock(); } } // Vollbild wurde vom System beendet: beim nächsten Tippen wieder rein
   else if (d && d.dc === 'next') { clearTimeout(BTIMER); BVIEW = 'list'; bdraw(); }
   else if (d && d.dc === 'back' && BR.cur) {
     rpost(BR.code, {t: 'drop', id: BR.cur.id}); BR.drop = BR.cur.id; BR.cur = null; BVIEW = 'list';
@@ -1266,14 +1370,14 @@ window.addEventListener('message', e => { // Dartcounter-Meldungen an den Turnie
 });
 
 // ---------- Eins gegen Eins / Freies Spiel ----------
-let LS = null; // Legs aller Spieler aus dem Dartcounter
+let LS = null, LD = null; // Legs aller Spieler und ganze Meldung aus dem Dartcounter
 const BOTAVG = [0, 27, 35, 41, 48, 55, 62, 68, 75, 80, 87], ISBOT = n => /^Dartbot \d+$/.test(n);
 const GMN = {atc: 'Around the Clock', cricket: 'Cricket', shanghai: 'Shanghai'};
 const sfmt = g => GMN[g.gm] || `${g.start} · ${g.dout ? 'Double-Out' : 'Single-Out'} · Best of ${2 * g.legs - 1} ${g.legs === 1 ? 'Leg' : 'Legs'}`;
 function toSingle() { S.phase = 'single'; S.sel = []; S.tid = Date.now(); save(); render(); }
 function finishSingle(key, a, b) {
   const g = S.sgs[key]; if (!g) return;
-  g.done = true; g.ls = LS && LS.length === g.names.length ? LS : [a, b].slice(0, g.names.length); LS = null; save(); render();
+  g.done = true; g.ls = LS && LS.length === g.names.length ? LS : [a, b].slice(0, g.names.length); if (LD) { if (Array.isArray(LD.st)) g.st = LD.st; if (Array.isArray(LD.fs)) g.fs = LD.fs; } LS = LD = null; save(); render();
 }
 function drawSingle() {
   const BL = S.sf.gm && S.sf.gm !== 'x01' ? 0 : S.sf.bot || 0, duel = S.mode === 'duel', max = (duel ? 2 : 99) - (BL ? 1 : 0), busy = busyNames();
@@ -1286,8 +1390,8 @@ function drawSingle() {
   $('sfmt').innerHTML = `<label>Spielart <select data-sf="gm">${opt(['x01', 'atc', 'cricket', 'shanghai'], f.gm || 'x01', v => GMN[v] || 'X01 (301/501/701)')}</select></label>` + (f.gm && f.gm !== 'x01' ? '' : `<label>Punkte <select data-sf="start">${opt([301, 501, 701], f.start)}</select></label><label>Ausspielen <select data-sf="dout">${opt([1, 0], f.dout ? 1 : 0, v => v ? 'Double-Out' : 'Single-Out')}</select></label><label>Spielmodus <select data-sf="legs">${opt([1, 2, 3, 4, 5, 6, 7], f.legs, v => 'Best of ' + (2 * v - 1))}</select></label><label>Dartbot <select data-sf="bot">${opt([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], f.bot || 0, v => v ? `Stufe ${v} (Ø ca. ${BOTAVG[v]})` : 'Kein Dartbot')}</select></label>`);
   const nn = S.sel.length + (BL ? 1 : 0), ok = duel ? nn === 2 && S.sel.length <= 2 : nn >= 2 && S.sel.length >= 1;
   $('sgo').disabled = !ok; $('shint').textContent = ok ? '' : (BL ? (duel ? 'Wähle genau 1 Spieler gegen den Dartbot.' : 'Wähle mindestens 1 Spieler gegen den Dartbot.') : duel ? 'Wähle genau 2 Spieler.' : 'Wähle mindestens 2 Spieler (oder einen Dartbot dazu).');
-  const done = Object.entries(S.sgs).filter(([, g]) => g.done).sort((a, b) => b[0] - a[0]);
-  $('shist').innerHTML = done.map(([, g]) => { const w = g.ls.indexOf(Math.max(...g.ls)); return `<div class="am"><span>${g.names.map((n, i) => (i === w ? '<b>' : '') + esc(n) + ' ' + g.ls[i] + (i === w ? '</b>' : '')).join(' · ')}</span><i>${esc(sfmt(g))}</i></div>`; }).join('') || '<i>Noch kein Spiel gespielt.</i>';
+  const done = Object.entries(S.sgs).filter(([, g]) => g.done && g.ls).sort((a, b) => b[0] - a[0]);
+  $('shist').innerHTML = done.map(([k, g]) => { const w = g.ls.indexOf(Math.max(...g.ls)); return `<div class="am"><span>${g.names.map((n, i) => (i === w ? '<b>' : '') + esc(n) + ' ' + g.ls[i] + (i === w ? '</b>' : '')).join(' · ')}</span><i>${esc(sfmt(g))}</i>${singleStat(k) ? `<button data-ms="s:${esc(k)}">📊 Statistik</button>` : ''}</div>`; }).join('') || '<i>Noch kein Spiel gespielt.</i>';
 }
 $('spick').onchange = e => { const i = +e.target.dataset.sp; S.sel = e.target.checked ? S.sel.concat(i) : S.sel.filter(x => x !== i); save(); render(); };
 $('sfmt').onchange = e => { const t = e.target, k = t.dataset.sf; if (!k) return; S.sf[k] = k === 'dout' ? t.value === '1' : k === 'gm' ? t.value : +t.value; if (k === 'bot' && S.mode === 'duel' && S.sf.bot) S.sel = S.sel.slice(0, 1); save(); if (k === 'gm' || k === 'bot') render(); };
@@ -1472,7 +1576,7 @@ function simMatch(m) {
 function simNew() { // neues Testturnier mit den gewählten Einstellungen
   ['winov', 'cer', 'evalp'].forEach(i => { const e = document.getElementById(i); if (e) e.remove(); });
   freeBoards();
-  const NP = SIM.np || 8; if (SIM.np > 0 || S.players.length < 3) S.players = DEMO.slice(0, NP).concat(Array.from({length: Math.max(0, NP - DEMO.length)}, (_, i) => 'Spieler ' + (DEMO.length + i + 1)));
+  const NP = SIM.np || 8; if (SIM.np > 0 || S.players.length < 3) S.demo = 1, S.players = DEMO.slice(0, NP).concat(Array.from({length: Math.max(0, NP - DEMO.length)}, (_, i) => 'Spieler ' + (DEMO.length + i + 1)));
   if (S.mode !== 'league') S.mode = 'groups';
   if (S.assign === 'manual') S.assign = 'random';
   S.groups = []; S.fx = []; S.order = []; S.lucky = []; S.gres = {}; S.kres = {}; S.mst = {}; S.mavg = {}; S.tb = {}; S.wd = []; S.wd0 = []; S.seq = []; S.cel = 0; S.phase = 'setup';
@@ -1546,7 +1650,7 @@ function pwGate(go) {
 if (/^#urk=/.test(location.hash)) urkView(); else if (BOARD) initBoard(); else pwGate(render);if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 // Browser-Zurück: einen Schritt in der App zurück statt die Seite zu verlassen
 function appBack() {
-  const ov = ['dsgn', 'statp', 'winov', 'evalp', 'cer'].map(i => document.getElementById(i)).find(e => e);
+  const ov = ['mstat', 'dsgn', 'statp', 'winov', 'evalp', 'cer'].map(i => document.getElementById(i)).find(e => e);
   if (ov) { ov.remove(); return; }
   if (document.getElementById('pwgate') || BOARD) return;
   if (OV || MD) { if (OV) OV = null; else MD = null; drawModal(); render(); return; }
@@ -1562,8 +1666,8 @@ const ARK = () => 'cvjm-arc-' + H.sport;
 function arcGet() { try { const a = JSON.parse(localStorage.getItem(ARK())); if (a && a.g && a.t) return a; } catch (e) {} return {g: {}, t: {}}; }
 function arcPut(a) { try { localStorage.setItem(ARK(), JSON.stringify(a)); } catch (e) {} cloudSave(); }
 function arcGame(id, p, ls, st) {
-  if (BOARD || !Array.isArray(st) || !p || p.some(ISBOT)) return;
-  const a = arcGet(), single = S.phase === 'single', k = S.tid + '|' + id + (single ? '|' + Date.now() : '');
+  if (BOARD || !Array.isArray(st) || !p) return;
+  const a = arcGet(), single = id[0] === 's', k = S.tid + '|' + id;
   a.g[k] = {ts: Date.now(), tid: S.tid, tn: single ? 'Freies Spiel' : (S.name.trim() || SP().name), fr: single ? 1 : 0, p, ls: ls || [], st};
   arcPut(a);
 }
@@ -1571,13 +1675,60 @@ function arcTour() {
   const {done, list} = ranking(); if (!done) return;
   const a = arcGet(); a.t[S.tid] = {ts: Date.now(), name: S.name.trim() || SP().name, n: S.players.length, list: list.slice(0, 8)}; arcPut(a);
 }
-function arcMerge(b) { if (!b || !b.g) return; const a = arcGet(); Object.assign(a.g, b.g); Object.assign(a.t, b.t || {}); arcPut(a); }
+function arcMerge(b) { if (!b || !b.g) return; const M = syLoad(); if (M.c[1]) { M.c = [Date.now(), 0]; sySave(M); } const a = arcGet(); Object.assign(a.g, b.g); Object.assign(a.t, b.t || {}); arcPut(a); }
+
+// ---------- Statistik zu einem einzelnen Spiel ----------
+function gameStats(id, p, d) { // nach jedem Spiel: für Turnier und Archiv merken
+  if (!Array.isArray(d.st)) return;
+  if (!p.some(ISBOT)) S.mst[id] = {p, st: d.st};
+  arcGame(id, p, d.ls || [d.a, d.b], d.st);
+}
+function tourStat(id) { // Spiel aus dem laufenden Turnier
+  const m = S.mst[id]; if (!m || !Array.isArray(m.st) || id[0] === 's') return null;
+  const r = (id[0] === 'g' ? S.gres : S.kres)[id.slice(2)] || {};
+  return {p: m.p, st: m.st, ls: [r.a, r.b].map(v => v == null ? '–' : v)};
+}
+function singleStat(key) { // Freies Spiel; ältere Spiele stehen nur im Archiv
+  const g = S.sgs[key]; if (!g) return null;
+  if (g.st || g.fs) return {p: g.names, ls: g.ls, st: g.st, fs: g.fs, t: sfmt(g), ts: +key};
+  const a = arcGet().g, k = Object.keys(a).find(k => k.startsWith(S.tid + '|s:' + key)); return k ? a[k] : null;
+}
+const msRow = (id, g) => `<div class="am"><span>${g.p.map((n, i) => esc(n) + ' <b>' + esc(g.ls[i] == null ? '–' : g.ls[i]) + '</b>').join(' · ')}</span><button data-ms="${esc(id)}">📊 Statistik</button></div>`;
+function gamesList(a, G, sel) { // alle gespeicherten Spiele, neueste zuerst
+  const in_ = new Set(G), mx = 20 * ((STF.n || 0) + 1);
+  const L = Object.entries(a.g).filter(([, g]) => in_.has(g) && (!sel || g.p.includes(sel.n))).sort((x, y) => y[1].ts - x[1].ts);
+  return `<section class="stc"><h3>Einzelne Spiele${sel ? ' · ' + esc(sel.n) : ''} <small>(${L.length})</small></h3><div class="mslist">${L.slice(0, mx).map(([k, g]) => `<small>${new Date(g.ts).toLocaleDateString('de-DE')} · ${esc(g.tn || '')}</small>` + msRow('a:' + k, g)).join('') || '<p class="stempty">Noch keine Spiele gespeichert.</p>'}</div>${L.length > mx ? '<button data-s="more">Mehr anzeigen</button>' : ''}</section>`;
+}
+function showMatch(g, again) {
+  const old = document.getElementById('mstat'); if (old) old.remove();
+  const fun = !g.st && g.fs, Q = fun ? g.fs : g.st || [], pc = (x, y) => y ? Math.round(x / y * 100) + ' %' : '–', n0 = k => [q => q[k] || 0, q => q[k] || 0];
+  const av = q => q.d ? q.t / q.d * 3 : q.n ? q.t / q.n : 0, f9 = q => q.fd ? q.f / q.fd * 3 : 0, f1 = v => v ? v.toFixed(1) : '–';
+  const R = fun ? [['Darts', q => q.d || 0, () => 0], ['Treffer', ...n0('h')], ['Trefferquote', q => pc(q.h, q.d), q => q.d ? q.h / q.d : 0]].concat(Q.some(q => q.s) ? [['Punkte', ...n0('s')]] : [])
+    : [['3-Dart-Average', q => f1(av(q)), av], ['First 9', q => f1(f9(q)), f9], ['Checkout', q => q.ca ? pc(q.ch, q.ca) + ` (${q.ch || 0}/${q.ca})` : '–', q => q.ca ? q.ch / q.ca : 0], ['180er', ...n0('m')], ['140+', ...n0('c4')], ['100+', ...n0('c1')],
+      ['Höchstes Finish', q => q.h || '–', q => q.h || 0], ['Bestes Leg', q => q.l ? q.l + ' Darts' : '–', q => q.l ? 1000 - q.l : 0], ['Darts gesamt', q => q.d || '–', () => 0]];
+  const ls = g.p.map((_, i) => g.ls && g.ls[i] != null ? g.ls[i] : '–'), top = Math.max(...ls.map(Number).filter(Number.isFinite), 0);
+  const d = document.createElement('div'); d.id = 'mstat';
+  d.innerHTML = `<div class="msc" role="dialog" aria-label="Statistik zum Spiel"><h2>📊 Statistik</h2>${g.t || g.ts ? `<p>${[g.t || g.tn, g.ts ? new Date(g.ts).toLocaleString('de-DE', {dateStyle: 'short', timeStyle: 'short'}) : ''].filter(Boolean).map(esc).join(' · ')}</p>` : ''}
+    <div class="mst"><table><tr><th></th>${g.p.map((n, i) => `<th>${top > 0 && +ls[i] === top && ls.filter(v => +v === top).length === 1 ? '🏆 ' : ''}${esc(n)}</th>`).join('')}</tr>${fun ? '' : `<tr class="lg"><td>Legs</td>${ls.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`}
+    ${R.map(([t, f, v]) => { const m = Math.max(...g.p.map((_, i) => v(Q[i] || {}))); return `<tr><td>${t}</td>${g.p.map((_, i) => `<td class="${m > 0 && v(Q[i] || {}) === m ? 'hi' : ''}">${f(Q[i] || {})}</td>`).join('')}</tr>`; }).join('')}</table></div>
+    <div class="msb">${again ? '<button data-x="again">Spiel öffnen / korrigieren</button>' : ''}<button class="red" data-x="1">Schließen</button></div></div>`;
+  d.onclick = e => { const b = e.target.closest('[data-x]'); if (b || e.target === d) { d.remove(); if (b && b.dataset.x === 'again') again(); } };
+  document.body.appendChild(d);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-ms]'); if (!b) return; const v = b.dataset.ms, id = v.slice(2);
+  const g = v[0] === 'a' ? arcGet().g[id] : v[0] === 'b' ? boardHist()[+id] : v[0] === 's' ? singleStat(id) : tourStat(v);
+  if (g) showMatch(g);
+});
+// Scheibe: die letzten Spiele bleiben auf dem iPad, auch nach dem Neuladen
+function boardHist() { try { const a = JSON.parse(localStorage.getItem('cvjm-bhist')); if (Array.isArray(a)) return a; } catch (e) {} return []; }
+function boardKeep(g) { try { localStorage.setItem('cvjm-bhist', JSON.stringify([g].concat(boardHist()).slice(0, 10))); } catch (e) {} }
 
 let STF = {tr: 'all', pl: '', so: 'avg'};
 function arcStats(a) { // Spielerwerte über alle (gefilterten) Spiele
-  const P = {}, G = Object.values(a.g).filter(g => STF.tr === 'all' || (STF.tr === 'fr' ? g.fr : String(g.tid) === STF.tr)).sort((x, y) => x.ts - y.ts);
+  const P = {}, G = Object.values(a.g).filter(g => STF.tr === 'all' || (STF.tr === 'fr' ? g.fr : STF.tr === 'bot' ? g.p.some(ISBOT) : STF.tr === 'nobot' ? !g.p.some(ISBOT) : String(g.tid) === STF.tr)).sort((x, y) => x.ts - y.ts);
   G.forEach(g => { const mx = Math.max(...g.ls.map(Number).filter(Number.isFinite), 0);
-    g.p.forEach((n, i) => { const q = g.st[i] || {}, x = P[n] = P[n] || {n, sp: 0, w: 0, t: 0, z: 0, d: 0, f: 0, fd: 0, ca: 0, ch: 0, m: 0, c4: 0, c1: 0, h: 0, l: 0, hist: []};
+    g.p.forEach((n, i) => { if (ISBOT(n)) return; const q = g.st[i] || {}, x = P[n] = P[n] || {n, sp: 0, w: 0, t: 0, z: 0, d: 0, f: 0, fd: 0, ca: 0, ch: 0, m: 0, c4: 0, c1: 0, h: 0, l: 0, hist: []};
       x.sp++; if (mx > 0 && +g.ls[i] === mx && g.ls.filter(v => +v === mx).length === 1) x.w++;
       x.t += q.t || 0; x.z += q.n || 0; x.d += q.d || 0; x.f += q.f || 0; x.fd += q.fd || 0; x.ca += q.ca || 0; x.ch += q.ch || 0;
       x.m += q.m || 0; x.c4 += q.c4 || 0; x.c1 += q.c1 || 0; x.h = Math.max(x.h, q.h || 0); if (q.l && (!x.l || q.l < x.l)) x.l = q.l;
@@ -1607,8 +1758,8 @@ function showStats() {
     L.sort((x, y) => (SO[STF.so] || SO.avg)(y) - (SO[STF.so] || SO.avg)(x));
     const kp = (v, l) => `<div class="stk"><b>${v}</b><span>${l}</span></div>`, f1 = v => v ? v.toFixed(1) : '–';
     const sel = STF.pl && P[STF.pl] ? P[STF.pl] : null, th = (k, l) => `<th data-so="${k}" class="${STF.so === k ? 'on' : ''}">${l}</th>`;
-    d.innerHTML = `<div class="evh"><div><h2>📊 Statistik</h2><p>Alle gespeicherten Spiele (ohne Dartbot und Testlauf) · ${G.length} Spiele</p></div><div class="evb">
-      <select data-st="tr"><option value="all">Alle Spiele</option><option value="fr"${STF.tr === 'fr' ? ' selected' : ''}>Nur Freies Spiel</option>${tids.map(([id, n]) => `<option value="${id}"${STF.tr === id ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
+    d.innerHTML = `<div class="evh"><div><h2>📊 Statistik</h2><p>Alle gespeicherten Spiele (ohne Testlauf) · ${G.length} Spiele</p></div><div class="evb">
+      <select data-st="tr"><option value="all">Alle Spiele</option><option value="fr"${STF.tr === 'fr' ? ' selected' : ''}>Nur Freies Spiel</option><option value="nobot"${STF.tr === 'nobot' ? ' selected' : ''}>Ohne Dartbot-Spiele</option><option value="bot"${STF.tr === 'bot' ? ' selected' : ''}>Nur gegen den Dartbot</option>${tids.map(([id, n]) => `<option value="${id}"${STF.tr === id ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
       <button data-s="exp">⬇ Exportieren</button><button data-s="imp">⬆ Importieren</button><button data-s="del" class="ghost">🗑 Archiv löschen</button><button data-s="x" class="red">Schließen</button></div></div>
       <div class="stkp">${kp(T.length, 'Turniere')}${kp(G.length, 'Spiele')}${kp(L.length, 'Spieler')}${kp(L.reduce((s, x) => s + x.m, 0), '180er')}${kp(L.length ? Math.max(...L.map(x => x.avg)).toFixed(1) : '–', 'Bester Ø')}${kp(L.length ? Math.max(...L.map(x => x.h)) || '–' : '–', 'Höchstes Finish')}</div>
       <div class="stgrid"><section class="stc"><h3>3-Dart-Average</h3>${svgBars(L.filter(x => x.avg).slice().sort((x, y) => y.avg - x.avg).slice(0, 12).map(x => [x.n, x.avg]), f1, '#d3202a')}</section>
@@ -1617,17 +1768,19 @@ function showStats() {
       <section class="stc"><h3>Turniersieger</h3>${T.length ? '<ol class="stw">' + T.map(([, t]) => `<li><b>🏆 ${esc((t.list.find(x => x.pl === 1) || {}).n || '–')}</b><span>${esc(t.name)} · ${new Date(t.ts).toLocaleDateString('de-DE')} · ${t.n} Spieler</span></li>`).join('') + '</ol>' : '<p class="stempty">Noch kein Turnier zu Ende gespielt.</p>'}</section></div>
       <section class="stc"><h3>Alle Spieler <small>(Spalte antippen zum Sortieren, Name antippen für Details)</small></h3><div class="sttw"><table class="stt"><thead><tr><th>Spieler</th>${th('sp', 'Spiele')}${th('w', 'Siegquote')}${th('avg', 'Ø')}${th('f9', 'First 9')}${th('co', 'Checkout')}${th('m', '180')}<th>140+</th><th>100+</th>${th('h', 'Höchstes Finish')}<th>Bestes Leg</th></tr></thead><tbody>
       ${L.map(x => `<tr class="${sel === x ? 'on' : ''}"><td><a href="#" data-pl="${esc(x.n)}">${esc(x.n)}</a></td><td>${x.sp}</td><td>${Math.round(x.wq)} % (${x.w})</td><td><b>${f1(x.avg)}</b></td><td>${f1(x.f9)}</td><td>${x.ca ? Math.round(x.co) + ' %' : '–'}</td><td>${x.m}</td><td>${x.c4}</td><td>${x.c1}</td><td>${x.h || '–'}</td><td>${x.l ? x.l + ' D' : '–'}</td></tr>`).join('') || '<tr><td colspan="11">Noch keine Spiele gespeichert.</td></tr>'}</tbody></table></div></section>
-      ${sel ? `<section class="stc"><h3>${esc(sel.n)} · Average-Verlauf</h3>${svgLine(sel.hist)}<div class="stkp">${kp(f1(sel.avg), 'Ø')}${kp(f1(sel.f9), 'First 9')}${kp(sel.ca ? Math.round(sel.co) + ' %' : '–', 'Checkout (' + sel.ch + '/' + sel.ca + ')')}${kp(sel.m, '180er')}${kp(sel.c4, '140+')}${kp(sel.c1, '100+')}${kp(sel.h || '–', 'Höchstes Finish')}${kp(sel.l ? sel.l + ' Darts' : '–', 'Bestes Leg')}</div></section>` : ''}`;
+      ${sel ? `<section class="stc" id="stpl"><h3>${esc(sel.n)} · Average-Verlauf</h3>${svgLine(sel.hist)}<div class="stkp">${kp(f1(sel.avg), 'Ø')}${kp(f1(sel.f9), 'First 9')}${kp(sel.ca ? Math.round(sel.co) + ' %' : '–', 'Checkout (' + sel.ch + '/' + sel.ca + ')')}${kp(sel.m, '180er')}${kp(sel.c4, '140+')}${kp(sel.c1, '100+')}${kp(sel.h || '–', 'Höchstes Finish')}${kp(sel.l ? sel.l + ' Darts' : '–', 'Bestes Leg')}</div></section>` : ''}
+      ${gamesList(a, G, sel)}`;
   };
   d.onchange = e => { if (e.target.dataset.st === 'tr') { STF.tr = e.target.value; draw(); } };
   d.onclick = e => {
     const so = e.target.closest('[data-so]'); if (so) { STF.so = so.dataset.so; draw(); return; }
-    const pl = e.target.closest('[data-pl]'); if (pl) { e.preventDefault(); STF.pl = STF.pl === pl.dataset.pl ? '' : pl.dataset.pl; draw(); if (STF.pl) setTimeout(() => d.scrollTo({top: d.scrollHeight, behavior: 'smooth'}), 50); return; }
+    const pl = e.target.closest('[data-pl]'); if (pl) { e.preventDefault(); STF.n = 0; STF.pl = STF.pl === pl.dataset.pl ? '' : pl.dataset.pl; draw(); if (STF.pl) setTimeout(() => { const v = d.querySelector('#stpl'); if (v) v.scrollIntoView({behavior: 'smooth'}); }, 50); return; }
     const b = e.target.closest('[data-s]'); if (!b) return; const s = b.dataset.s;
     if (s === 'x') d.remove();
+    else if (s === 'more') { STF.n = (STF.n || 0) + 1; draw(); }
     else if (s === 'exp') { const u = URL.createObjectURL(new Blob([JSON.stringify(arcGet())], {type: 'application/json'})), l = document.createElement('a'); l.href = u; l.download = 'statistik-' + H.sport + '-' + new Date().toISOString().slice(0, 10) + '.json'; l.click(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
     else if (s === 'imp') { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = () => { const f = i.files[0]; if (!f) return; f.text().then(x => { try { const o = JSON.parse(x); if (!o.g) throw 0; arcMerge(o); draw(); alert(Object.keys(o.g).length + ' Spiele importiert.'); } catch (er) { alert('Diese Datei ist keine Statistik-Datei.'); } }); }; i.click(); }
-    else if (s === 'del') { if (confirm('Wirklich das ganze Statistik-Archiv löschen?\nDas kann nicht rückgängig gemacht werden. Tipp: vorher ⬇ Exportieren.')) { arcPut({g: {}, t: {}}); STF.pl = ''; draw(); } }
+    else if (s === 'del') { if (confirm('Wirklich das ganze Statistik-Archiv löschen?\nDas kann nicht rückgängig gemacht werden. Tipp: vorher ⬇ Exportieren.')) { const M = syLoad(); M.c = [Date.now(), Date.now()]; sySave(M); arcPut({g: {}, t: {}}); STF.pl = ''; draw(); } }
   };
   draw();
 }
@@ -1650,5 +1803,6 @@ function renamePlayer(o, n) {
   Object.values(SES).forEach(x => { if (x.mi) x.mi = sw(x.mi); }); saveSes();
   DCW.forEach(w => { if (w.p) w.p = sw(w.p); });
   const a = arcGet(); Object.values(a.g).forEach(g => { g.p = sw(g.p); }); Object.values(a.t).forEach(t => { t.list = sw(t.list); }); arcPut(a);
+  const M = syLoad(); M.r.push([Date.now(), o, n]); sySave(M);
   save(); render(); return '';
 }

@@ -191,6 +191,12 @@ Er braucht `dart-turnier.html` im Ordner darüber (startet selbst einen lokalen 
 - **Wiederherstellen** (z. B. Rechner abgestürzt): auf irgendeinem Rechner die Seite öffnen → Dartturnier → ⚙ → „☁ Aus Cloud laden …“ → Code eingeben. Laufende Scheiben einfach neu verbinden.
 - Hinweis: Wer den 4-stelligen Code kennt, kann die Sicherung lesen (Spielernamen und Ergebnisse). Keine weiteren persönlichen Daten.
 
+## Abgleich zwischen Laptops
+
+- Spielernamen, freie Spiele und das Statistik-Archiv werden zwischen Laptops mit demselben Code abgeglichen (Firebase `/r/<code>/sync`). Das laufende Turnier wird nicht abgeglichen.
+- Einmal pro Laptop: Spielerliste → „Mit anderem Laptop verbinden“ → Code des ersten Laptops eingeben. Der Code steht dort unter der Spielerliste und in den Einstellungen bei „Andere Laptops“.
+- Gelöschte Namen und Umbenennungen gelten auf allen verbundenen Laptops. Test: `tests/sync.js`.
+
 ## Aufbau des Codes (für Änderungen)
 
 Die veröffentlichte Seite ist weiterhin **eine einzige Datei** (funktioniert auch offline per Doppelklick). Bearbeitet wird aber in `src/`, danach `python build.py` ausführen:
@@ -237,3 +243,7 @@ Ablauf: in `src/` ändern → `python build.py` → `cd tests && node e2e.js` �
 - 12 fertige Vorlagen, Zufall und eigene Designs zum Merken. Dazu eigene Farben und ein eigenes Hintergrundbild, das nur im Browser liegt und nicht hochgeladen wird. „Standard“ setzt alles zurück.
 - Speicher im Browser: `cvjm-design` (Auswahl), `cvjm-design-fav` (gemerkte Designs), `cvjm-bgimg` (Bild). Im Code: `DZ` (Optionen), `DTABS` (Reiter), `DVOR` (Vorlagen) in `src/app.js`. Test: `node tests/des.js`.
 - Titelschriften `src/fonts/t-*.woff2`: Bebas Neue, Anton, Russo One, Racing Sans One, Teko, Bangers, Orbitron, Black Ops One (OFL), Permanent Marker, Mountains of Christmas (Apache 2.0).
+
+## Automatische Dart-Erkennung (Scheibenbox)
+
+`scheibenbox/box.py` liest Würfe aus OpenDarts (freie Software, AGPL-3.0, läuft als eigenes Programm) und schickt sie unter dem Code der Scheibe an das iPad. Einrichtung und Einkaufsliste stehen in `ANLEITUNG-SCHEIBENBOX.md`. Test: `node auto.js` in `tests/`.

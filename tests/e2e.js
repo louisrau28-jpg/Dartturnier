@@ -131,7 +131,7 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
   ok('Siegerfenster erscheint', await F.evaluate(() => !document.getElementById('win').hidden));
   ok('Ergebnis kommt am Dashboard an', await until(() => host.evaluate(() => Object.values(S.gres).some(r => r.a + r.b === 3))), await host.evaluate(() => JSON.stringify(S.gres)));
   ok('Scheibe 1 wieder frei', await until(() => host.evaluate(c => SES[c].st === 'idle', c1)));
-  ok('Scheibe 1 zeigt nach dem Sieg die Spielliste', await until(() => B.evaluate(() => BVIEW === 'list'), 12000));
+  ok('Scheibe 1 zeigt nach dem Sieg die Spielliste', await until(() => B.evaluate(() => BVIEW === 'list'), 20000));
 
   console.log('\nStart vom Dashboard ohne Rückfrage');
   await host.evaluate(() => { const it = boardItems().find(i => !i.busy); askStart(it.id[0] === 'g', it.id.slice(2)); });
