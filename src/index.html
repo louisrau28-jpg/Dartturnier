@@ -54,7 +54,7 @@
       <label class="mode"><input type="radio" name="mode" value="groups"><span><b>Gruppenphase</b>Gruppen mit höchstens 5 Spielern, jeder gegen jeden. Danach KO-Runde.</span></label>
       <label class="mode"><input type="radio" name="mode" value="league"><span><b>Zufällige Gegner</b>Jeder Spieler bekommt zufällige Gegner, standardmäßig 2 Spiele pro Spieler. Die Besten der Tabelle (4, 8 oder 16) spielen die KO-Runde.</span></label>
       <label class="mode dmode"><input type="radio" name="mode" value="duel"><span><b>Eins gegen Eins</b>Ein einzelnes Spiel zwischen zwei Spielern, ohne Tabelle und KO-Runde.</span></label>
-      <label class="mode dmode"><input type="radio" name="mode" value="free"><span><b>Freies Spiel</b>Beliebig viele Spieler, X01 oder Spaßmodi (Around the Clock, Cricket, Shanghai), ganz ohne Turnier.</span></label>
+      <label class="mode dmode"><input type="radio" name="mode" value="free"><span><b>Trainingsmodus</b>Beliebig viele Spieler oder gegen den Dartbot, X01 mit Legs und Sets oder Spaßmodi (Around the Clock, Cricket, Shanghai), ganz ohne Turnier.</span></label>
     </div>
     </div>
     <div class="sp splay"><h2>Spieler <b id="pcount">0</b></h2>
@@ -98,13 +98,12 @@
 
   <section id="single" hidden>
     <div class="bar noprint"><button id="sback" class="ghost">Zurück zur Spielerliste</button></div>
-    <div class="gcard">
-      <h3 id="sh">Spiel zusammenstellen</h3>
-      <div id="spick" class="gms"></div>
-      <div id="sfmt" class="sfmt"></div>
-      <div class="pmadd" style="padding-bottom:16px"><button id="sgo" class="red" disabled>Spiel starten</button><span id="shint" style="align-self:center;color:#6b6656"></span></div>
+    <div class="tr">
+      <div class="sp"><h2 id="sh0">Trainingsmodus</h2><div id="sfmt"></div></div>
+      <div class="sp"><h2 id="sh">Spieler wählen</h2><div id="spick" class="tpl"></div></div>
+      <div class="tgo"><span id="shint"></span><button id="sgo" class="red" disabled>Spiel starten</button></div>
+      <div class="sp trh"><h2>Gespielte Spiele</h2><div id="shist" class="tli"></div></div>
     </div>
-    <div class="gcard" style="margin-top:18px"><h3>Gespielte Spiele</h3><div id="shist" class="gms"></div></div>
   </section>
 
   <section id="groups" hidden>

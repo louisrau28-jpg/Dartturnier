@@ -1,4 +1,4 @@
-// Dartbot: Freies Spiel allein gegen Stufe 3, Bot wirft selbst, Statistik ohne Bot
+// Dartbot: Trainingsmodus allein gegen Stufe 3, Bot wirft selbst, Statistik ohne Bot
 const {chromium}=require('playwright');const path=require('path');
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1366,height:900}});
 await ctx.addInitScript(()=>sessionStorage.setItem('cvjm-pw','c6f476b9f0ff469c3b107f73957f5b4724b1be73ea9aebf2868c25be79aff172'));

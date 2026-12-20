@@ -10,10 +10,10 @@ const h=await ctx.newPage();await h.goto(url);await h.evaluate(()=>localStorage.
 await h.locator('button',{hasText:'Dartturnier'}).first().click();
 for(const n of ['Louis','Max','Anna']){await h.locator('input[placeholder="Name des Spielers"]').fill(n);await h.locator('button',{hasText:/^Hinzufü/}).first().click();}
 await h.check('input[name=mode][value=free]');await h.click('#go');
-const start=async(sel,gm,bot)=>{await h.selectOption('[data-sf="gm"]',gm);if(bot!=null)await h.selectOption('[data-sf="bot"]',String(bot));for(const i of sel)await h.check(`[data-sp="${i}"]`);
+const start=async(sel,gm,bot)=>{await h.click(`[data-sf="gm"][data-v="${gm}"]`);if(bot!=null)await h.selectOption('[data-sf="bot"]',String(bot));for(const i of sel)await h.check(`[data-sp="${i}"]`);
   const [p]=await Promise.all([ctx.waitForEvent('page'),h.click('#sgo')]);await p.waitForSelector('#bull [data-b]');await p.click('#bull [data-b="0"]');return p};
 // gegen den Dartbot
-await h.selectOption('[data-sf="legs"]','1');
+await h.click('[data-sf="legs"][data-v="1"]');
 let p=await start([0],'x01',3);
 await p.evaluate(()=>{callout=()=>{};document.getElementById('walk').hidden=true;submit(180,{n:3});});
 await p.waitForFunction(()=>G.cur===0&&G.p[1].turns===1);await p.evaluate(()=>submit(180,{n:3}));

@@ -193,7 +193,7 @@ Er braucht `dart-turnier.html` im Ordner darüber (startet selbst einen lokalen 
 
 ## Abgleich zwischen Laptops
 
-- Spielernamen, freie Spiele und das Statistik-Archiv werden zwischen Laptops mit demselben Code abgeglichen (Firebase `/r/<code>/sync`). Das laufende Turnier wird nicht abgeglichen.
+- Spielernamen, Trainingsspiele und das Statistik-Archiv werden zwischen Laptops mit demselben Code abgeglichen (Firebase `/r/<code>/sync`). Das laufende Turnier wird nicht abgeglichen.
 - Einmal pro Laptop: Spielerliste → „Mit anderem Laptop verbinden“ → Code des ersten Laptops eingeben. Der Code steht dort unter der Spielerliste und in den Einstellungen bei „Andere Laptops“.
 - Gelöschte Namen und Umbenennungen gelten auf allen verbundenen Laptops. Test: `tests/sync.js`.
 

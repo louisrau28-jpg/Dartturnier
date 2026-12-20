@@ -102,6 +102,7 @@ h1{display:none}#newg,#rem{display:none!important}.row2{grid-template-columns:1f
 .sbm small{display:block;font-size:1rem;letter-spacing:.1em;font-weight:600}
 .sbm .lgs{display:flex;align-items:center;gap:12px;justify-content:center;font-size:2.6rem;font-weight:800;color:#fff;line-height:1.1}
 .sbm .lgs i{font-style:normal;font-size:1rem;letter-spacing:.1em;color:#c9cede;font-weight:600}
+.sbm .sts b{color:#ffd23f}.sbm .sts+.lgs{font-size:1.7rem}.sbm .sts~.lgs:not(.sts) b{opacity:.92}
 .sbm .lgs b.up{animation:tick .6s}
 .plg{font-weight:800;font-size:1.2rem}
 .sbp .co{color:#ffd23f;font-weight:800;font-size:1.2rem;letter-spacing:.04em;min-height:1.3em;margin:0}
@@ -213,7 +214,7 @@ html.fit .dline button{min-height:36px;padding:4px 10px}
   html.fit .flag{width:34px;height:23px}
   html.fit .tab{font-size:1.1rem;padding:2px 6px}
   html.fit .ring{width:min(19vh,28vw)}html.fit .ring .rem{font-size:min(7vh,10vw)}
-  html.fit .sbm .lgs{font-size:1.9rem}html.fit .sbm small{font-size:.8rem}
+  html.fit .sbm .lgs{font-size:1.9rem}html.fit .sbm .sts+.lgs{font-size:1.4rem}html.fit .sbm small{font-size:.8rem}
   html.fit .sbp .co{font-size:1rem;min-height:1.1em}
   html.fit #imode button,html.fit #mult button,html.fit #undo{min-height:34px;padding:3px}
   html.fit #mult{margin-top:4px}
@@ -394,7 +395,9 @@ html.botturn #undo{pointer-events:none;opacity:.45}
   <div id="names"></div>
   <label class="t">Startpunktzahl</label>
   <div class="seg" id="sg"></div>
-  <label class="t">Legs zum Sieg</label>
+  <label class="t">Sets zum Sieg (1 = ohne Sets)</label>
+  <div class="step"><button id="em" aria-label="Weniger Sets">−</button><b id="ev">1</b><button id="ep" aria-label="Mehr Sets">+</button></div>
+  <label class="t">Legs zum Sieg (bei Sets: pro Set)</label>
   <div class="step"><button id="lm" aria-label="Weniger Legs">−</button><b id="lv">3</b><button id="lp" aria-label="Mehr Legs">+</button></div>
   <label class="chk"><input type="checkbox" id="dout" checked>Double-Out</label>
   <button class="pri big" id="start">Spiel starten</button>
@@ -468,7 +471,7 @@ window.onerror=function(m,s,l){try{var d=document.createElement('div');d.style.c
 /*__CFG__*/
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let cfg={n:2,start:501,legs:3,dout:true,names:['Spieler 1','Spieler 2','Spieler 3','Spieler 4']},G=null,hist=[];
+let cfg={n:2,start:501,legs:3,sets:1,dout:true,names:['Spieler 1','Spieler 2','Spieler 3','Spieler 4']},G=null,hist=[];
 function save(){try{localStorage.setItem(DCFG.key,JSON.stringify({cfg,G,hist}))}catch(e){}
   try{if(G&&G.done===null)(window.opener||parent).postMessage({dc:'live',st:G.p.map(p=>({t:p.tot,n:p.turns,m:p.n180||0,h:p.hf||0,l:p.bl||0}))},'*')}catch(e){}} // Schnitt live ans Dashboard
 try{const s=JSON.parse(localStorage.getItem(DCFG.key));if(s){Object.assign(cfg,s.cfg);G=s.G||null;hist=s.hist||[]}}catch(e){}
@@ -513,7 +516,7 @@ function seg(el,vals,cur,fn){
 function renderSetup(){
   seg($('pc'),[1,2,3,4],cfg.n,v=>cfg.n=v);
   seg($('sg'),[301,501,701],cfg.start,v=>cfg.start=v);
-  $('lv').textContent=cfg.legs;$('dout').checked=cfg.dout;
+  $('lv').textContent=cfg.legs;$('ev').textContent=cfg.sets||1;$('dout').checked=cfg.dout;
   const nm=$('names');nm.innerHTML='';
   for(let i=0;i<cfg.n;i++){
     const inp=document.createElement('input');inp.type='text';inp.value=cfg.names[i];inp.maxLength=16;
@@ -523,10 +526,12 @@ function renderSetup(){
 }
 $('lm').onclick=()=>{cfg.legs=Math.max(1,cfg.legs-1);renderSetup();save()};
 $('lp').onclick=()=>{cfg.legs=Math.min(21,cfg.legs+1);renderSetup();save()};
+$('em').onclick=()=>{cfg.sets=Math.max(1,(cfg.sets||1)-1);renderSetup();save()};
+$('ep').onclick=()=>{cfg.sets=Math.min(13,(cfg.sets||1)+1);renderSetup();save()};
 $('dout').onchange=()=>{cfg.dout=$('dout').checked;save()};
 function begin(names){
-  G={c:{start:cfg.start,legs:cfg.legs,dout:cfg.dout},leg:1,starter:0,cur:0,done:null,
-     p:names.map(name=>({name,rem:cfg.start,legs:0,tot:0,turns:0,last:null}))};
+  G={c:{start:cfg.start,legs:cfg.legs,sets:cfg.sets||1,dout:cfg.dout},set:1,leg:1,starter:0,cur:0,done:null,
+     p:names.map(name=>({name,rem:cfg.start,legs:0,sets:0,lt:0,tot:0,turns:0,last:null}))};
   hist=[];DB=[];$('msg').textContent='';render();save();
   bullOff(G.p.map(p=>p.name),i=>{G.bo=1;G.starter=G.cur=i;render();save();walkOn();setTimeout(()=>callout([[G.p[i].name+' to throw first.',0.8,0.85],['Game on!',0.6,1.1]]),600)});
 }
@@ -539,6 +544,7 @@ function bullOff(names,fn){ // Ausbullen: jeder wirft einen Dart aufs Bull, wer 
 $('start').onclick=()=>begin(cfg.names.slice(0,cfg.n).map((n,i)=>n.trim()||'Spieler '+(i+1)));
 
 /* Spiellogik */
+const SETS=()=>G.c.sets>1; // p.legs zählt im laufenden Set, p.lt über das ganze Spiel
 function say(t,c){const m=$('msg');m.textContent=t;m.className=c||''}
 function submit(s,o){
   unpend();if(!G||G.done!==null)return;if(BOTLV(G.p[G.cur].name)&&!BOTGO)return;
@@ -557,9 +563,13 @@ function submit(s,o){
   if(bust){p.last='Bust';say(p.name+': Bust, die Aufnahme zählt nicht.','err')}
   else{p.tot+=s;p.rem=r;p.last=s;if(s===180)p.n180=(p.n180||0)+1;else if(s>=140)p.n140=(p.n140||0)+1;else if(s>=100)p.n100=(p.n100||0)+1;say(p.name+': '+s+' eingetragen.','ok')}
   if(win){
-    p.hf=Math.max(p.hf||0,s);p.coh=(p.coh||0)+1;p.bl=Math.min(p.bl||999,p.ld);p.legs++;
-    if(p.legs>=G.c.legs)G.done=G.cur;
-    else{G.leg++;G.starter=(G.starter+1)%G.p.length;G.p.forEach(q=>{q.rem=G.c.start;q.last=null;q.ld=0});G.cur=G.starter;say(p.name+' gewinnt das Leg.','ok')}
+    p.hf=Math.max(p.hf||0,s);p.coh=(p.coh||0)+1;p.bl=Math.min(p.bl||999,p.ld);p.legs++;p.lt=(p.lt||0)+1;FXQ.leg=G.leg;
+    const sw=SETS()&&p.legs>=G.c.legs;if(sw){p.sets++;FXQ.set=G.set}
+    if(sw?p.sets>=G.c.sets:p.legs>=G.c.legs)G.done=G.cur;
+    else if(sw){ // neues Set: Legs auf 0, das Set beginnt der Nächste nach dem, der das letzte Set begonnen hat
+      const N=G.p.length,ss=(((G.starter-G.leg+1)%N)+N)%N;G.set++;G.leg=1;G.starter=G.cur=(ss+1)%N;
+      G.p.forEach(q=>{q.rem=G.c.start;q.last=null;q.ld=0;q.legs=0});say(p.name+' gewinnt das Set.','ok');
+    }else{G.leg++;G.starter=(G.starter+1)%G.p.length;G.p.forEach(q=>{q.rem=G.c.start;q.last=null;q.ld=0});G.cur=G.starter;say(p.name+' gewinnt das Leg.','ok')}
   }else G.cur=(G.cur+1)%G.p.length;
   $('pts').value='';render();save();
 }
@@ -604,7 +614,7 @@ $('wun').onclick=()=>$('undo').onclick();
 function showSt(){
   const X=FUN?F:G;if(!X)return;const P=X.p,fq=p=>p.n?p.h/p.n*100:0;
   const R=FUN?[['DARTS',p=>p.n||0,()=>0],['TREFFER',p=>p.h||0,p=>p.h||0],['TREFFERQUOTE',p=>p.n?Math.round(fq(p))+' %':'–',fq]].concat(FUN==='atc'?[]:[['PUNKTE',p=>p.s,p=>p.s]])
-    :[['LEGS',p=>p.legs,p=>p.legs]].concat(SROWS.slice(0,-1),[['DARTS GESAMT',p=>p.darts||0,()=>0]]);
+    :(SETS()?[['SETS',p=>p.sets,p=>p.sets],['LEGS',p=>p.lt,p=>p.lt]]:[['LEGS',p=>p.legs,p=>p.legs]]).concat(SROWS.slice(0,-1),[['DARTS GESAMT',p=>p.darts||0,()=>0]]);
   $('stv').innerHTML='<div class="card"><h2>📊 Statistik</h2><div class="stw"><table><tr><th></th>'+P.map((p,i)=>'<th>'+(i===X.done?'🏆 ':'')+esc(p.name)+'</th>').join('')+'</tr>'
     +R.map(([t,f,v])=>{const m=Math.max(...P.map(v));return '<tr><td>'+t+'</td>'+P.map(p=>'<td class="'+(m>0&&v(p)===m?'hi':'')+'">'+f(p)+'</td>').join('')+'</tr>'}).join('')+'</table></div><button class="pri" id="stx">Schließen</button></div>';
   $('stv').hidden=false;$('stx').onclick=()=>{$('stv').hidden=true};
@@ -617,13 +627,13 @@ function render(){
   $('setup').hidden=!!G;$('game').hidden=!G;$('win').hidden=!(G&&G.done!==null);
   if(!G){stopMic();renderSetup();return}
   const g=G;
-  $('meta').textContent=g.c.start+' · '+(g.c.dout?'Double-Out':'Straight-Out')+' · Leg '+g.leg+' · first to '+g.c.legs;
+  $('meta').textContent=g.c.start+' · '+(g.c.dout?'Double-Out':'Straight-Out')+(SETS()?' · Set '+g.set+' · Leg '+g.leg+' · first to '+g.c.sets+' Sets, je '+g.c.legs+' Legs':' · Leg '+g.leg+' · first to '+g.c.legs);
   sbRender(g);
   $('turn').textContent=g.p[g.cur].name+' ist dran';
   if(g.done!==null){
     stopMic();const w=g.p[g.done];
     $('wt').textContent='🏆 '+w.name+' gewinnt das Match';
-    $('ws').textContent=g.p.map(p=>p.name+' '+p.legs).join(', ')+' Legs';try{(window.opener||parent).postMessage({dc:'done',a:g.p[0].legs,b:g.p[1].legs,ls:g.p.map(p=>p.legs),st:g.p.map(p=>({t:p.tot,n:p.turns,m:p.n180||0,h:p.hf||0,l:p.bl||0,d:p.darts||0,f:p.f9t||0,fd:p.f9d||0,ca:p.coa||0,ch:p.coh||0,c4:p.n140||0,c1:p.n100||0}))},'*')}catch(e){}
+    const R=SETS()?p=>p.sets:p=>p.legs;$('ws').textContent=g.p.map(p=>p.name+' '+R(p)).join(', ')+(SETS()?' Sets · Legs '+g.p.map(p=>p.lt).join(' : '):' Legs');try{(window.opener||parent).postMessage({dc:'done',a:R(g.p[0]),b:R(g.p[1]),ls:g.p.map(R),st:g.p.map(p=>({...(SETS()?{lg:p.lt}:{}),t:p.tot,n:p.turns,m:p.n180||0,h:p.hf||0,l:p.bl||0,d:p.darts||0,f:p.f9t||0,fd:p.f9d||0,ca:p.coa||0,ch:p.coh||0,c4:p.n140||0,c1:p.n100||0}))},'*')}catch(e){}
   }else if(matchMedia('(pointer:fine)').matches&&!document.documentElement.classList.contains('fit'))$('pts').focus({preventScroll:true});
   renderDarts();
   if(FXQ){const q=FXQ;FXQ=null;runFx(q)}
@@ -742,7 +752,7 @@ function sbBuild(g){
   const col=(p,i)=>'<div class="sbp" id="sp'+i+'"><span class="flag" aria-hidden="true">'+FLAGS[flagOf(i)]+'</span><div class="tab">'+esc(p.name)+'</div>'
     +(two?'<div class="rw">'+(i?'':CH):'')+'<div class="ring"><svg viewBox="0 0 120 120"><circle class="rb" cx="60" cy="60" r="52"/><circle class="ra" cx="60" cy="60" r="52" stroke-dasharray="'+RC+'" stroke-dashoffset="'+RC+'"/></svg><b class="rem"></b><i class="dart">'+DART2+'</i></div>'
     +(two?(i?CH:'')+'</div><p class="cko no"></p>':'<div class="plg"></div><p class="co"></p><p class="st"></p>')+'</div>';
-  return '<div class="sb '+(two?'n2':'nx')+'" style="--n:'+g.p.length+'">'+(two?col(g.p[0],0)+'<div class="sbm"><small id="sft"></small><div class="lgs"><b id="sl0"></b><i>LEGS</i><b id="sl1"></b></div><small id="slg"></small></div>'+col(g.p[1],1)+'<div class="sbf" id="sbf"></div><div class="sbs">'+SROWS.map((x,k)=>'<span id="s'+k+'_0"></span><i>'+x[0]+'</i><span id="s'+k+'_1"></span>').join('')+'</div>':g.p.map(col).join(''))+'</div>';
+  return '<div class="sb '+(two?'n2':'nx')+'" style="--n:'+g.p.length+'">'+(two?col(g.p[0],0)+'<div class="sbm"><small id="sft"></small>'+(g.c.sets>1?'<div class="lgs sts"><b id="se0"></b><i>SETS</i><b id="se1"></b></div>':'')+'<div class="lgs"><b id="sl0"></b><i>LEGS</i><b id="sl1"></b></div><small id="slg"></small></div>'+col(g.p[1],1)+'<div class="sbf" id="sbf"></div><div class="sbs">'+SROWS.map((x,k)=>'<span id="s'+k+'_0"></span><i>'+x[0]+'</i><span id="s'+k+'_1"></span>').join('')+'</div>':g.p.map(col).join(''))+'</div>';
 }
 function tween(el,v,ms){
   const from=el.dataset.v===undefined?null:+el.dataset.v;el.dataset.v=v;
@@ -766,10 +776,10 @@ function sbRender(g){
     if(g.p.length===2){const c2=el.querySelector('.cko');c2.textContent=co;c2.classList.toggle('no',!co);return}
     el.querySelector('.co').textContent=co?'FINISH '+co:'';
     el.querySelector('.st').textContent=(g.p.length===2?'':'Ø '+(p.darts?AVG(p).toFixed(1):'–')+' · F9 '+(p.f9d?F9(p).toFixed(1):'–')+' · CO '+(p.coa?Math.round(COQ(p))+'%':'–')+' · ')+'ZULETZT '+(p.last===null?'–':p.last);
-    const pl=el.querySelector('.plg');if(pl)pl.textContent=p.legs+' / '+g.c.legs+' LEGS';
+    const pl=el.querySelector('.plg');if(pl)pl.textContent=(SETS()?p.sets+' / '+g.c.sets+' SETS · ':'')+p.legs+' / '+g.c.legs+' LEGS';
   });
   if(g.p.length===2)SROWS.forEach((x,k)=>{const a=x[2](g.p[0]),b=x[2](g.p[1]);[0,1].forEach(i=>{const el=$('s'+k+'_'+i);setTxt(el,x[1](g.p[i]));el.classList.toggle('hi',(i?b>a:a>b))})});
-  if(g.p.length===2){setTxt($('sl0'),g.p[0].legs);setTxt($('sl1'),g.p[1].legs);$('sft').textContent='FIRST TO '+g.c.legs;$('slg').textContent='LEG '+g.leg;$('sbf').textContent=g.c.start+' · '+(g.c.dout?'DOUBLE-OUT':'STRAIGHT-OUT')+' · LEG '+g.leg+' · BEST OF '+(2*g.c.legs-1)}
+  if(g.p.length===2){setTxt($('sl0'),g.p[0].legs);setTxt($('sl1'),g.p[1].legs);const E=SETS();if(E){setTxt($('se0'),g.p[0].sets);setTxt($('se1'),g.p[1].sets)}$('sft').textContent='FIRST TO '+(E?g.c.sets+' SETS':g.c.legs);$('slg').textContent=(E?'SET '+g.set+' · ':'')+'LEG '+g.leg;$('sbf').textContent=g.c.start+' · '+(g.c.dout?'DOUBLE-OUT':'STRAIGHT-OUT')+(E?' · BEST OF '+(2*g.c.sets-1)+' SETS · JE BEST OF '+(2*g.c.legs-1)+' LEGS':' · LEG '+g.leg+' · BEST OF '+(2*g.c.legs-1))}
 }
 function bigFx(t,c){if(RM.matches)return;const d=document.createElement('div');d.className='fx '+(c||'');d.innerHTML='<b>'+t+'</b>';document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
 function show180(n){if(RM.matches){bigFx('180','gold');return}
@@ -788,13 +798,13 @@ function runFx(q){
   const el=$('sp'+q.i),p=G.p[q.i];if(!el)return;
   if(q.bust){el.classList.remove('bust');void el.offsetWidth;el.classList.add('bust');bigFx('Bust')}
   else if(!RM.matches){const r=el.querySelector('.ring'),d=document.createElement('span');d.className='pop';d.textContent=q.s?'−'+q.s:'0';r.appendChild(d);setTimeout(()=>d.remove(),1400)}
-  if(q.win){if(G.done!==null)gameShot(p.name);else bigFx('Game shot','gold')}else if(!q.bust&&q.s===180)show180(p.name);else if(!q.bust&&q.s>=140)bigFx(q.s);
+  if(q.win){if(G.done!==null)gameShot(p.name);else bigFx(q.set?'Set '+q.set:'Game shot','gold')}else if(!q.bust&&q.s===180)show180(p.name);else if(!q.bust&&q.s>=140)bigFx(q.s);
   const ORD=['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth','thirteenth'];
   const P=[]; // [Text, Tempo, Tonhöhe]
   if(q.bust||(!q.win&&q.s===0))P.push(['No score!',0.7,0.8]);
-  else if(q.win){const n=G.p.reduce((a,x)=>a+x.legs,0);
+  else if(q.win){const n=q.set||q.leg;
     P.push(['Game shot!',0.62,1.05]);
-    P.push(G.done!==null?['and the match!',0.55,1.1]:['and the '+(ORD[n-1]||'next')+' leg!',0.6,1.0]);
+    P.push(G.done!==null?['and the match!',0.55,1.1]:['and the '+(ORD[n-1]||'next')+(q.set?' set!':' leg!'),0.6,1.0]);
     P.push([p.name+'!',0.75,0.9]);
     if(G.done===null)P.push([G.p[G.cur].name+', to throw first.',0.8,0.85],['Game on!',0.6,1.1]);}
   else if(q.s===180)P.push(['One hundred',0.72,0.8],['and',0.7,0.8],['eighty!',0.3,1.35]);
@@ -1100,7 +1110,7 @@ setInterval(()=>{if(ADM){adChip();adRun()}},500);
 $('gear').onclick=()=>{const h=$('set').hidden;$('set').hidden=!h;$('gear').setAttribute('aria-expanded',String(h))};
 document.addEventListener('click',e=>{if(!e.target.closest('#set,#gear')){$('set').hidden=true;$('gear').setAttribute('aria-expanded','false')}});
 renderMode();
-try{if(FUN)funInit();else if(!G){Object.assign(cfg,{n:2,start:DCFG.start,legs:DCFG.legs,dout:DCFG.dout});begin(DCFG.names)}else{render();if(!G.bo&&!hist.length&&G.done===null)bullOff(G.p.map(p=>p.name),i=>{G.bo=1;G.starter=G.cur=i;render();save()})}}catch(e){G=null;hist=[];Object.assign(cfg,{n:2,start:DCFG.start,legs:DCFG.legs,dout:DCFG.dout});begin(DCFG.names)} // gespeicherter Stand kaputt: neu beginnen
+try{if(FUN)funInit();else if(!G){Object.assign(cfg,{n:2,start:DCFG.start,legs:DCFG.legs,sets:DCFG.sets||1,dout:DCFG.dout});begin(DCFG.names)}else{render();if(!G.bo&&!hist.length&&G.done===null)bullOff(G.p.map(p=>p.name),i=>{G.bo=1;G.starter=G.cur=i;render();save()})}}catch(e){G=null;hist=[];Object.assign(cfg,{n:2,start:DCFG.start,legs:DCFG.legs,sets:DCFG.sets||1,dout:DCFG.dout});begin(DCFG.names)} // gespeicherter Stand kaputt: neu beginnen
 </script>
 </body>
 </html>

@@ -9,7 +9,7 @@ await p.locator('button',{hasText:'Dartturnier'}).first().click();
 ok('im Turnier',await p.evaluate(()=>H.view==='sport'));
 await p.locator('input[placeholder="Name des Spielers"]').fill('A');await p.locator('button',{hasText:/^Hinzufü/}).first().click();
 await p.check('input[name=mode][value=free]');await p.click('#go');
-ok('Freies Spiel',await p.evaluate(()=>S.phase==='single'));
+ok('Trainingsmodus',await p.evaluate(()=>S.phase==='single'));
 await p.goBack();await p.waitForTimeout(300);ok('Zurück → Spielerliste',await p.evaluate(()=>S.phase==='setup'&&location.href.startsWith('file')));
 await p.goBack();await p.waitForTimeout(300);ok('Zurück → Startseite',await p.evaluate(()=>H.view==='hub'));
 await p.goBack();await p.waitForTimeout(300);ok('Zurück auf Startseite bleibt',await p.evaluate(()=>location.href.startsWith('file')&&H.view==='hub'));
