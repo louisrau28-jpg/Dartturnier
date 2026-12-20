@@ -525,6 +525,7 @@ document.addEventListener('change', e => {
   if (!isG && compute()[r0][m0].w !== w0) { // Sieger geändert: Folgespiele zurücksetzen
     let mm = m0; for (let rr = r0 + 1; rr < Math.log2(S.order.length); rr++) { mm >>= 1; delete S.kres[rr + '-' + mm]; delete S.mst['k:' + rr + '-' + mm]; }
   }
+  arcHand((isG ? 'g:' : 'k:') + key, isG, key, res[key]);
   save(); setTimeout(render, 0);
 });
 
@@ -1103,7 +1104,7 @@ function syMerge(A, B) {
   const un = (x, y, t) => { const r = {}; new Set(Object.keys(x || {}).concat(Object.keys(y || {}))).forEach(k => { r[k] = syPick((x || {})[k], (y || {})[k], t); }); return r; };
   const R = {n: un(A.n, B.n, v => v[0] + v[1] / 2), c: syPick(A.c, B.c || [0, 0], v => v[0])};
   R.r = [...new Set((A.r || []).concat(B.r || []).map(x => JSON.stringify(x)))].map(x => JSON.parse(x)).sort((x, y) => x[0] - y[0] || (x[1] < y[1] ? -1 : 1));
-  const nm = (n, ts) => { R.r.forEach(([t, o, w]) => { if (ts < t && n === o) n = w; }); return n; }; // Umbenennungen auch in älteren Spielen anderer Geräte
+  const nm = (n, ts) => { R.r.forEach(([t, o, w]) => { if (ts < t && nkey(n) === nkey(o)) n = w; }); return n; }; // Umbenennungen auch in älteren Spielen anderer Geräte
   const fix = (o, f) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, f(k, v)]));
   const fg = x => fix(x, (k, v) => Object.assign({}, v, {names: v.names.map(n => nm(n, +k))})), fa = x => fix(x, (k, v) => Object.assign({}, v, {p: v.p.map(n => nm(n, v.ts))})), ft = x => fix(x, (k, v) => Object.assign({}, v, {list: (v.list || []).map(p => Object.assign({}, p, {n: nm(p.n, v.ts)}))}));
   const cut = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v.ts > R.c[1]));
@@ -1673,10 +1674,28 @@ window.addEventListener('popstate', () => { appBack(); try { history.pushState({
 const ARK = () => 'cvjm-arc-' + H.sport;
 function arcGet() { try { const a = JSON.parse(localStorage.getItem(ARK())); if (a && a.g && a.t) return a; } catch (e) {} return {g: {}, t: {}}; }
 function arcPut(a) { try { localStorage.setItem(ARK(), JSON.stringify(a)); } catch (e) {} cloudSave(); }
-function arcGame(id, p, ls, st) {
-  if (BOARD || !Array.isArray(st) || !p) return;
+// Gleicher Name = gleicher Spieler, auch bei anderer Groß-/Kleinschreibung oder Leerzeichen
+const nkey = n => String(n).normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+function arcAll() { // Archiv für die Anzeige: ohne gelöschte Einträge, dazu ältere Spaßmodus-Spiele, die nur in der Trainingsliste stehen
+  const a = arcGet(), g = Object.fromEntries(Object.entries(a.g).filter(([, v]) => !v.x && v.p && v.ls)), da = new Set(Object.keys(a.g).map(k => k.split('|s:')[1])), cut = syLoad().c[1];
+  Object.entries(S.sgs || {}).forEach(([k, v]) => { if (v.done && v.ls && v.fs && !da.has(k) && +k > cut) g['|s:' + k] = {ts: +k, tid: 0, fr: 1, p: v.names, ls: v.ls, st: [], fs: v.fs, t: GMN[v.gm] || ''}; });
+  return {g, t: a.t};
+}
+function arcHand(id, isG, key, r) { // von Hand eingetragenes Turnier-Ergebnis: zählt als Spiel und Sieg, aber ohne Würfe
+  if (BOARD || !SP().counter || S.demo || S.simu) return;
+  const a = arcGet(), k = S.tid + '|' + id, old = a.g[k]; let p;
+  if (isG) { const [gi, i, j] = key.split(':').map(Number); p = [S.groups[gi][i], S.groups[gi][j]]; } else { const [rr, m] = key.split('-').map(Number), x = compute()[rr][m]; p = [x.a, x.b]; }
+  if (okG(r) && p[0] && p[1]) {
+    const same = old && !old.x && old.p.join('|') === p.join('|');
+    a.g[k] = Object.assign({tid: S.tid, tn: S.name.trim() || SP().name, fr: 0, p, st: []}, same ? old : {}, {ts: Date.now(), ls: [r.a, r.b]});
+  } else if (old && !old.x && !old.st.length) a.g[k] = {ts: Date.now(), tid: S.tid, tn: old.tn, fr: 0, p: old.p, ls: [], st: [], x: 1}; // Eintrag wieder gelöscht
+  else return;
+  arcPut(a);
+}
+function arcGame(id, p, ls, st, fs, t) {
+  if (BOARD || !(Array.isArray(st) || Array.isArray(fs)) || !p) return;
   const a = arcGet(), single = id[0] === 's', k = S.tid + '|' + id;
-  a.g[k] = {ts: Date.now(), tid: S.tid, tn: single ? 'Trainingsmodus' : (S.name.trim() || SP().name), fr: single ? 1 : 0, p, ls: ls || [], st};
+  a.g[k] = {ts: Date.now(), tid: S.tid, tn: single ? 'Trainingsmodus' : (S.name.trim() || SP().name), fr: single ? 1 : 0, p, ls: ls || [], st: st || []}; if (fs) { a.g[k].fs = fs; a.g[k].t = t || ''; }
   arcPut(a);
 }
 function arcTour() {
@@ -1687,7 +1706,7 @@ function arcMerge(b) { if (!b || !b.g) return; const M = syLoad(); if (M.c[1]) {
 
 // ---------- Statistik zu einem einzelnen Spiel ----------
 function gameStats(id, p, d) { // nach jedem Spiel: für Turnier und Archiv merken
-  if (!Array.isArray(d.st)) return;
+  if (!Array.isArray(d.st)) { if (Array.isArray(d.fs)) arcGame(id, p, d.ls || [d.a, d.b], null, d.fs, GMN[d.gm]); return; }
   if (!p.some(ISBOT)) S.mst[id] = {p, st: d.st};
   arcGame(id, p, d.ls || [d.a, d.b], d.st);
 }
@@ -1702,15 +1721,15 @@ function singleStat(key) { // Trainingsmodus; ältere Spiele stehen nur im Archi
   const a = arcGet().g, k = Object.keys(a).find(k => k.startsWith(S.tid + '|s:' + key)); return k ? a[k] : null;
 }
 const arcName = g => g.fr ? 'Trainingsmodus' : g.tn || ''; // ältere Einträge heißen im Speicher noch „Freies Spiel“
-const msRow = (id, g) => `<div class="am"><span>${g.p.map((n, i) => esc(n) + ' <b>' + esc(g.ls[i] == null ? '–' : g.ls[i]) + '</b>').join(' · ')}</span><button data-ms="${esc(id)}">📊 Statistik</button></div>`;
+const msRow = (id, g) => `<div class="am"><span>${g.p.map((n, i) => esc(n) + ' <b>' + esc(g.ls[i] == null ? '–' : g.ls[i]) + '</b>').join(' · ')}</span>${(g.st && g.st.length) || g.fs ? `<button data-ms="${esc(id)}">📊 Statistik</button>` : '<i>von Hand eingetragen</i>'}</div>`;
 function gamesList(a, G, sel) { // alle gespeicherten Spiele, neueste zuerst
   const in_ = new Set(G), mx = 20 * ((STF.n || 0) + 1);
-  const L = Object.entries(a.g).filter(([, g]) => in_.has(g) && (!sel || g.p.includes(sel.n))).sort((x, y) => y[1].ts - x[1].ts);
+  const L = Object.entries(a.g).filter(([, g]) => in_.has(g) && (!sel || g.p.some(n => nkey(n) === nkey(sel.n)))).sort((x, y) => y[1].ts - x[1].ts);
   return `<section class="stc"><h3>Einzelne Spiele${sel ? ' · ' + esc(sel.n) : ''} <small>(${L.length})</small></h3><div class="mslist">${L.slice(0, mx).map(([k, g]) => `<small>${new Date(g.ts).toLocaleDateString('de-DE')} · ${esc(arcName(g))}</small>` + msRow('a:' + k, g)).join('') || '<p class="stempty">Noch keine Spiele gespeichert.</p>'}</div>${L.length > mx ? '<button data-s="more">Mehr anzeigen</button>' : ''}</section>`;
 }
 function showMatch(g, again) {
   const old = document.getElementById('mstat'); if (old) old.remove();
-  const fun = !g.st && g.fs, Q = fun ? g.fs : g.st || [], pc = (x, y) => y ? Math.round(x / y * 100) + ' %' : '–', n0 = k => [q => q[k] || 0, q => q[k] || 0];
+  const fun = g.fs && !(g.st && g.st.length), Q = fun ? g.fs : g.st || [], pc = (x, y) => y ? Math.round(x / y * 100) + ' %' : '–', n0 = k => [q => q[k] || 0, q => q[k] || 0];
   const av = q => q.d ? q.t / q.d * 3 : q.n ? q.t / q.n : 0, f9 = q => q.fd ? q.f / q.fd * 3 : 0, f1 = v => v ? v.toFixed(1) : '–';
   const ST = !fun && Q.some(q => q && q.lg != null); // Spiel mit Sets: Ergebnis in Sets, Legs extra
   const R = fun ? [['Darts', q => q.d || 0, () => 0], ['Treffer', ...n0('h')], ['Trefferquote', q => pc(q.h, q.d), q => q.d ? q.h / q.d : 0]].concat(Q.some(q => q.s) ? [['Punkte', ...n0('s')]] : [])
@@ -1727,7 +1746,7 @@ function showMatch(g, again) {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-ms]'); if (!b) return; const v = b.dataset.ms, id = v.slice(2);
-  const g = v[0] === 'a' ? arcGet().g[id] : v[0] === 'b' ? boardHist()[+id] : v[0] === 's' ? singleStat(id) : tourStat(v);
+  const g = v[0] === 'a' ? arcAll().g[id] : v[0] === 'b' ? boardHist()[+id] : v[0] === 's' ? singleStat(id) : tourStat(v);
   if (g) showMatch(g);
 });
 // Scheibe: die letzten Spiele bleiben auf dem iPad, auch nach dem Neuladen
@@ -1738,8 +1757,8 @@ let STF = {tr: 'all', pl: '', so: 'avg'};
 function arcStats(a) { // Spielerwerte über alle (gefilterten) Spiele
   const P = {}, G = Object.values(a.g).filter(g => STF.tr === 'all' || (STF.tr === 'fr' ? g.fr : STF.tr === 'bot' ? g.p.some(ISBOT) : STF.tr === 'nobot' ? !g.p.some(ISBOT) : String(g.tid) === STF.tr)).sort((x, y) => x.ts - y.ts);
   G.forEach(g => { const mx = Math.max(...g.ls.map(Number).filter(Number.isFinite), 0);
-    g.p.forEach((n, i) => { if (ISBOT(n)) return; const q = g.st[i] || {}, x = P[n] = P[n] || {n, sp: 0, w: 0, t: 0, z: 0, d: 0, f: 0, fd: 0, ca: 0, ch: 0, m: 0, c4: 0, c1: 0, h: 0, l: 0, hist: []};
-      x.sp++; if (mx > 0 && +g.ls[i] === mx && g.ls.filter(v => +v === mx).length === 1) x.w++;
+    g.p.forEach((n, i) => { if (ISBOT(n)) return; const q = g.st[i] || {}, k = nkey(n), x = P[k] = P[k] || {n, sp: 0, tr: 0, w: 0, t: 0, z: 0, d: 0, f: 0, fd: 0, ca: 0, ch: 0, m: 0, c4: 0, c1: 0, h: 0, l: 0, hist: []};
+      x.n = n; x.sp++; if (g.fr) x.tr++; if (mx > 0 && +g.ls[i] === mx && g.ls.filter(v => +v === mx).length === 1) x.w++;
       x.t += q.t || 0; x.z += q.n || 0; x.d += q.d || 0; x.f += q.f || 0; x.fd += q.fd || 0; x.ca += q.ca || 0; x.ch += q.ch || 0;
       x.m += q.m || 0; x.c4 += q.c4 || 0; x.c1 += q.c1 || 0; x.h = Math.max(x.h, q.h || 0); if (q.l && (!x.l || q.l < x.l)) x.l = q.l;
       const av = q.d ? q.t / q.d * 3 : q.n ? q.t / q.n : 0; if (av) x.hist.push({ts: g.ts, v: av}); }); });
@@ -1762,13 +1781,13 @@ function showStats() {
   OV = null; drawModal(); const old = document.getElementById('statp'); if (old) old.remove();
   const d = document.createElement('div'); d.id = 'statp'; document.body.appendChild(d);
   const draw = () => {
-    const a = arcGet(), {P, G} = arcStats(a), L = Object.values(P).filter(x => x.sp), T = Object.entries(a.t).sort((x, y) => y[1].ts - x[1].ts);
+    const a = arcAll(), {P, G} = arcStats(a), L = Object.values(P).filter(x => x.sp), T = Object.entries(a.t).sort((x, y) => y[1].ts - x[1].ts);
     const tids = [...new Set(Object.values(a.g).filter(g => !g.fr).map(g => String(g.tid)))].map(id => { const g = Object.values(a.g).find(x => String(x.tid) === id); return [id, (a.t[id] ? a.t[id].name : g.tn) + ' · ' + new Date(g.ts).toLocaleDateString('de-DE')]; });
     const SO = {avg: x => x.avg, f9: x => x.f9, co: x => x.co, m: x => x.m, w: x => x.wq, sp: x => x.sp, h: x => x.h};
     L.sort((x, y) => (SO[STF.so] || SO.avg)(y) - (SO[STF.so] || SO.avg)(x));
     const kp = (v, l) => `<div class="stk"><b>${v}</b><span>${l}</span></div>`, f1 = v => v ? v.toFixed(1) : '–';
-    const sel = STF.pl && P[STF.pl] ? P[STF.pl] : null, th = (k, l) => `<th data-so="${k}" class="${STF.so === k ? 'on' : ''}">${l}</th>`;
-    d.innerHTML = `<div class="evh"><div><h2>📊 Statistik</h2><p>Alle gespeicherten Spiele (ohne Testlauf) · ${G.length} Spiele</p></div><div class="evb">
+    const sel = STF.pl && P[nkey(STF.pl)] || null, th = (k, l) => `<th data-so="${k}" class="${STF.so === k ? 'on' : ''}">${l}</th>`;
+    d.innerHTML = `<div class="evh"><div><h2>📊 Statistik</h2><p>Turnier und Training zusammen, gleicher Name zählt als ein Spieler (ohne Testlauf) · ${G.length} Spiele</p></div><div class="evb">
       <select data-st="tr"><option value="all">Alle Spiele</option><option value="fr"${STF.tr === 'fr' ? ' selected' : ''}>Nur Trainingsmodus</option><option value="nobot"${STF.tr === 'nobot' ? ' selected' : ''}>Ohne Dartbot-Spiele</option><option value="bot"${STF.tr === 'bot' ? ' selected' : ''}>Nur gegen den Dartbot</option>${tids.map(([id, n]) => `<option value="${id}"${STF.tr === id ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
       <button data-s="exp">⬇ Exportieren</button><button data-s="imp">⬆ Importieren</button><button data-s="del" class="ghost">🗑 Archiv löschen</button><button data-s="x" class="red">Schließen</button></div></div>
       <div class="stkp">${kp(T.length, 'Turniere')}${kp(G.length, 'Spiele')}${kp(L.length, 'Spieler')}${kp(L.reduce((s, x) => s + x.m, 0), '180er')}${kp(L.length ? Math.max(...L.map(x => x.avg)).toFixed(1) : '–', 'Bester Ø')}${kp(L.length ? Math.max(...L.map(x => x.h)) || '–' : '–', 'Höchstes Finish')}</div>
@@ -1778,7 +1797,7 @@ function showStats() {
       <section class="stc"><h3>Turniersieger</h3>${T.length ? '<ol class="stw">' + T.map(([, t]) => `<li><b>🏆 ${esc((t.list.find(x => x.pl === 1) || {}).n || '–')}</b><span>${esc(t.name)} · ${new Date(t.ts).toLocaleDateString('de-DE')} · ${t.n} Spieler</span></li>`).join('') + '</ol>' : '<p class="stempty">Noch kein Turnier zu Ende gespielt.</p>'}</section></div>
       <section class="stc"><h3>Alle Spieler <small>(Spalte antippen zum Sortieren, Name antippen für Details)</small></h3><div class="sttw"><table class="stt"><thead><tr><th>Spieler</th>${th('sp', 'Spiele')}${th('w', 'Siegquote')}${th('avg', 'Ø')}${th('f9', 'First 9')}${th('co', 'Checkout')}${th('m', '180')}<th>140+</th><th>100+</th>${th('h', 'Höchstes Finish')}<th>Bestes Leg</th></tr></thead><tbody>
       ${L.map(x => `<tr class="${sel === x ? 'on' : ''}"><td><a href="#" data-pl="${esc(x.n)}">${esc(x.n)}</a></td><td>${x.sp}</td><td>${Math.round(x.wq)} % (${x.w})</td><td><b>${f1(x.avg)}</b></td><td>${f1(x.f9)}</td><td>${x.ca ? Math.round(x.co) + ' %' : '–'}</td><td>${x.m}</td><td>${x.c4}</td><td>${x.c1}</td><td>${x.h || '–'}</td><td>${x.l ? x.l + ' D' : '–'}</td></tr>`).join('') || '<tr><td colspan="11">Noch keine Spiele gespeichert.</td></tr>'}</tbody></table></div></section>
-      ${sel ? `<section class="stc" id="stpl"><h3>${esc(sel.n)} · Average-Verlauf</h3>${svgLine(sel.hist)}<div class="stkp">${kp(f1(sel.avg), 'Ø')}${kp(f1(sel.f9), 'First 9')}${kp(sel.ca ? Math.round(sel.co) + ' %' : '–', 'Checkout (' + sel.ch + '/' + sel.ca + ')')}${kp(sel.m, '180er')}${kp(sel.c4, '140+')}${kp(sel.c1, '100+')}${kp(sel.h || '–', 'Höchstes Finish')}${kp(sel.l ? sel.l + ' Darts' : '–', 'Bestes Leg')}</div></section>` : ''}
+      ${sel ? `<section class="stc" id="stpl"><h3>${esc(sel.n)} · Average-Verlauf</h3>${svgLine(sel.hist)}<div class="stkp">${kp(sel.sp, 'Spiele')}${kp(sel.sp - sel.tr, 'davon Turnier')}${kp(sel.tr, 'davon Training')}${kp(sel.w, 'Siege')}${kp(f1(sel.avg), 'Ø')}${kp(f1(sel.f9), 'First 9')}${kp(sel.ca ? Math.round(sel.co) + ' %' : '–', 'Checkout (' + sel.ch + '/' + sel.ca + ')')}${kp(sel.m, '180er')}${kp(sel.c4, '140+')}${kp(sel.c1, '100+')}${kp(sel.h || '–', 'Höchstes Finish')}${kp(sel.l ? sel.l + ' Darts' : '–', 'Bestes Leg')}</div></section>` : ''}
       ${gamesList(a, G, sel)}`;
   };
   d.onchange = e => { if (e.target.dataset.st === 'tr') { STF.tr = e.target.value; draw(); } };
@@ -1812,7 +1831,7 @@ function renamePlayer(o, n) {
   Object.keys(LIVE).forEach(k => { LIVE[k] = sw(LIVE[k]); });
   Object.values(SES).forEach(x => { if (x.mi) x.mi = sw(x.mi); }); saveSes();
   DCW.forEach(w => { if (w.p) w.p = sw(w.p); });
-  const a = arcGet(); Object.values(a.g).forEach(g => { g.p = sw(g.p); }); Object.values(a.t).forEach(t => { t.list = sw(t.list); }); arcPut(a);
+  const a = arcGet(); Object.values(a.g).forEach(g => { g.p = g.p.map(x => nkey(x) === nkey(o) ? n : x); }); Object.values(a.t).forEach(t => { t.list = (t.list || []).map(x => nkey(x.n) === nkey(o) ? Object.assign({}, x, {n}) : x); }); arcPut(a);
   const M = syLoad(); M.r.push([Date.now(), o, n]); sySave(M);
   save(); render(); return '';
 }

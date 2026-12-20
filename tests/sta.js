@@ -35,7 +35,7 @@ for(const gm of ['shanghai','cricket','atc']){p=await start([0,1],gm);await p.ev
   await p.waitForTimeout(4200);await p.click('#fst');ok(gm+': Statistik nach dem Spiel',/100 %/.test(await p.textContent('#stv')));await p.close();
   await h.locator('#shist [data-ms]').first().click();ok(gm+': Statistik später',/100 %/.test(await h.textContent('#mstat')));await h.click('#mstat [data-x="1"]');}
 // große Statistik
-await h.evaluate(()=>showStats());ok('Große Statistik: einzelne Spiele',await h.locator('#statp .mslist [data-ms]').count()===2);
+await h.evaluate(()=>showStats());ok('Große Statistik: einzelne Spiele',await h.locator('#statp .mslist [data-ms]').count()===5);
 ok('Dartbot nicht in der Spielerliste',!/Dartbot/.test(await h.textContent('#statp .stt')));
 await h.selectOption('#statp [data-st="tr"]','bot');ok('Filter gegen den Dartbot',await h.locator('#statp .mslist [data-ms]').count()===1);
 await h.click('#statp .mslist [data-ms]');ok('Einzelspiel über der großen Statistik',await h.evaluate(()=>!!document.elementFromPoint(590,410).closest('#mstat')));
