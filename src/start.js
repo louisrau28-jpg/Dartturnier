@@ -37,17 +37,17 @@ function adDraw() { // Zustand der Kameras hat sich geändert
 const heroRows = (p, v) => `<table class="tafel">${p.map((n, i) => { const q = (v.p || [])[i] || {}; return `<tr class="${v.e === i ? 'win' : v.e == null && !v.b && v.c === i ? 'cur' : ''}"><th>${fig(n)}${nam(n)}</th>${v.f ? '' : `<td class="lg">${v.s ? esc(q.s || 0) + (q.s === 1 ? ' Set, ' : ' Sets, ') : ''}${esc(q.l || 0)} ${q.l === 1 ? 'Leg' : 'Legs'}</td>`}<td class="r">${v.e === i ? 'Sieg' : esc(q.r == null ? '–' : q.r)}</td></tr>`; }).join('')}</table>`;
 function heroHTML() { // oben auf der Startseite: das laufende Spiel oder der nächste Schritt
   const B = Object.entries(SES), run = B.filter(([, x]) => alive(x) && (x.st === 'run' || x.run)), ok = B.filter(([, x]) => alive(x));
-  const go = `<div class="scta"><button class="red" data-d="tab" data-tab="play">Spiel starten</button><button data-d="tab" data-tab="online">Online spielen</button></div>`;
+  const mb = (tab, n) => `<button data-d="tab" data-tab="${tab}">${n}</button>`, go = `<div class="smenu">${mb('play', 'Spiel starten')}${mb('online', 'Online spielen')}${mb('tour', S.phase === 'setup' ? 'Turnier planen' : 'Weiter zum Turnier')}${B.length ? '' : '<button class="kl" data-d="brd">Scheibe verbinden</button>'}</div>`;
   if (run.length) return run.map(([c, x]) => `<p class="wo"><b>${esc(x.name)}</b> ${x.v && x.v.b ? 'Ausbullen' : 'Spiel läuft'}${adOn(x) ? ', ' + adTxt(x) : ''}</p>${x.v ? heroRows(x.vp || [], x.v) : `<h2>${(x.rp && x.rp.length ? x.rp : x.mi ? x.mi.names || [x.mi.a, x.mi.b] : []).map(nam).join(' gegen ')}</h2>`}${adHint(c, x)}<div class="scta"><button class="red" data-d="rc" data-c="${c}">Fernbedienung</button>${run.length < 2 ? '<button data-d="tab" data-tab="play">Anderes Spiel starten</button>' : ''}</div>`).join('');
   if (ok.length) { const [c, x] = ok[0]; return `<h2>${esc(x.name)} ist frei</h2><p>${!adOn(x) ? 'Spieler wählen, dann erscheint das Spiel sofort auf dem Bildschirm.' : x.aw ? 'Erst alle Darts herausziehen, dann zählen die Kameras mit.' : 'Die Kameras zählen mit. Spieler wählen und werfen.'}</p>${adHint(c, x)}${go}`; }
   if (B.length) return `<h2>${esc(B[0][1].name)} ist aus</h2><p>Schalte den Pi oder das iPad an der Scheibe ein. Ohne Scheibe läuft das Spiel hier auf diesem Gerät.</p>${go}`;
-  return `<h2>Wer wirft zuerst?</h2><p>Spielt hier auf diesem Gerät oder verbindet den Bildschirm an eurer Scheibe.</p>${go}<p><button class="lnk" data-d="brd">Scheibe verbinden</button></p>`;
+  return go;
 }
 function drawStart() {
   const T = S.phase !== 'setup', a = arcAll(), G = Object.entries(a.g).sort((x, y) => y[1].ts - x[1].ts).slice(0, 6);
   const f = STF; STF = Object.assign({}, STF, {tr: 'all'}); const best = Object.values(arcStats(a).P).filter(x => x.avg).sort((x, y) => y.avg - x.avg).slice(0, 8); STF = f;
   const on = onlineNow().slice(0, 6), D = new Date().toDateString();
-  if (!$('hin')) $('start').innerHTML = `<div class="shero"><div id="hin"></div><div class="hbrd board" aria-hidden="true">${boardSVG()}</div><div class="hlui">${figCut('luigi')}</div></div><div id="sdat"></div>`; // die Scheibe dreht sich weiter, nur der Text wird neu gezeichnet
+  if (!$('hin')) $('start').innerHTML = `<div class="shero"><div id="hin"></div><div class="hbrd board" aria-hidden="true">${boardSVG()}</div></div><div id="sdat"></div>`; // die Scheibe dreht sich weiter, nur der Text wird neu gezeichnet
   $('hin').innerHTML = heroHTML();
   const day = ts => { const d = new Date(ts); return d.toDateString() === D ? d.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}) : d.toLocaleDateString('de-DE', {day: 'numeric', month: 'numeric'}); };
   const res = g => { const w = Math.max(...g.ls.map(Number)); return g.p.map((n, i) => `<span${+g.ls[i] === w ? ' class="w"' : ''}>${nam(n)} <b>${esc(g.ls[i] == null ? '–' : g.ls[i])}</b></span>`).join(''); };
@@ -62,7 +62,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.ma
 const bstrHTML = () => Object.entries(SES).map(([c, x]) => { const s = bstate(x), run = alive(x) && (x.st === 'run' || x.run); return `<div class="bstr ${s.c}">${dot(s.c)}<span><b>${esc(x.name)}</b> ${esc(alive(x) && !run ? adOn(x) && x.aw ? 'erst alle Darts herausziehen' : 'bereit' + (adOn(x) ? ', Automatik an' : '') : s.t)}</span>${run ? `<button data-d="rc" data-c="${c}">Fernbedienung</button>` : ''}</div>${adHint(c, x)}`; }).join('')
   || `<div class="bstr wait">${dot('wait')}<span>Ohne Scheibe öffnet sich das Spiel hier auf diesem Gerät.</span><button data-d="brd">Scheibe verbinden</button></div>`;
 function drawSingle() {
-  const f = S.sf, gm = f.gm || 'x01', x01 = gm === 'x01', BL = f.bot || 0, max = 99 - (BL ? 1 : 0), busy = busyNames();
+  const f = S.sf, gm = f.gm || 'x01', x01 = gm === 'x01', tr = TRN.includes(gm) || gm === 'cam', BL = tr ? 0 : f.bot || 0, max = 99 - (BL ? 1 : 0), busy = busyNames();
   $('sbrd').innerHTML = bstrHTML();
   $('sh').innerHTML = `Offline-Spieler <b>${S.sel.length + (BL ? 1 : 0)}</b>`;
   $('spick').innerHTML = S.players.map((p, i) => {
@@ -71,11 +71,15 @@ function drawSingle() {
   }).join('') || '<p class="leer">Trag oben die Namen ein. Sie bleiben gespeichert.</p>';
   $('figb').hidden = !S.players.length;
   const seg = (k, t, vals, cur, lab) => `<div class="tseg"><span>${t}</span><div>${vals.map(v => `<button type="button" data-sf="${k}" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${lab ? lab(v) : v}</button>`).join('')}</div></div>`;
-  $('sfmt').innerHTML = `<div class="tgm">${[['x01', 'X01', '301, 501 oder 701 auf null'], ['atc', GMN.atc, 'Alle Zahlen der Reihe nach'], ['cricket', GMN.cricket, '15 bis 20 und Bull zumachen'], ['shanghai', GMN.shanghai, 'Jede Runde eine neue Zahl']].map(([k, n, t]) => `<button type="button" data-sf="gm" data-v="${k}" aria-pressed="${gm === k}"><b>${n}</b><small>${t}</small></button>`).join('')}</div>` + (!x01 ? '' : fmtSegs(seg, f))
-    + seg('bo', 'Wer beginnt?', ['bull', 'seq', 'rnd'], f.bo || 'bull', v => ({bull: 'Ausbullen', seq: 'Spieler 1', rnd: 'Zufall'})[v])
-    + (`<div class="crew"><h3>Luigis Crew</h3><p>${BL ? `<b>${FGF[FGCREW[BL - 1]][0]}</b>, Stufe ${BL}${x01 ? `, wirft im Schnitt etwa ${BOTAVG[BL]}` : ''}. ${FGSPR[BL - 1]}` : 'Keiner zum Spielen da? Tippe einen Dartbot an, dann wirft er mit. Von links nach rechts werden sie besser.'}</p><div>${FGCREW.map((k, i) => `<button type="button" data-sf="bot" data-v="${i + 1}" aria-pressed="${BL === i + 1}" aria-label="${FGF[k][0]}, Stufe ${i + 1}">${figSVG(k)}<span><i>${i + 1}</i> ${FGF[k][0]}</span></button>`).join('')}</div></div>`);
-  const nn = S.sel.length + (BL ? 1 : 0), ok = nn >= 2 && S.sel.length >= 1;
-  $('sgo').disabled = !ok; $('shint').textContent = ok ? sfmt({...f, gm}) : BL ? `Wähle mindestens 1 Spieler gegen ${FGF[FGCREW[BL - 1]][0]}.` : 'Wähle mindestens 2 Spieler oder einen Dartbot.';
+  const gt = L => `<div class="tgm">${L.map(([k, n, t]) => `<button type="button" data-sf="gm" data-v="${k}" aria-pressed="${gm === k}"><b>${n}</b><small>${t}</small></button>`).join('')}</div>`, TD = TRN.includes(gm) && S.sel.length ? trData(arcAll()) : {};
+  $('sfmt').innerHTML = gt([['x01', 'X01', '301, 501 oder 701 auf null'], ['atc', GMN.atc, 'Alle Zahlen der Reihe nach'], ['cricket', GMN.cricket, '15 bis 20 und Bull zumachen'], ['shanghai', GMN.shanghai, 'Jede Runde eine neue Zahl']])
+    + `<h3 class="tgh">Üben <small>geht auch allein</small></h3>` + gt([['dbl', GMN.dbl, 'Doppel 1 bis 20 und Vollbull'], ['chk', GMN.chk, '10 Reste, je 3 Darts'], ['sco', GMN.sco, '30 Darts, möglichst viele Punkte'], ...(gm === 'cam' || Object.values(SES).some(x => alive(x) && adOn(x)) ? [['cam', GMN.cam, 'Zählen die Kameras richtig?']] : [])])
+    + (tr ? `<p class="tinfo">${{dbl: 'Du startest mit 27 Punkten. Jedes getroffene Doppel zählt dazu. Triffst du in einer Runde keins, wird das Doppel einmal abgezogen.', chk: 'Die Reste werden von Runde zu Runde schwerer. Mach sie mit einem Doppel auf null.', sco: '10 Aufnahmen auf die Triple 20. Am Ende zählt die Summe.', cam: 'Die App nennt 12 Felder. Steck jeden Dart von Hand hinein und zieh sie nach 3 Darts heraus. Danach siehst du, was die Kameras falsch gesehen haben.'}[gm]}</p>` + S.sel.map(i => { const L = (TD[nkey(S.players[i])] || {})[gm]; return L ? `<p class="tinfo"><b>${esc(S.players[i])}</b>: Rekord ${trF[gm](Math.max(...L.map(p => p.v)))}, zuletzt ${L[L.length - 1].v}</p>` : ''; }).join('') : '')
+    + (!x01 ? '' : fmtSegs(seg, f))
+    + (tr && S.sel.length < 2 ? '' : seg('bo', 'Wer beginnt?', ['bull', 'seq', 'rnd'], f.bo || 'bull', v => ({bull: 'Ausbullen', seq: 'Spieler 1', rnd: 'Zufall'})[v]))
+    + (tr ? '' : `<div class="crew"><h3>Luigis Crew</h3><p>${BL ? `<b>${FGF[FGCREW[BL - 1]][0]}</b>, Stufe ${BL}${x01 ? `, wirft im Schnitt etwa ${BOTAVG[BL]}` : ''}. ${FGSPR[BL - 1]}` : 'Keiner zum Spielen da? Tippe einen Dartbot an, dann wirft er mit. Von links nach rechts werden sie besser.'}</p><div>${FGCREW.map((k, i) => `<button type="button" data-sf="bot" data-v="${i + 1}" aria-pressed="${BL === i + 1}" aria-label="${FGF[k][0]}, Stufe ${i + 1}">${figSVG(k)}<span><i>${i + 1}</i> ${FGF[k][0]}</span></button>`).join('')}</div></div>`);
+  const nn = S.sel.length + (BL ? 1 : 0), ok = (nn >= 2 || tr) && S.sel.length >= 1 && (gm !== 'cam' || nn === 1);
+  $('sgo').disabled = !ok; $('shint').textContent = ok ? sfmt({...f, gm}) : BL ? `Wähle mindestens 1 Spieler gegen ${FGF[FGCREW[BL - 1]][0]}.` : gm === 'cam' ? 'Wähle genau 1 Spieler.' : tr ? 'Wähle mindestens 1 Spieler.' : 'Wähle mindestens 2 Spieler oder einen Dartbot.';
   const done = Object.entries(S.sgs).filter(([, g]) => g.done && g.ls).sort((a, b) => b[0] - a[0]);
   $('shist').innerHTML = done.map(([k, g]) => { const w = g.ls.indexOf(Math.max(...g.ls)); return `<div class="am"><span>${g.names.map((n, i) => (i === w ? '<b>' : '') + nam(n) + ' ' + g.ls[i] + (i === w ? '</b>' : '')).join(' · ')}</span><i>${g.on ? 'Online · ' : ''}${esc(sfmt(g))}</i>${singleStat(k) ? `<button data-ms="s:${esc(k)}">Statistik</button>` : ''}</div>`; }).join('') || '<p class="leer">Noch kein Spiel gespielt.</p>';
 }
@@ -99,7 +103,7 @@ function sadd() { // neuer Name: gleich mit ausgewählt
 }
 $('sadd').onclick = sadd; $('sname').onkeydown = e => { if (e.key === 'Enter') sadd(); };
 $('sgo').onclick = () => {
-  const key = String(Date.now()), f = S.sf, gm = f.gm || 'x01', bl = f.bot || 0, names = S.sel.map(i => S.players[i]).concat(bl ? ['Dartbot ' + bl] : []);
+  const key = String(Date.now()), f = S.sf, gm = f.gm || 'x01', bl = TRN.includes(gm) || gm === 'cam' ? 0 : f.bot || 0, names = S.sel.map(i => S.players[i]).concat(bl ? ['Dartbot ' + bl] : []);
   S.sgs[key] = {names, start: f.start, dout: f.dout, legs: f.legs, sets: f.sets || 1, gm, done: false, ...(f.bo === 'seq' ? {first: 0} : f.bo === 'rnd' ? {first: Math.random() * names.length | 0} : {})};
   S.sel = []; save(); askStart('s', key); render();
 };

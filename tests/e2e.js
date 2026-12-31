@@ -75,7 +75,7 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
   ok('Walk-on verschwindet wieder', await until(() => F.evaluate(() => document.getElementById('walk').hidden), 6000));
   ok('zwei verschiedene Figuren', await F.evaluate(() => (figI(0), FGC.v.length === 2 && FGC.v.every(figOk) && FGC.v[0] !== FGC.v[1])), await F.evaluate(() => JSON.stringify(FGC.v)));
   ok('Sprechen-Knopf liegt in den Einstellungen', await F.evaluate(() => !!document.querySelector('#set #mic') && !document.querySelector('.row #mic')));
-  ok('Schwarzer Hintergrund, weiße Schrift', await F.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(14, 14, 13)' && getComputedStyle(document.body).color === 'rgb(255, 255, 255)'));
+  ok('Schwarzer Hintergrund, weiße Schrift', await F.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(11, 15, 13)' && getComputedStyle(document.body).color === 'rgb(255, 255, 255)'));
 
   console.log('\nFalsches Spiel / anderes Spiel');
   await F.evaluate(() => { window.confirm = () => true; document.getElementById('back').click(); });

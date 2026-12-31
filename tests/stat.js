@@ -14,7 +14,7 @@ await p.evaluate(()=>{const N=['Louis','Max','Anna','Tim','Lena'],mk=(a,w)=>{con
 ok('Archiv gespeichert (mit Bot-Spiel)',await p.evaluate(()=>Object.keys(arcGet().g).length===25&&Object.keys(arcGet().t).length===3),await p.evaluate(()=>Object.keys(arcGet().g).length));
 await p.evaluate(()=>{OV={k:'set'};drawModal()});ok('Knopf in Einstellungen',await p.isVisible('[data-d="stats"]'));
 await p.click('[data-d="stats"]');ok('Statistik offen',await p.isVisible('#statp'));
-ok('Spieler-Tabelle',(await p.locator('#statp .stt tbody tr').count())===5);
+ok('Spieler-Tabelle',(await p.locator('#statp .stc:not(#saison) .stt tbody tr').count())===5);
 await p.click('#statp [data-pl="Louis"]');await p.waitForTimeout(400);ok('Spieler-Verlauf',await p.isVisible('#statp path'));
 if(process.argv[2]){const O=process.argv[2];await p.screenshot({path:O+'/statistik2.png'});await p.evaluate(()=>document.getElementById('statp').scrollTo(0,0));await p.screenshot({path:O+'/statistik.png'});await p.setViewportSize({width:390,height:844});await p.waitForTimeout(300);await p.screenshot({path:O+'/statistik-handy.png'});ok('Handy: nichts ragt heraus',await p.evaluate(()=>document.getElementById('statp').scrollWidth<=innerWidth));await p.setViewportSize({width:1366,height:900})}
 await p.click('#statp [data-so="m"]');ok('Sortieren',await p.evaluate(()=>STF.so==='m'));

@@ -279,7 +279,13 @@ function draw() {
 }
 
 // Logo: Dartscheibe als SVG (Bristle-Board mit dünnen Drähten), dreht sich langsam
-$('logo').innerHTML = boardSVG();
+const markSVG = () => { // Zeichen der App: die Felder 5, 20 und 1 der Scheibe, drei Darts im Triple der 20 (180)
+  const C = [50, 100], p = (r, d) => { const a = d * Math.PI / 180; return (C[0] + r * Math.sin(a)).toFixed(2) + ' ' + (C[1] - r * Math.cos(a)).toFixed(2); };
+  const f = (a, b, d, c) => `<path fill="${c}" d="M${p(a, d - 9)}L${p(b, d - 9)}A${b} ${b} 0 0 1 ${p(b, d + 9)}L${p(a, d + 9)}A${a} ${a} 0 0 0 ${p(a, d - 9)}Z"/>`;
+  return '<svg viewBox="0 0 100 100" aria-hidden="true">' + [[-18, '#d9cfb8', '#1f8a4c'], [0, '#0a0f0c', '#d3202a'], [18, '#d9cfb8', '#1f8a4c']].map(([d, a, b]) => f(14, 98, d, a) + f(50, 66, d, b) + f(86, 98, d, b)).join('')
+    + `<path fill="#d3202a" d="M50 100L${p(14, -27)}A14 14 0 0 1 ${p(14, 27)}Z"/>` + [-5.6, 0, 5.6].map(d => { const [x, y] = p(58, d).split(' '); return `<circle cx="${x}" cy="${y}" r="2.7" fill="#fff"/>`; }).join('') + '</svg>';
+};
+$('logo').innerHTML = markSVG();
 { const bg = document.createElement('div'); bg.id = 'bgboard'; bg.setAttribute('aria-hidden', 'true'); bg.innerHTML = boardSVG(); document.body.prepend(bg); } // leichter Dartscheiben-Hintergrund
 // ---------- Design: Schrift, Farben, Dartscheibe (pro Gerät gespeichert) ----------
 const DZ = { // Schlüssel: [Überschrift, {Wert: [Beschriftung, CSS-Werte, Farbpunkt]}, Mindestbreite]
@@ -300,6 +306,7 @@ const DZ = { // Schlüssel: [Überschrift, {Wert: [Beschriftung, CSS-Werte, Farb
     gold: ['Gold', {a1: '#4f3806', a2: '#94690c', a3: '#e0ac34', a4: '#f6d88c', a5: '#fbedc6', ar: '224,172,52'}, '#c4901c'],
     eigen: ['Eigene', {}, 'conic-gradient(red,#ff0,#0c0,#0cf,#00f,#f0f,red)']}, '100px'],
   bg: ['Hintergrund', {
+    luigi: ['Luigi-Grün', {bg: '#064a30', bg2: '#064a30', c1: '#0b6241', c2: '#075339', c3: '#05432c', cream: '#fff', l1: 'rgba(255,255,255,.2)', l2: 'rgba(255,255,255,.42)', m1: '#b3d2c3', m2: '#d9e9e1', m3: '#9cc3b0', ik: '#0b0f0d'}, '#064a30'],
     kohle: ['Kohle', {bg: '#151513', bg2: '#151513', c1: '#262623', c2: '#1e1e1b', c3: '#191917', cream: '#ece6d8', l1: 'rgba(236,230,216,.16)', l2: 'rgba(236,230,216,.34)', m1: '#aaa598', m2: '#cdc8ba', m3: '#959084'}, '#262623'],
     nacht: ['Nachtblau', {bg: '#1d2740', bg2: '#080b13', c1: '#1d2433', c2: '#121722', c3: '#0c101a'}, '#1d2740'],
     schwarz: ['Schwarz', {bg: '#0c0c0e', bg2: '#000', c1: '#1c1c1f', c2: '#131315', c3: '#0b0b0d'}, '#000'],
@@ -329,7 +336,7 @@ const DZ = { // Schlüssel: [Überschrift, {Wert: [Beschriftung, CSS-Werte, Farb
     sw: ['Schwarz-Weiß', {b1: '#151515', b2: '#dcdcdc', b3: '#777', b4: '#b5b5b5', b5: '#0b0b0b'}, 'linear-gradient(90deg,#222 50%,#ddd 50%)']}, '110px'],
   bp: ['Platz der Scheibe', {mitte: ['Mitte', {bx: '50%', by: '55%'}], links: ['Links', {bx: '4%', by: '55%'}], rechts: ['Rechts', {bx: '96%', by: '55%'}], unten: ['Unten', {bx: '50%', by: '104%'}]}, '80px'],
   bz: ['Größe der Scheibe', {klein: ['Klein', {bz: '72vmin'}], normal: ['Normal', {bz: 'min(115vmin,1100px)'}], riesig: ['Riesig', {bz: '175vmin'}]}],
-  lb: ['Kleine Scheibe neben dem Namen', {an: ['An', {}], aus: ['Aus', {}]}],
+  lb: ['Zeichen neben dem Namen', {an: ['An', {}], aus: ['Aus', {}]}],
   lo: ['CVJM-Logo oben rechts', {an: ['An', {}], aus: ['Aus', {}]}],
   ec: ['Ecken', {klar: ['Klar', {er: '0px', eb: '4px'}], eckig: ['Eckig', {er: '2px', eb: '2px'}], normal: ['Normal', {er: '16px', eb: '10px'}], rund: ['Sehr rund', {er: '28px', eb: '22px'}]}],
   ka: ['Karten durchsichtig', {nein: ['Nein', {}], leicht: ['Leicht', {}], stark: ['Stark', {}]}],
@@ -339,7 +346,8 @@ const DZ = { // Schlüssel: [Überschrift, {Wert: [Beschriftung, CSS-Werte, Farb
 };
 const DTABS = {vl: ['Vorlagen', []], ti: ['Name', ['tf', 'ts', 'tu', 'tc', 'te', 'tw']], fa: ['Farben', ['ac', 'kf', 'bg']], hg: ['Hintergrund', ['bi', 'id', 'mu', 'fx', 'li']], sc: ['Scheibe', ['bf', 'bo', 'bp', 'bz', 'bs', 'lb']], kt: ['Karten', ['uf', 'sn', 'ho', 'ec', 'ka', 'ze', 'lo']]};
 const DVOR = { // Vorlagen: Abweichungen vom Standard
-  std: ['Standard', {}, '#262623', '#ece6d8'],
+  std: ['Luigi 180', {}, '#064a30', '#fff'],
+  kohle: ['Kohle', {bg: 'kohle'}, '#262623', '#ece6d8'],
   nacht: ['Nachtblau', {tf: 'russo', tu: 'gross', ac: 'blau', bg: 'nacht', bo: 'normal', li: 'an', ec: 'normal', ho: 'verlauf', sn: 'gross'}, '#1d2740', '#8fc1ff'],
   buehne: ['Große Bühne', {bg: 'schwarz', ac: 'rot', tc: 'gold', mu: 'licht', bo: 'stark', tf: 'anton', te: 'schatten'}, '#000', '#f0bd4a'],
   xmas: ['Weihnachten', {bg: 'wald', ac: 'rot', kf: 'gold', tf: 'xmas', tu: 'normal', tc: 'gold', fx: 'schnee', ts: 'l'}, '#17503a', '#f0bd4a'],
@@ -353,7 +361,7 @@ const DVOR = { // Vorlagen: Abweichungen vom Standard
   karbon: ['Karbon', {bg: 'anthrazit', ac: 'orange', kf: 'akzent', tf: 'army', mu: 'karbon', ec: 'eckig', ho: 'dunkel', li: 'aus'}, '#1f2125', '#ff8a3a'],
   ruhig: ['Schlicht', {bg: 'schwarz', ac: 'grau', kf: 'weiss', tf: 'source', uf: 'source', bo: 'aus', li: 'aus', ho: 'dunkel', ze: 'ohne', tu: 'normal', sn: 'normal'}, '#000', '#cfd6e2']
 };
-const DZ0 = {tf: 'oswald', ts: 'm', tu: 'normal', tc: 'weiss', ac: 'scheibe', bg: 'kohle', uf: 'oswald', bo: 'leicht', bs: 'langsam', li: 'aus', te: 'ohne', tw: 'normal', kf: 'rot', mu: 'aus', fx: 'aus', bi: 'aus', id: 'normal', bf: 'klassik', bp: 'mitte', bz: 'normal', lb: 'an', lo: 'an', ec: 'klar', ka: 'nein', ho: 'linie', ze: 'linien', sn: 'normal', tcx: '#ffd23f', acx: '#1767ec', bgx: '#1d2740'};
+const DZ0 = {tf: 'oswald', ts: 'm', tu: 'normal', tc: 'weiss', ac: 'scheibe', bg: 'luigi', uf: 'oswald', bo: 'leicht', bs: 'langsam', li: 'aus', te: 'ohne', tw: 'normal', kf: 'rot', mu: 'aus', fx: 'aus', bi: 'aus', id: 'normal', bf: 'klassik', bp: 'mitte', bz: 'normal', lb: 'an', lo: 'an', ec: 'klar', ka: 'nein', ho: 'linie', ze: 'linien', sn: 'normal', tcx: '#ffd23f', acx: '#1767ec', bgx: '#1d2740'};
 let DS = {...DZ0}; try { DS = {...DZ0, ...JSON.parse(localStorage.getItem('cvjm-design') || '{}')}; } catch (e) {}
 const hex3 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), toHex = c => '#' + c.map(x => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, '0')).join('');
 const mixc = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k), lumi = c => { const [r, g, b] = c.map(x => { x /= 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
@@ -372,11 +380,12 @@ if (!DS.v && Object.entries({...DZ0, ...DVOR.nacht[1]}).every(([k, v]) => ['bi',
 else if (!DS.v && localStorage.getItem('cvjm-design')) try { // selbst eingestelltes altes Design: unter „Meine Designs“ aufheben, einmalig auf die neue Vorgabe wechseln
   const f = JSON.parse(localStorage.getItem('cvjm-design-fav') || '[]'), d = {...DZ0, ...DVOR.nacht[1], ...JSON.parse(localStorage.getItem('cvjm-design'))};
   localStorage.setItem('cvjm-design-fav', JSON.stringify((Array.isArray(f) ? f : []).concat({n: 'Bisheriges Design', d})));
-  localStorage.setItem('cvjm-design', JSON.stringify({...DZ0, v: 2})); DS = {...DZ0};
+  localStorage.setItem('cvjm-design', JSON.stringify({...DZ0, v: 3})); DS = {...DZ0};
 } catch (e) {}
+if (DS.v === 2) { if (DS.bg === 'kohle' && Object.keys(DZ0).every(k => ['bi', 'id', 'tcx', 'acx', 'bgx', 'bg'].includes(k) || DS[k] === DZ0[k])) DS.bg = 'luigi'; DS.v = 3; try { localStorage.setItem('cvjm-design', JSON.stringify(DS)); } catch (e) {} } // unverändert gelassen: neue Vorgabe nehmen
 let BGIMG = null; try { BGIMG = localStorage.getItem('cvjm-bgimg'); } catch (e) {}
 function applyDesign() {
-  const st = document.documentElement.style, V = {cream: '#e9eefa', l1: 'rgba(200,212,240,.15)', l2: 'rgba(200,212,240,.25)', m1: '#aab6ce', m2: '#c3cde0', m3: '#93a0ba'};
+  const st = document.documentElement.style, V = {ik: '#151513', cream: '#e9eefa', l1: 'rgba(200,212,240,.15)', l2: 'rgba(200,212,240,.25)', m1: '#aab6ce', m2: '#c3cde0', m3: '#93a0ba'};
   for (const k in DZ) { if (!Object.prototype.hasOwnProperty.call(DZ[k][1], DS[k])) DS[k] = DZ0[k]; Object.assign(V, DZ[k][1][DS[k]][1]); document.body.setAttribute('data-z-' + k, DS[k]); }
   ['tcx', 'acx', 'bgx'].forEach(k => { if (!/^#[0-9a-f]{6}$/i.test(DS[k])) DS[k] = DZ0[k]; });
   if (DS.tc === 'eigen') V.tc = DS.tcx;
@@ -405,7 +414,7 @@ function fitTitle() { // Turniername so groß wie eingestellt, aber ohne Umbruch
 const BOARDHASH = /^#board/.test(location.hash);
 let DTAB = 'vl', DFAV = []; try { const a = JSON.parse(localStorage.getItem('cvjm-design-fav') || '[]'); if (Array.isArray(a)) DFAV = a.filter(x => x && typeof x.n === 'string' && x.d); } catch (e) {}
 const dkeep = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
-const vorOf = v => ({...DZ0, ...(v === 'std' ? {} : DVOR.nacht[1]), ...DVOR[v][1], bi: DS.bi, id: DS.id, tcx: DS.tcx, acx: DS.acx, bgx: DS.bgx}); // eigenes Bild und eigene Farben bleiben erhalten
+const vorOf = v => ({...DZ0, ...(v === 'std' || v === 'kohle' ? {} : DVOR.nacht[1]), ...DVOR[v][1], bi: DS.bi, id: DS.id, tcx: DS.tcx, acx: DS.acx, bgx: DS.bgx}); // eigenes Bild und eigene Farben bleiben erhalten
 function dgroup(k) {
   const [t, o, w] = DZ[k];
   return `<span class="dl">${t}</span><div class="do${k === 'tf' || k === 'uf' ? ' fo' : ''}" role="group" aria-label="${t}"${w ? ` style="--w:${w}"` : ''}>` + Object.entries(o).map(([v, [l, c, dotc]]) => `<button data-ds="${k}" data-v="${v}" aria-pressed="${DS[k] === v}">${dotc ? `<i style="background:${dotc}"></i>` : ''}<span>${l}</span></button>`).join('') + '</div>'
@@ -438,11 +447,11 @@ function pickBg() { // eigenes Bild verkleinern und im Browser speichern; es ver
   };
   i.click();
 }
-function setDesign() { dkeep('cvjm-design', JSON.stringify({...DS, v: 2})); applyDesign(); drawDesign(); document.fonts.ready.then(fitView); fitView(); }
+function setDesign() { dkeep('cvjm-design', JSON.stringify({...DS, v: 3})); applyDesign(); drawDesign(); document.fonts.ready.then(fitView); fitView(); }
 function openDesign() {
   OV = null; drawModal(); if ($('dsgn')) return;
   const el = document.createElement('aside'); el.id = 'dsgn'; el.className = 'noprint'; el.setAttribute('aria-label', 'Design'); document.body.appendChild(el); drawDesign();
-  el.oninput = e => { const k = e.target.dataset.dc; if (k) { DS[k] = e.target.value; dkeep('cvjm-design', JSON.stringify({...DS, v: 2})); applyDesign(); } };
+  el.oninput = e => { const k = e.target.dataset.dc; if (k) { DS[k] = e.target.value; dkeep('cvjm-design', JSON.stringify({...DS, v: 3})); applyDesign(); } };
   el.onclick = e => {
     const b = e.target.closest('[data-ds]'); if (!b) return; const k = b.dataset.ds, v = b.dataset.v;
     if (k === 'zu') { el.remove(); return; }
@@ -1450,7 +1459,9 @@ window.addEventListener('message', e => { // Dartcounter-Meldungen an den Turnie
 // ---------- Eins gegen Eins / Trainingsmodus ----------
 let LS = null, LD = null; // Legs aller Spieler und ganze Meldung aus dem Dartcounter
 const BOTAVG = [0, 27, 35, 41, 48, 55, 62, 68, 75, 80, 87], ISBOT = n => !!fgLv(n);
-const GMN = {atc: 'Around the Clock', cricket: 'Cricket', shanghai: 'Shanghai'};
+const GMN = {atc: 'Around the Clock', cricket: 'Cricket', shanghai: 'Shanghai', dbl: 'Doppel-Training', chk: 'Checkout-Training', sco: 'Punkte-Training', cam: 'Kamera-Test'};
+const TRN = ['dbl', 'chk', 'sco'], TRT = TRN.map(k => GMN[k]), trF = {dbl: v => v + ' Punkte', chk: v => v + ' von 10', sco: v => v + ' Punkte'}; // Trainingsprogramme: gehen allein, zählen nicht als Spiel oder Sieg
+const trData = a => { const P = {}; Object.values(a.g).filter(g => g.fs && TRT.includes(g.t)).sort((x, y) => x.ts - y.ts).forEach(g => g.p.forEach((n, i) => { if (ISBOT(n)) return; const x = P[nkey(n)] = P[nkey(n)] || {n}, k = TRN[TRT.indexOf(g.t)]; x.n = n; (x[k] = x[k] || []).push({ts: g.ts, v: (g.fs[i] || {}).s || 0}); })); return P; };
 const sfmt = g => GMN[g.gm] || `${g.start} · ${g.dout ? 'Double-Out' : 'Single-Out'} · ${g.sets > 1 ? `Best of ${2 * g.sets - 1} Sets · je ` : ''}Best of ${2 * g.legs - 1} ${g.legs === 1 ? 'Leg' : 'Legs'}`;
 function toSingle() { S.sel = []; save(); toTab('play'); }
 function finishSingle(key, a, b) {
@@ -1748,7 +1759,7 @@ function figsHTML() { // Fenster: Figur für einen Spieler aussuchen
 }
 function arcAll() { // Archiv für die Anzeige: ohne gelöschte Einträge, dazu ältere Spaßmodus-Spiele, die nur in der Trainingsliste stehen
   const a = arcGet(), g = Object.fromEntries(Object.entries(a.g).filter(([, v]) => !v.x && v.p && v.ls)), da = new Set(Object.keys(a.g).map(k => k.split('|s:')[1])), cut = syLoad().c[1];
-  Object.entries(S.sgs || {}).forEach(([k, v]) => { if (v.done && v.ls && v.fs && !da.has(k) && +k > cut) g['|s:' + k] = {ts: +k, tid: 0, fr: 1, p: v.names, ls: v.ls, st: [], fs: v.fs, t: GMN[v.gm] || ''}; });
+  Object.entries(S.sgs || {}).forEach(([k, v]) => { if (v.done && v.ls && v.fs && v.gm !== 'cam' && !da.has(k) && +k > cut) g['|s:' + k] = {ts: +k, tid: 0, fr: 1, p: v.names, ls: v.ls, st: [], fs: v.fs, t: GMN[v.gm] || ''}; });
   return {g, t: a.t};
 }
 function arcHand(id, isG, key, r) { // von Hand eingetragenes Turnier-Ergebnis: zählt als Spiel und Sieg, aber ohne Würfe
@@ -1763,7 +1774,7 @@ function arcHand(id, isG, key, r) { // von Hand eingetragenes Turnier-Ergebnis: 
   arcPut(a);
 }
 function arcGame(id, p, ls, st, fs, t, hb) {
-  if (BOARD || !(Array.isArray(st) || Array.isArray(fs)) || !p) return;
+  if (BOARD || !(Array.isArray(st) || Array.isArray(fs)) || !p || t === GMN.cam) return;
   const a = arcGet(), single = id[0] === 's', k = S.tid + '|' + id;
   a.g[k] = {ts: Date.now(), tid: single ? 0 : S.tid, tn: single ? 'Trainingsmodus' : (S.name.trim() || SP().name), fr: single ? 1 : 0, p, ls: ls || [], st: st || []}; if (fs) { a.g[k].fs = fs; a.g[k].t = t || ''; } if (hbGood(hb, p)) a.g[k].hb = hb;
   arcPut(a);
@@ -1827,7 +1838,7 @@ function boardKeep(g) { try { localStorage.setItem('cvjm-bhist', JSON.stringify(
 
 let STF = {tr: 'all', pl: '', so: 'avg', ha: 'p', hz: ''}; // ha: Treffer als Punkte oder Felder, hz: letzte 10 Spiele oder alle
 function arcStats(a) { // Spielerwerte über alle (gefilterten) Spiele
-  const P = {}, G = Object.values(a.g).filter(g => STF.tr === 'all' || (STF.tr === 'fr' ? g.fr : STF.tr === 'bot' ? g.p.some(ISBOT) : STF.tr === 'nobot' ? !g.p.some(ISBOT) : String(g.tid) === STF.tr)).sort((x, y) => x.ts - y.ts);
+  const P = {}, G = Object.values(a.g).filter(g => !TRT.includes(g.t)).filter(g => STF.tr === 'all' || (STF.tr === 'fr' ? g.fr : STF.tr === 'bot' ? g.p.some(ISBOT) : STF.tr === 'nobot' ? !g.p.some(ISBOT) : String(g.tid) === STF.tr)).sort((x, y) => x.ts - y.ts);
   G.forEach(g => { const mx = Math.max(...g.ls.map(Number).filter(Number.isFinite), 0);
     g.p.forEach((n, i) => { if (ISBOT(n)) return; const q = g.st[i] || {}, k = nkey(n), x = P[k] = P[k] || {n, sp: 0, tr: 0, w: 0, t: 0, z: 0, d: 0, f: 0, fd: 0, ca: 0, ch: 0, m: 0, c4: 0, c1: 0, h: 0, l: 0, hist: [], hb: []};
       x.n = n; x.sp++; if (g.fr) x.tr++; if (mx > 0 && +g.ls[i] === mx && g.ls.filter(v => +v === mx).length === 1) x.w++;
@@ -1852,18 +1863,39 @@ const svgBars = (rows, fmt, col) => { // waagerechte Balken: [[name, wert]]
   const mx = Math.max(...rows.map(r => r[1]), 1), H = 30;
   return `<svg viewBox="0 0 600 ${rows.length * H + 4}" class="stsvg" role="img">${rows.map((r, i) => `<text x="150" y="${i * H + 20}" text-anchor="end" class="stl">${esc(r[0])}</text><rect x="160" y="${i * H + 5}" width="${Math.max(2, (r[1] / mx) * 370)}" height="20" fill="${col}"><title>${esc(r[0])}: ${fmt(r[1])}</title></rect><text x="${166 + (r[1] / mx) * 370}" y="${i * H + 20}" class="stv">${fmt(r[1])}</text>`).join('')}</svg>`;
 };
-const svgLine = (pts, f = v => 'Ø ' + v.toFixed(1)) => { // Verlauf: Schnitt pro Spiel
+const svgLine = (pts, f = v => 'Ø ' + v.toFixed(1), st = 20) => { // Verlauf: Schnitt pro Spiel
   if (pts.length < 2) return '<p class="stempty">Für einen Verlauf braucht es mindestens 2 Spiele.</p>';
-  const W = 1100, Ht = 230, L = 40, mx = Math.ceil(Math.max(...pts.map(p => p.v)) / 20) * 20 || 20, X = i => L + i * (W - L - 10) / (pts.length - 1), Y = v => Ht - 24 - v / mx * (Ht - 40);
+  const W = 1100, Ht = 230, L = 40, mx = Math.ceil(Math.max(...pts.map(p => p.v)) / st) * st || st, X = i => L + i * (W - L - 10) / (pts.length - 1), Y = v => Ht - 24 - v / mx * (Ht - 40);
   let g = ''; for (let v = 0; v <= mx; v += mx / 4) g += `<line x1="${L}" x2="${W - 10}" y1="${Y(v)}" y2="${Y(v)}" class="stg"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" class="stv">${Math.round(v)}</text>`;
   const d = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join(' ');
   return `<svg viewBox="0 0 ${W} ${Ht}" class="stsvg stline" role="img">${g}<path d="${d}" fill="none" stroke="#d3202a" stroke-width="3" stroke-linejoin="round"/>${pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.v)}" r="4" fill="#d3202a"><title>${new Date(p.ts).toLocaleDateString('de-DE')}: ${f(p.v)}</title></circle>`).join('')}<text x="${L}" y="${Ht - 4}" class="stv">Spiel 1</text><text x="${W - 10}" y="${Ht - 4}" text-anchor="end" class="stv">Spiel ${pts.length}</text></svg>`;
 };
+// Saison-Rangliste: 3 Punkte für einen Sieg, 1 fürs Mitspielen. Es zählen Turnier und Trainingsmodus ab 2 Spielern, ohne Dartbots und Trainingsprogramme
+const SAI = {m: ['Monat', 1], q: ['Quartal', 3], h: ['Halbjahr', 6], j: ['Jahr', 12]};
+function saison(a, art, z) { // z: 0 = jetzt, -1 = davor
+  const d = new Date(), w = SAI[art][1], m = (Math.floor(d.getMonth() / w) + z) * w, von = new Date(d.getFullYear(), m, 1), bis = new Date(d.getFullYear(), m + w, 1), q = von.getMonth() / w + 1, y = von.getFullYear(), P = {}; let n = 0;
+  Object.values(a.g).forEach(g => { if (g.ts < +von || g.ts >= +bis || g.p.length < 2 || g.p.some(ISBOT) || TRT.includes(g.t)) return;
+    const L = g.p.map((_, i) => +g.ls[i]), mx = Math.max(...L.filter(Number.isFinite), 0), one = L.filter(v => v === mx).length === 1; n++;
+    g.p.forEach((p, i) => { const x = P[nkey(p)] = P[nkey(p)] || {sp: 0, w: 0, t: 0, d: 0, ts: 0}, s = (g.st || [])[i] || {}, win = mx > 0 && one && L[i] === mx; if (g.ts >= x.ts) { x.n = p; x.ts = g.ts; } x.sp++; if (win) x.w++; if (s.d) { x.t += s.t || 0; x.d += s.d; } }); });
+  const R = Object.values(P).map(x => ({...x, pk: x.sp + 2 * x.w, avg: x.d ? x.t / x.d * 3 : 0})).sort((x, y) => y.pk - x.pk || y.w - x.w || y.avg - x.avg || x.n.localeCompare(y.n, 'de'));
+  R.forEach((x, i) => { const v = R[i - 1]; x.pl = v && v.pk === x.pk && v.w === x.w && v.avg === x.avg ? v.pl : i + 1; });
+  return {R, n, t: art === 'm' ? von.toLocaleDateString('de-DE', {month: 'long', year: 'numeric'}) : art === 'j' ? 'Jahr ' + y : `${q}. ${SAI[art][0]} ${y}`};
+}
+function saisonHTML(a) {
+  const {R, n, t} = saison(a, STF.sa || 'q', STF.sz || 0);
+  return `<section class="stc" id="saison"><h3>Saison-Rangliste <small>(${esc(t)}, ${n} ${n === 1 ? 'Spiel' : 'Spiele'})</small></h3><div class="hbt"><span class="seg2">${Object.entries(SAI).map(([k, v]) => `<button data-sa="${k}" aria-pressed="${(STF.sa || 'q') === k}">${v[0]}</button>`).join('')}</span><span class="seg2"><button data-sz="-1">Davor</button><button data-sz="1"${STF.sz ? '' : ' disabled'}>Danach</button></span></div>
+    ${R.length ? `<div class="sttw"><table class="stt"><thead><tr><th>Spieler</th><th>Punkte</th><th>Spiele</th><th>Siege</th><th>Ø</th></tr></thead><tbody>${R.map(x => `<tr><td>${x.pl}. ${fig(x.n)}${esc(x.n)}</td><td><b>${x.pk}</b></td><td>${x.sp}</td><td>${x.w}</td><td>${x.avg ? x.avg.toFixed(1) : '–'}</td></tr>`).join('')}</tbody></table></div><p class="brh">Sieg 3 Punkte, sonst 1 Punkt fürs Mitspielen. Bei Gleichstand zählen die Siege, dann der Schnitt.</p>` : '<p class="stempty">In dieser Zeit wurde noch nicht gegeneinander gespielt.</p>'}</section>`;
+}
+function trainHTML(x) { // Fortschritt eines Spielers in den Trainingsprogrammen
+  const K = TRN.filter(k => x && x[k]); if (!K.length) return '';
+  return K.map(k => { const L = x[k], b = Math.max(...L.map(p => p.v)), l = L.slice(-5), d = l.reduce((s, p) => s + p.v, 0) / l.length; return `<section class="stc"><h3>${GMN[k]} <small>(${L.length} mal)</small></h3><div class="stkp"><div class="stk"><b>${b}</b><span>Rekord</span></div><div class="stk"><b>${L[L.length - 1].v}</b><span>Zuletzt</span></div><div class="stk"><b>${d.toFixed(1)}</b><span>Schnitt der letzten ${l.length}</span></div></div>${L.length > 1 ? svgLine(L.slice(-50), trF[k], k === 'chk' ? 4 : 20) : ''}</section>`; }).join('');
+}
 function showStats() {
   OV = null; drawModal(); const old = document.getElementById('statp'); if (old) old.remove();
   const d = document.createElement('div'); d.id = 'statp'; document.body.appendChild(d);
   const draw = () => {
-    const a = arcAll(), {P, G} = arcStats(a), L = Object.values(P).filter(x => x.sp), T = Object.entries(a.t).sort((x, y) => y[1].ts - x[1].ts);
+    const a = arcAll(), {P, G} = arcStats(a), TD = trData(a); Object.entries(TD).forEach(([k, x]) => { if (!P[k]) P[k] = {n: x.n, sp: 0, tr: 0, w: 0, wq: 0, avg: 0, f9: 0, co: 0, ca: 0, ch: 0, m: 0, c4: 0, c1: 0, h: 0, l: 0, hist: [], hb: [], nur: 1}; });
+    const L = Object.values(P).filter(x => x.sp || x.nur), T = Object.entries(a.t).sort((x, y) => y[1].ts - x[1].ts);
     const tids = [...new Set(Object.values(a.g).filter(g => !g.fr).map(g => String(g.tid)))].map(id => { const g = Object.values(a.g).find(x => String(x.tid) === id); return [id, (a.t[id] ? a.t[id].name : g.tn) + ' · ' + new Date(g.ts).toLocaleDateString('de-DE')]; });
     const SO = {avg: x => x.avg, f9: x => x.f9, co: x => x.co, m: x => x.m, w: x => x.wq, sp: x => x.sp, h: x => x.h};
     L.sort((x, y) => (SO[STF.so] || SO.avg)(y) - (SO[STF.so] || SO.avg)(x));
@@ -1873,19 +1905,21 @@ function showStats() {
       <select data-st="tr"><option value="all">Alle Spiele</option><option value="fr"${STF.tr === 'fr' ? ' selected' : ''}>Nur Trainingsmodus</option><option value="nobot"${STF.tr === 'nobot' ? ' selected' : ''}>Ohne Dartbots</option><option value="bot"${STF.tr === 'bot' ? ' selected' : ''}>Nur gegen Dartbots</option>${tids.map(([id, n]) => `<option value="${id}"${STF.tr === id ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
       <button data-s="exp">Exportieren</button><button data-s="imp">Importieren</button><button data-s="del" class="ghost">Archiv löschen</button><button data-s="x" class="red">Schließen</button></div></div>
       <div class="stkp">${kp(T.length, 'Turniere')}${kp(G.length, 'Spiele')}${kp(L.length, 'Spieler')}${kp(L.reduce((s, x) => s + x.m, 0), '180er')}${kp(L.length ? Math.max(...L.map(x => x.avg)).toFixed(1) : '–', 'Bester Ø')}${kp(L.length ? Math.max(...L.map(x => x.h)) || '–' : '–', 'Höchstes Finish')}</div>
+      ${saisonHTML(a)}
       <div class="stgrid"><section class="stc"><h3>Schnitt mit 3 Darts</h3>${svgBars(L.filter(x => x.avg).slice().sort((x, y) => y.avg - x.avg).slice(0, 12).map(x => [x.n, x.avg]), f1, '#d3202a')}</section>
-      <section class="stc"><h3>Siege</h3>${svgBars(L.filter(x => x.w).slice().sort((x, y) => y.w - x.w).slice(0, 12).map(x => [x.n, x.w]), v => v, '#1f8a4c')}</section>
+      <section class="stc"><h3>Siege</h3>${svgBars(L.filter(x => x.w).slice().sort((x, y) => y.w - x.w).slice(0, 12).map(x => [x.n, x.w]), v => v, '#fff')}</section>
       <section class="stc"><h3>180er</h3>${svgBars(L.filter(x => x.m).slice().sort((x, y) => y.m - x.m).slice(0, 12).map(x => [x.n, x.m]), v => v, '#e0a800')}</section>
       <section class="stc"><h3>Turniersieger</h3>${T.length ? '<ol class="stw">' + T.map(([, t]) => `<li><b>${esc((t.list.find(x => x.pl === 1) || {}).n || '–')}</b><span>${esc(t.name)} · ${new Date(t.ts).toLocaleDateString('de-DE')} · ${t.n} Spieler</span></li>`).join('') + '</ol>' : '<p class="stempty">Noch kein Turnier zu Ende gespielt.</p>'}</section></div>
       <section class="stc"><h3>Alle Spieler <small>(Spalte antippen zum Sortieren, Name antippen für Details)</small></h3><div class="sttw"><table class="stt"><thead><tr><th>Spieler</th>${th('sp', 'Spiele')}${th('w', 'Siegquote')}${th('avg', 'Ø')}${th('f9', 'Erste 9')}${th('co', 'Checkout')}${th('m', '180')}<th>140+</th><th>100+</th>${th('h', 'Höchstes Finish')}<th>Bestes Leg</th></tr></thead><tbody>
       ${L.map(x => `<tr class="${sel === x ? 'on' : ''}"><td><a href="#" data-pl="${esc(x.n)}">${fig(x.n)}${esc(x.n)}</a></td><td>${x.sp}</td><td>${Math.round(x.wq)} % (${x.w})</td><td><b>${f1(x.avg)}</b></td><td>${f1(x.f9)}</td><td>${x.ca ? Math.round(x.co) + ' %' : '–'}</td><td>${x.m}</td><td>${x.c4}</td><td>${x.c1}</td><td>${x.h || '–'}</td><td>${x.l ? x.l + ' Darts' : '–'}</td></tr>`).join('') || '<tr><td colspan="11">Noch keine Spiele gespeichert.</td></tr>'}</tbody></table></div></section>
-      ${sel ? `<section class="stc" id="stpl"><h3 class="stf">${fig(sel.n)}<span>${esc(sel.n)}<small>Schnitt pro Spiel</small></span></h3>${svgLine(sel.hist)}<div class="stkp">${kp(sel.sp, 'Spiele')}${kp(sel.sp - sel.tr, 'davon Turnier')}${kp(sel.tr, 'davon Training')}${kp(sel.w, 'Siege')}${kp(f1(sel.avg), 'Ø')}${kp(f1(sel.f9), 'Erste 9')}${kp(sel.ca ? Math.round(sel.co) + ' %' : '–', 'Checkout (' + sel.ch + '/' + sel.ca + ')')}${kp(sel.m, '180er')}${kp(sel.c4, '140+')}${kp(sel.c1, '100+')}${kp(sel.h || '–', 'Höchstes Finish')}${kp(sel.l ? sel.l + ' Darts' : '–', 'Bestes Leg')}</div></section>${hitsHTML(sel, kp)}` : ''}
+      ${sel ? `<section class="stc" id="stpl"><h3 class="stf">${fig(sel.n)}<span>${esc(sel.n)}<small>Schnitt pro Spiel</small></span></h3>${svgLine(sel.hist)}<div class="stkp">${kp(sel.sp, 'Spiele')}${kp(sel.sp - sel.tr, 'davon Turnier')}${kp(sel.tr, 'davon Training')}${kp(sel.w, 'Siege')}${kp(f1(sel.avg), 'Ø')}${kp(f1(sel.f9), 'Erste 9')}${kp(sel.ca ? Math.round(sel.co) + ' %' : '–', 'Checkout (' + sel.ch + '/' + sel.ca + ')')}${kp(sel.m, '180er')}${kp(sel.c4, '140+')}${kp(sel.c1, '100+')}${kp(sel.h || '–', 'Höchstes Finish')}${kp(sel.l ? sel.l + ' Darts' : '–', 'Bestes Leg')}</div></section>${trainHTML(TD[nkey(sel.n)])}${hitsHTML(sel, kp)}` : ''}
       ${gamesList(a, G, sel)}`;
   };
   d.onchange = e => { if (e.target.dataset.st === 'tr') { STF.tr = e.target.value; draw(); } };
   d.onclick = e => {
     const so = e.target.closest('[data-so]'); if (so) { STF.so = so.dataset.so; draw(); return; }
     const pl = e.target.closest('[data-pl]'); if (pl) { e.preventDefault(); STF.n = 0; STF.pl = STF.pl === pl.dataset.pl ? '' : pl.dataset.pl; draw(); if (STF.pl) setTimeout(() => { const v = d.querySelector('#stpl'); if (v) v.scrollIntoView({behavior: 'smooth'}); }, 50); return; }
+    const sz = e.target.closest('[data-sa],[data-sz]'); if (sz) { if (sz.dataset.sa) { STF.sa = sz.dataset.sa; STF.sz = 0; } else STF.sz = Math.min(0, (STF.sz || 0) + +sz.dataset.sz); const y = d.scrollTop; draw(); d.scrollTop = y; return; }
     const ht = e.target.closest('[data-hb]'); if (ht) { const [k, v] = ht.dataset.hb.split(':'); STF[k] = v; const y = d.scrollTop; draw(); d.scrollTop = y; return; }
     const b = e.target.closest('[data-s]'); if (!b) return; const s = b.dataset.s;
     if (s === 'x') d.remove();

@@ -1,0 +1,51 @@
+// Trainingsprogramme (auch allein), Kamera-Test, Fortschritt und Saison-Rangliste.   node tests/training.js [Ordner für Bilder]
+const pw=require('playwright'),path=require('path'),fs=require('fs');
+(async()=>{let bad=0;const ok=(n,c,x)=>{console.log((c?'  ✓ ':'  ✗ ')+n+(!c&&x!==undefined?' '+JSON.stringify(x):''));if(!c)bad++};
+const OUT=process.argv[2],b=await pw.chromium.launch(),errs=[],c=await b.newContext({viewport:{width:390,height:844},hasTouch:true});await c.addInitScript(()=>sessionStorage.setItem('cvjm-pw','c6f476b9f0ff469c3b107f73957f5b4724b1be73ea9aebf2868c25be79aff172'));
+const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());await p.route(/firebasedatabase/,r=>r.fulfill({status:200,contentType:'application/json',body:'null'}));
+await p.goto('file:///'+path.resolve(__dirname,'../dart-turnier.html').replace(/\\/g,'/'));
+const shot=async(n,o)=>{if(OUT){fs.mkdirSync(OUT,{recursive:true});await p.waitForTimeout(300);await p.screenshot({path:OUT+'/'+n+'.png',...o})}};
+try{
+console.log('\nAuswahl');
+await p.evaluate(()=>{openSport('dart');toTab('play')});await p.fill('#sname','Anna, Ben');await p.click('#sadd');await p.evaluate(()=>{S.sel=[0];save();render()});
+ok('allein kein X01',await p.isDisabled('#sgo'));await p.click('[data-sf="bot"][data-v="3"]');await p.click('[data-sf="gm"][data-v="dbl"]');
+ok('Doppel-Training geht allein, ohne Dartbot',!(await p.isDisabled('#sgo'))&&!await p.locator('.crew').count());ok('Kamera-Test nur mit Kameras zu sehen',!await p.locator('[data-v="cam"]').count());await shot('t1-auswahl',{fullPage:true});
+await p.evaluate(()=>{window.askStart=()=>{}});await p.click('#sgo');ok('Spiel hat einen Spieler, keinen Bot',await p.evaluate(()=>{const g=Object.values(S.sgs)[0];return g.gm==='dbl'&&g.names.join()==='Anna'}));
+const spiel=async(names,cfg)=>{await p.evaluate(([names,cfg])=>{const g=document.getElementById('tf');if(g)g.remove();window.DN=null;window.VW=null;window.onmessage=e=>{if(e.data.dc==='done')DN=e.data;if(e.data.dc==='view')VW=e.data.v};const f=document.createElement('iframe');f.id='tf';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9999;background:#000';document.body.appendChild(f);f.srcdoc=dcDoc({names,start:501,legs:2,dout:true,key:'t'+Math.random(),...cfg},'x')},[names,cfg]);
+  for(let i=0;i<60;i++){const f=await(await p.$('#tf')).contentFrame();if(f&&await f.evaluate(()=>!!F).catch(()=>false)){await f.evaluate(()=>{callout=()=>{}});return f}await p.waitForTimeout(100)}throw Error('kein Spiel')};
+const D=(f,...a)=>f.evaluate(a=>a.forEach(([n,m])=>fdart(n,m)),a);const tx=(f,i)=>f.evaluate(i=>document.getElementById(i).textContent,i);
+console.log('\nDoppel-Training');
+let f=await spiel(['Anna'],{gm:'dbl'});ok('startet sofort mit 27 auf Doppel 1',await tx(f,'ftg')==='Ziel: Doppel 1'&&await f.evaluate(()=>F.p[0].s===27&&!BO));
+await D(f,[1,2],[1,1],[1,2]);ok('zwei Treffer auf D1: 31',await f.evaluate(()=>F.p[0].s===31&&F.r===2));await D(f,[2,1],[0,1],[0,1]);ok('nichts getroffen: minus 4',await f.evaluate(()=>F.p[0].s===27&&F.r===3));
+await f.evaluate(()=>document.getElementById('fundo').click());await D(f,[2,2]);ok('Zurück und doch getroffen: 35',await f.evaluate(()=>F.p[0].s===35),await f.evaluate(()=>F.p[0]));
+await p.waitForTimeout(50);ok('Handy sieht das Ziel',await p.evaluate(()=>VW.p[0].r==='Doppel 3 · 35 Punkte'),await p.evaluate(()=>VW));await shot('t2-doppel');
+for(let r=3;r<=20;r++)await D(f,[r,2],[0,1],[0,1]);ok('Schluss auf Vollbull',await tx(f,'ftg')==='Ziel: Vollbull');await D(f,[25,1],[25,2],[0,1]);await p.waitForTimeout(100);
+const sum=35+2*Array.from({length:18},(_,i)=>i+3).reduce((a,b)=>a+b)+50;ok('Ende nach 21 Runden mit allen Punkten',await p.evaluate(s=>DN&&DN.gm==='dbl'&&DN.ls.join()===String(s)&&DN.fs[0].s===s&&DN.fs[0].d===63,sum),await p.evaluate(()=>DN));ok('kein Sieger-Text allein',(await tx(f,'fwho'))==='Training geschafft');await shot('t3-ende');
+f=await spiel(['Anna'],{gm:'dbl'});for(let r=1;r<=9;r++)await D(f,[0,1],[0,1],[0,1]);ok('unter 0 geht es nicht',await f.evaluate(()=>F.p[0].s===0));
+console.log('\nCheckout-Training');
+f=await spiel(['Anna'],{gm:'chk'});const ck=await f.evaluate(()=>F.ck);ok('10 lösbare Reste, von leicht nach schwer',ck.length===10&&await f.evaluate(()=>F.ck.every(v=>checkout(v)))&&ck[0]<=40&&ck[9]>100,ck);
+await f.evaluate(()=>{F.ck=[40,41,60,60,80,80,100,100,120,120];F.p[0].rem=40});await D(f,[20,2]);ok('mit dem ersten Dart aus: gleich weiter',await f.evaluate(()=>F.p[0].s===1&&F.r===2&&F.d===0&&F.p[0].rem===41));
+await D(f,[9,1]);ok('Weg angezeigt',(await tx(f,'fwho')).endsWith('D16'),await tx(f,'fwho'));await shot('t4-checkout');await D(f,[20,1],[12,1]);ok('ohne Doppel auf null zählt nicht',await f.evaluate(()=>F.p[0].s===1&&F.r===3&&F.p[0].rem===60));
+await D(f,[20,3]);ok('überworfen: Runde vorbei',await f.evaluate(()=>F.r===4));for(let r=4;r<=10;r++)await D(f,[0,1],[0,1],[0,1]);await p.waitForTimeout(100);ok('Ergebnis 1 von 10',await p.evaluate(()=>DN&&DN.ls[0]===1)&&await tx(f,'ftg')==='1 von 10');
+console.log('\nPunkte-Training zu zweit');
+f=await spiel(['Anna','Ben'],{gm:'sco',first:0});await f.waitForFunction(()=>F.bo);for(let r=0;r<10;r++){await D(f,[20,3],[20,1],[1,1]);await D(f,[20,1],[20,1],[5,1])}await p.waitForTimeout(100);ok('810 zu 450, Anna gewinnt',await p.evaluate(()=>DN&&DN.ls.join()==='810,450'),await p.evaluate(()=>DN));ok('Eingabe von Hand',await f.evaluate(()=>{const g=F;return document.getElementById('ftg').textContent==='Anna'}));
+f=await spiel(['Anna'],{gm:'sco'});await f.click('#fmult [data-fm="3"]');await f.click('#fbtn [data-f="20"]');ok('Triple 20 angetippt: 60',await f.evaluate(()=>F.p[0].s===60));await shot('t5-punkte');
+console.log('\nKamera-Test');
+f=await spiel(['Anna'],{gm:'cam',kio:1});let s=0;const Z=await f.evaluate(()=>CAMZ),Q=[];await p.evaluate(()=>document.getElementById('tf').contentWindow.postMessage({dc:'ad',m:{run:'r1',ok:true,q:[]}},'*'));await p.waitForTimeout(200);
+for(let r=0;r<4;r++){const d=Z.slice(r*3,r*3+3);if(r===1)d[1]='S7';Q.push({s:++s,a:0,d,p:[],e:0});await p.evaluate(q=>document.getElementById('tf').contentWindow.postMessage({dc:'ad',m:{run:'r1',ok:true,q}},'*'),Q.slice(-2));await p.waitForTimeout(150);if(!r)await shot('t6-kamera')}
+await p.waitForTimeout(200);ok('11 von 12 erkannt, Fehler genannt',await f.evaluate(()=>F.done===0&&F.p[0].s===11&&JSON.stringify(F.p[0].fe)==='[["S18","S7"]]'),await f.evaluate(()=>F));ok('Tabelle zeigt den Fehler',(await tx(f,'ftab')).includes('18erkannt: 7'),await tx(f,'ftab'));await p.setViewportSize({width:1280,height:720});await shot('t7-kameraende');await p.setViewportSize({width:390,height:844});
+ok('Kamera-Test kommt nicht in die Statistik',await p.evaluate(()=>{const n=Object.keys(arcGet().g).length;arcGame('s:9',['Anna'],[11],null,[{s:11}],GMN.cam);return Object.keys(arcGet().g).length===n}));
+console.log('\nFortschritt und Saison');
+await p.evaluate(()=>{document.getElementById('tf').remove();const a=arcGet(),T=Date.now(),G=(i,o)=>{a.g['x|s:'+i]={ts:T-1000+i,tid:0,fr:1,tn:'Trainingsmodus',st:[],...o}};
+  [120,200,310].forEach((v,i)=>G(i,{p:['Anna'],ls:[v],fs:[{d:63,h:3,s:v}],t:GMN.dbl}));G(10,{p:['Anna','Ben'],ls:[2,1],st:[{t:1000,d:60},{t:800,d:60}]});G(11,{p:['Ben','anna'],ls:[2,0],st:[{t:900,d:45},{t:800,d:45}]});G(12,{p:['Ben','Cleo'],ls:[1,0],fs:[{d:9},{d:9}],t:'Cricket'});G(13,{p:['Ben','Dartbot 3'],ls:[1,0],st:[{t:501,d:30},{t:1,d:3}]});
+  a.g['x|s:99']={ts:new Date(new Date().getFullYear()-1,0,5).getTime(),tid:0,fr:1,p:['Alt','Ben'],ls:[1,0],st:[{},{}]};arcPut(a)});
+const R=await p.evaluate(()=>saison(arcAll(),'j',0));ok('Rangliste: Sieg 3, Mitspielen 1, ohne Dartbot und Training',R.n===3&&R.R.map(x=>x.pl+x.n+x.pk).join()==='1Ben7,2anna4,3Cleo1',R);
+ok('voriges Jahr extra',await p.evaluate(()=>{const r=saison(arcAll(),'j',-1);return r.n===1&&r.R[0].n==='Alt'}));ok('Training zählt nicht als Spiel',await p.evaluate(()=>{const x=arcStats(arcAll()).P;return x.anna.sp===2&&x.anna.w===1}),await p.evaluate(()=>arcStats(arcAll()).P.anna));
+await p.setViewportSize({width:1280,height:900});await p.evaluate(()=>showStats());ok('Rangliste steht in der Statistik',(await p.textContent('#saison')).includes('Saison-Rangliste'));await p.click('#saison [data-sa="j"]');await shot('t8-saison');await p.click('#saison [data-sz="-1"]');ok('Davor blättert zurück',(await p.textContent('#saison')).includes('Alt'));
+await p.locator('.stt [data-pl="anna"],.stt [data-pl="Anna"]').last().click();ok('Fortschritt mit Rekord 310',/Doppel-Training \(3 mal\)\s*310Rekord\s*310Zuletzt\s*210.0/.test((await p.textContent('#statp')).replace(/\s+/g,' ').replace(/ (?=310|210)/g,'')),(await p.textContent('#statp')).match(/Doppel-Training.{0,120}/));await p.waitForTimeout(700);await shot('t9-fortschritt');
+await p.evaluate(()=>{document.getElementById('statp').remove();S.sel=[0];save();render()});ok('Rekord in der Auswahl',(await p.textContent('#sfmt')).includes('Rekord 310 Punkte'));
+console.log('\nNeues Design');const neu=async d=>{const q=await c.newPage();await q.route(/firebasedatabase/,r=>r.abort());await q.addInitScript(d=>{if(!sessionStorage.dz){sessionStorage.dz=1;localStorage.setItem('cvjm-design',d)}},JSON.stringify(d));await q.goto(p.url().split('#')[0]);const r=await q.evaluate(()=>[DS.bg,DS.ac]);await q.evaluate(()=>{DS.bg='kohle';setDesign()});await q.reload();r.push(await q.evaluate(()=>DS.bg));await q.close();return r.join()};
+const alt=await p.evaluate(()=>({...DZ0,bg:'kohle',v:2}));ok('alte Vorgabe wird Luigi-Grün, Kohle bleibt danach wählbar',await neu(alt)==='luigi,scheibe,kohle');ok('eigenes Design bleibt',(await neu({...alt,ac:'pink'})).startsWith('kohle,pink'));
+ok('keine Fehler im Browser',!errs.length,errs);
+}catch(e){console.log('ABBRUCH',e.message);bad++}
+console.log(bad?'FEHLER '+bad:'Alles OK');await b.close()})();

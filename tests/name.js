@@ -20,7 +20,7 @@ await put('b','1');ok('Handeintrag zählt als Spiel und Sieg, Average bleibt',aw
 await put('b','3');ok('Korrektur zählt nicht doppelt',await row('Louis1893')==='6 Louis1893 6 4 4 60',await row('Louis1893'));
 await put('b','');ok('gelöschter Eintrag zählt nicht mehr',(await row('Louis1893')).startsWith('5 '));await put('b','1');
 await p.evaluate(()=>{const n=Object.keys(arcGet().g).length;S.simu=1;arcHand('g:0:1:2',true,'0:1:2',{a:2,b:0});S.simu=0;window._n=Object.keys(arcGet().g).length-n});ok('Testlauf zählt nicht',await p.evaluate(()=>_n===0));
-await p.evaluate(()=>showStats());ok('eine Zeile für Louis1893',await p.locator('#statp .stt tbody tr',{hasText:/louis1893/i}).count()===1);
+await p.evaluate(()=>showStats());ok('eine Zeile für Louis1893',await p.locator('#statp .stc:not(#saison) .stt tbody tr',{hasText:/louis1893/i}).count()===1);
 await p.locator('#statp [data-pl]',{hasText:/louis1893/i}).click();const t=(await p.textContent('#stpl')).replace(/\s+/g,' ');ok('Aufteilung',/6Spiele2davon Turnier4davon Training5Siege/.test(t));
 ok('Alle 6 Spiele in der Liste',await p.locator('#statp .mslist .am').count()===6);ok('Handeintrag ohne Statistik-Knopf',await p.locator('#statp .mslist [data-ms]').count()===5);
 if(OUT)await p.screenshot({path:OUT+'/name.png'});

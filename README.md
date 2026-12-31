@@ -157,7 +157,11 @@ Im Ordner mit der Datei: `python -m http.server 8765`, dann
 
 ## Dartcounter auf der Scheibe (Stand Dezember 2026)
 
-- **Scoreboard wie bei Bühnenspielen:** Figur, Name (hell hinterlegt = ist dran), Restpunkte im Ring (der Ring schrumpft mit), in der Mitte „First to …“ und Legs. Unter dem Namen stehen die geworfenen Darts mit Summe. Ist der Spieler nicht dran, bleiben sie abgedunkelt stehen, bis er wieder wirft.
+- **Training allein oder zu mehreren:** Doppel-Training (Start mit 27 Punkten, Doppel 1 bis 20 und Vollbull), Checkout-Training (10 Reste mit je 3 Darts) und Punkte-Training (30 Darts). Rekord, letztes Ergebnis und Verlauf stehen in der Statistik beim Spieler. Training zählt nicht als Spiel oder Sieg.
+- **Kamera-Test:** 12 Felder nacheinander von Hand stecken, die Anzeige nennt falsch erkannte Felder. Nur sichtbar, wenn eine Scheibe mit Automatik verbunden ist.
+- **Saison-Rangliste:** in der Statistik für Monat, Quartal, Halbjahr oder Jahr. Sieg 3 Punkte, sonst 1 Punkt fürs Mitspielen, ohne Dartbots und Training.
+- **Design:** Farben, Form und Zeichen stehen in `design/DESIGN.md`.
+- **Scoreboard wie bei Bühnenspielen:** Figur, Name (grüne Fläche = ist dran), Restpunkte groß darunter, in der Mitte „First to …“ und Legs. Unter dem Rest stehen die geworfenen Darts mit Summe. Ist der Spieler nicht dran, bleiben sie abgedunkelt stehen, bis er wieder wirft.
 - **Animationen:** Punkte zählen herunter, eingeworfene Punkte fliegen kurz auf, Bust lässt den Ring wackeln, große Einblendung bei 140+, 180, Leg und Game Shot.
 - **← Anderes Spiel:** Falsches Spiel gewählt? Oben links tippen. Das Spiel wird wieder freigegeben, und direkt im Dartcounter erscheint die Liste der offenen Spiele zum Auswählen (bei bereits eingetragenen Würfen kommt vorher eine Rückfrage). Das Dashboard bleibt unverändert.
 - **Stimme:**
@@ -184,7 +188,7 @@ npx playwright install chromium webkit
 node e2e.js
 ```
 
-Er braucht `dart-turnier.html` im Ordner darüber (startet selbst einen lokalen Server auf Port 8765). `node icons.js` zeichnet die App-Symbole neu (Luigi vor der Scheibe, aus der fertigen Seite).
+Er braucht `dart-turnier.html` im Ordner darüber (startet selbst einen lokalen Server auf Port 8765). `node design.js` zeichnet Zeichen, App-Symbole und die Beispielbilder in `design/` neu.
 
 ## Walk-on und Live-Statistik
 

@@ -42,9 +42,9 @@ export async function onRequest({request, env, next}) {
 
 const LOGIN = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><title>Anmeldung</title>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 20%,#1d2740,#080b13 75%);color:#fff;font:17px/1.4 system-ui,sans-serif}
-form{width:min(380px,100%);padding:28px;border-radius:18px;background:linear-gradient(180deg,#1d2433,#0c101a);border:1px solid #2c3548;text-align:center}img{width:96px;border-radius:50%}h1{margin:10px 0 2px;font-size:1.7rem}p{margin:0 0 16px;color:#aeb9d0}
-input,button{width:100%;padding:14px;border-radius:12px;font:inherit}input{font-size:1.2rem;text-align:center;border:2px solid #33405a;background:#0d1119;color:#fff}button{margin-top:12px;border:0;background:#d3202a;color:#fff;font-weight:700;cursor:pointer}button:disabled{opacity:.5}#err{min-height:1.4em;margin:12px 0 0;color:#ff8fa5}</style></head>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#064a30;color:#fff;font:17px/1.4 system-ui,sans-serif}
+form{width:min(380px,100%);padding:28px;border-radius:0;background:#043a25;border:1px solid #0b6241;text-align:center}img{width:96px;border-radius:50%}h1{margin:10px 0 2px;font-size:1.7rem}p{margin:0 0 16px;color:#aeb9d0}
+input,button{width:100%;padding:14px;border-radius:4px;font:inherit}input{font-size:1.2rem;text-align:center;border:2px solid #0b6241;background:#064a30;color:#fff}button{margin-top:12px;border:0;background:#d3202a;color:#fff;font-weight:700;cursor:pointer}button:disabled{opacity:.5}#err{min-height:1.4em;margin:12px 0 0;color:#ff8fa5}</style></head>
 <body><form id="f"><img src="/icon-192.png" alt=""><h1>Luigi 180</h1><p>Bitte Passwort eingeben</p><input id="pw" type="password" autocomplete="current-password" aria-label="Passwort" required autofocus><button id="b">Anmelden</button><p id="err" role="alert"></p></form>
 <script>
 const f=document.getElementById('f'),i=document.getElementById('pw'),b=document.getElementById('b'),e=document.getElementById('err');
