@@ -253,7 +253,7 @@ Ablauf: in `src/` ändern → `python build.py` → `cd tests && node e2e.js` �
 
 ## Dartseite: Startseite, Handy, Anzeige
 
-- Bereiche oben, am Handy unten: **Start, Spielen, Online, Turnier, Statistik**. `#start` öffnet direkt die Startseite, `#start=<Code>` verbindet dabei die Scheibe (QR-Code am Wartebild).
+- Bereiche oben, am Handy unten: **Start, Spielen, Online, Turnier, Statistik**. `#start` öffnet am Handy direkt **Spielen** (bei laufendem Turnier das Turnier), `#start=<Code>` verbindet dabei die Scheibe (QR-Code am Wartebild).
 - **Spielen:** Offline-Spieler auswählen, Spielart, starten. Ist eine Scheibe verbunden, läuft das Spiel dort, und auf dem Handy öffnet sich die Fernbedienung.
 - **Anzeige am Pi:** `#board=<Code>&kiosk`. Zeigt nur den Spielstand, ohne Tasten. Sobald Maus oder Finger benutzt werden, erscheinen die Tasten für 25 Sekunden.
 - `manifest-handy.webmanifest` gehört zur Handy-App (Zum Startbildschirm hinzufügen) und muss mit hochgeladen werden.
