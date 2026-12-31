@@ -217,7 +217,8 @@ Die veröffentlichte Seite ist weiterhin **eine einzige Datei** (funktioniert au
 | `src/online.js` | Online-Spieler: Profile, Herausfordern, Spiel zwischen zwei Orten |
 | `src/dartcounter.html` | Dartcounter/Scoreboard auf den Scheiben (normale HTML-Datei) |
 | `src/brett.js`, `src/brett.css` | Dartboard mit den Treffern, Streuung und Trefferquote (Seite und Dartcounter) |
-| `src/figur.js` | Figuren der Spieler und Dartbots, gezeichnet als SVG (Seite und Dartcounter) |
+| `src/figur.js` | Figuren der Spieler und Dartbots (Seite und Dartcounter) |
+| `src/figuren/*.webp` | Bilder von Luigis Crew (400 × 400, durchsichtig), jedes liegt nur einmal in der Seite |
 | `src/vendor/qrcode.js` | QR-Code-Bibliothek (MIT) |
 | `src/fonts/` | Source Sans Pro, Barlow Condensed (OFL) |
 | `src/assets/cvjm-logo.png` | Standard-Logo |
@@ -268,9 +269,10 @@ Ablauf: in `src/` ändern → `python build.py` → `cd tests && node e2e.js` �
 
 ## Figuren und Luigis Crew
 
-- Jeder Spieler hat eine Figur. Ohne Auswahl bekommt er eine neutrale, passend zum Namen und möglichst keine doppelt. Aussuchen: **Spielen › Figuren ändern** oder **Einstellungen › Figuren ändern**. Online-Profile haben ihre eigene Figur.
+- Jeder Spieler hat eine Figur. Ohne Auswahl bekommt er eine aus Luigis Crew, passend zum Namen und möglichst keine doppelt. Klein ist der Kopf zu sehen, groß die ganze Figur. Aussuchen: **Spielen › Figuren ändern** oder **Einstellungen › Figuren ändern**. Online-Profile haben ihre eigene Figur.
 - Die zehn Dartbots heißen in der Anzeige wie ihre Figur: Nonna Rosa (Stufe 1), Beppo, Gina, Toni, Carla, Enzo, Sofia, Rocco, Bella, Luigi (Stufe 10). Gespeichert wird weiter „Dartbot 1“ bis „Dartbot 10“, damit alte Statistiken passen. Diese Namen sind für Spieler gesperrt.
-- Neue Figur: in `src/figur.js` einen Eintrag in `FGF` ergänzen und den Schlüssel in `FGPL` aufnehmen. Test: `node tests/figur.js <Bilderordner>`.
+- Ein Dartbot wirft jeden Dart einzeln auf die Scheibe, drei Darts dauern rund 8 Sekunden (`BOTMS` in `src/dartcounter.html`). Wie genau er trifft, steht in `BOTSG`. Er spielt X01, Cricket, Around the Clock und Shanghai. Test: `node tests/bot.js`.
+- Neue Figur: in `src/figur.js` einen Eintrag in `FGF` ergänzen. Test: `node tests/figur.js <Bilderordner>`.
 
 ## Trefferbild
 

@@ -1017,3 +1017,5 @@ body .crew button[aria-pressed=true],body .figg button[aria-pressed=true]{backgr
 .badge{position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;clip-path:circle(50%)}.badge>svg{position:absolute;inset:0;width:100%;height:100%}.badge>.figcut{inset:auto;left:18%;bottom:0;width:64%;height:auto}
 .idb .badge{width:min(100%,78vh);margin:auto}@media (max-aspect-ratio:1/1){.idb .badge{width:min(66vw,38vh)}}
 .idn{margin:0 0 .25em;font:600 clamp(24px,2.7vw,48px)/1.2 var(--fd);color:#fff}
+/* groß zu sehen: die ganze Figur statt nur der Kopf */
+.fn:is(#winov .fig,#cer .fig,.crew .fig,.figg .fig,.hlui .figcut){background-size:100% 100%!important;background-position:0 0!important}

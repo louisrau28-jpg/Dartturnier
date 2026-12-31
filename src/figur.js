@@ -87,17 +87,17 @@ const FGF = (() => {
   const stern = (x, y, r, f) => p('M' + Array.from({length: 10}, (_, i) => { const w = i * Math.PI / 5, q = i % 2 ? r * .45 : r; return (x + q * Math.sin(w)).toFixed(1) + ' ' + (y - q * Math.cos(w)).toFixed(1); }).join('L') + 'Z', f);
   const G = '#d9d5ca', B = '#2a211c', N = '#5b3a22', T = '#a3531f', O = '#d9a441';
   return {
-    // Luigis Crew: die Dartbots, Stufe 1 bis 10
-    rosa: ['Nonna Rosa', bau({g: K.g, h: 0, H: ['dutt', G], u: kl.kragen(K.r, '#fff'), a: 'froh', r: ['#a8a498', 2, 40.5], m: 'laechel', n: 'rund', b: ['rund', K.d], x: wange('#e79c86')})],
-    beppo: ['Beppo', bau({g: K.y, h: 0, k: 's', H: ['wuschel', T], u: kl.kittel(K.c, K.r), a: 'gross', r: [T, 2.4, 38.5, -1], m: 'luecke', n: 'rund', x: [[39, 56], [42, 58.5], [61, 56], [58, 58.5]].map(q => c(q[0], q[1], 1.1, '#c98458')).join(''), z: hut.papier()})],
-    gina: ['Gina', bau({g: K.b, h: 1, H: ['zopf', B], u: kl.streif(K.r, '#fff'), r: [B, 2.2, 41], m: 'lachen', z: hut.stirn('#fff') + ohr(K.y)})],
-    toni: ['Toni', bau({g: K.g, h: 1, k: 'b', u: kl.shirt('#fff', K.g), r: [B, 3.2, 41.5], m: 'schief', n: 'gross', B: ['stoppel'], z: hut.tuch(K.r, K.d)})],
-    carla: ['Carla', bau({g: K.y, h: 2, H: ['locken', B], u: kl.shirt(K.g, K.c), a: 'wimper', r: [B, 2, 40], m: 'lippen', z: ohr('#fff')})],
-    enzo: ['Enzo', bau({g: K.r, h: 1, H: ['tolle', B], u: kl.jacke(K.k, '#fff'), r: [B, 3, 41, 1], m: 'schief', z: two(s => p(`M${X(s, 21)} 40L${X(s, 16.5)} 44L${X(s, 18.5)} 58L${X(s, 21.5)} 52Z`, B))})],
-    sofia: ['Sofia', bau({g: K.c, h: 0, H: ['bob', B], u: kl.rolli(K.r), m: 'gerade', n: 'klein', b: ['eckig', K.k]})],
-    rocco: ['Rocco', bau({g: K.y, h: 3, k: 'b', u: kl.shirt(K.k, K.r), r: [B, 3.6, 42, 1.5], B: ['voll', B], m: 'zu', n: 'gross', z: `<circle cx="26" cy="56" r="2.8" fill="none" stroke="${K.c}" stroke-width="1.8"/>`})],
-    bella: ['Bella', bau({g: K.r, h: 1, H: ['lang', '#3a1f17'], u: kl.shirt(K.k, K.y), m: 'lippen', f: '#b3121f', n: 'klein', b: ['sonne', K.k], z: ohr(K.y)})],
-    luigi: ['Luigi', bau({g: K.y, h: 1, k: 'b', H: ['glatt', G], u: kl.weste(K.k, '#e9e5da', K.r, '#fff'), r: ['#6b665b', 3.6, 41.5], B: ['zwirbel', '#f3efe4'], m: 'zu', n: 'gross'})],
+    // Luigis Crew: Bilder aus src/figuren. Name, leer, Hintergrund, Ausschnitt für den Kopf (links, oben, Kante in Prozent)
+    rosa: ['Nonna Rosa', '', K.g, [18, 0, 64]],
+    beppo: ['Beppo', '', K.y, [12, 0, 70]],
+    gina: ['Gina', '', K.b, [22, 0, 60]],
+    toni: ['Toni', '', K.g, [20, 0, 60]],
+    carla: ['Carla', '', K.r, [14, 0, 68]],
+    enzo: ['Enzo', '', K.b, [18, 0, 70]],
+    sofia: ['Sofia', '', K.c, [18, 0, 62]],
+    rocco: ['Rocco', '', K.y, [14, 0, 68]],
+    bella: ['Bella', '', K.g, [14, 0, 68]],
+    luigi: ['Luigi', '', K.y, [18, 0, 60]],
     // zum Aussuchen
     wiki: ['Wikinger', bau({g: K.b, h: 0, k: 'b', H: ['kranz', O], u: kl.jacke('#70492a', K.s), B: ['voll', O], m: 'zu', r: ['#b27f28', 3, 45.5, 1], z: hut.wiki()})],
     pirat: ['Piratin', bau({g: K.r, h: 2, H: ['lang', B], u: kl.streif('#fff', K.k), m: 'schief', r: [B, 2.2, 41], z: l('M30 37L70 53', K.k, 2) + p('M51.5 42C57 39.5 66 41 67.5 46C66.5 53 56 54 52 49Z', K.k) + hut.pirat() + ohr(K.y)})],
@@ -135,15 +135,25 @@ const FGF = (() => {
     elch: ['Elch', p('M0 0H100V100H0Z', K.r) + sh('#5b3a22') + two(s => l(`M${X(s, 14)} 27C${X(s, 24)} 27 ${X(s, 32)} 24 ${X(s, 41)} 9M${X(s, 25)} 25.5L${X(s, 23)} 10M${X(s, 33)} 21.5L${X(s, 31)} 6M${X(s, 37)} 16L${X(s, 47)} 17`, '#dcc08f', 6) + e(X(s, 25), 36, 9, 4.8, '#6e4526')) + p('M50 21C63 21 68 30 67 41C66 48 70 56 69 63C68 73 60 79 50 79S32 73 31 63C30 56 34 48 33 41C32 30 37 21 50 21Z', '#7d5230') + p('M50 21C63 21 68 30 67 41C66 48 70 56 69 63C68 73 60 79 50 79Z', '#000', ' opacity=".09"') + p('M50 53C62 53 69 58 69 64C68 73.5 60 79 50 79S32 73.5 31 64C31 58 38 53 50 53Z', '#c39463') + two(s => c(X(s, 10.5), 41, 3, D) + e(X(s, 8), 62, 2.6, 3.4, '#5b3a22')) + l('M42 71C46 74 54 74 58 71', '#5b3a22', 2.2)]
   };
 })();
-const FGALL = Object.keys(FGF), FGCREW = FGALL.slice(0, 10), FGPL = FGALL.slice(10); // Crew: Dartbot Stufe 1 bis 10; der Rest ist zum Aussuchen
-const FGSTD = ['fuchs', 'baer', 'eule', 'katze', 'hund', 'frosch', 'loewe', 'panda', 'pinguin', 'hai', 'hase', 'elch', 'robo', 'alien', 'ninja']; // wer nichts aussucht, bekommt eine davon
+const FGALL = Object.keys(FGF), FGCREW = FGALL.slice(0, 10), FGPL = FGALL; // Crew: Dartbot Stufe 1 bis 10. Aussuchen kann man alle, die Crew steht vorn
+const FGSTD = [...FGCREW, 'fuchs', 'baer', 'eule', 'katze', 'hund', 'frosch', 'loewe', 'panda', 'pinguin', 'hai', 'hase', 'elch', 'robo', 'alien', 'ninja']; // wer nichts aussucht, bekommt eine aus der Crew, erst danach eins der alten Tiere
 const FGSPR = ['Wirft mit links und strickt mit rechts.', 'Trifft meistens die Scheibe.', 'Kommt direkt vom Volleyball.', 'Verteilt seine Darts wie Oregano.', 'Rechnet schneller, als sie wirft.', 'Kämmt sich vor jedem Checkout.', 'Sagt nichts. Trifft einfach.', 'Türsteher. An der Triple 20 kommt er immer vorbei.', 'Trägt die Sonnenbrille auch im Keller.', 'Ihm gehört der Laden. Und meistens das Leg.'];
 const figOk = k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(FGF, k);
-const figSVG = (k, cls) => figOk(k) ? `<svg class="fig${cls ? ' ' + cls : ''}" viewBox="0 0 100 100" role="img" aria-label="${FGF[k][0]}">${FGF[k][1]}</svg>` : '';
-const figCut = k => `<svg class="figcut" viewBox="0 0 100 100" aria-hidden="true">${FGF[k][1].replace(/^<path[^>]*>/, '')}</svg>`; // ohne Hintergrund, steht frei vor der Scheibe
+{ // Die Bilder liegen einmal im Stil der Seite, jede Figur verweist nur darauf. Klein sieht man den Kopf, groß (Klasse „ganz“) die ganze Figur
+  const s = document.createElement('style');
+  s.textContent = '.fn{background-size:var(--z);background-position:var(--p);background-repeat:no-repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact}' + FGCREW.map(k => { const [x, y, w] = FGF[k][3], q = v => +(v / (100 - w) * 100).toFixed(1); return `.fn-${k}{background-image:url(${FGW[k]});--z:${+(1e4 / w).toFixed(1)}%;--p:${q(x)}% ${q(y)}%}.fig.fn-${k}{background-color:${FGF[k][2]}}`; }).join('');
+  document.head.appendChild(s);
+}
+const figCls = k => FGCREW.includes(k) ? ` fn fn-${k}` : '';
+const figSVG = (k, cls) => figOk(k) ? `<svg class="fig${figCls(k)}${cls ? ' ' + cls : ''}" viewBox="0 0 100 100" role="img" aria-label="${FGF[k][0]}">${FGF[k][1]}</svg>` : '';
+const figCut = k => `<svg class="figcut${figCls(k)}" viewBox="0 0 100 100" aria-hidden="true">${FGF[k][1].replace(/^<path[^>]*>/, '')}</svg>`; // ohne Hintergrund, steht frei vor der Scheibe
 const fgLv = n => { const m = /^Dartbot (\d+)$/.exec(n || ''); return m ? Math.min(10, Math.max(1, +m[1])) : 0; }; // Stufe, wenn der Name zu einem Dartbot gehört
 const figName = n => { const v = fgLv(n); return v ? FGF[FGCREW[v - 1]][0] : n; }; // gespeichert ist „Dartbot 3“, angezeigt wird „Gina“
-const figStd = (n, used) => { let h = 7, i = 0; for (const z of String(n).normalize('NFC').trim().toLowerCase()) h = (h * 31 + z.codePointAt(0)) >>> 0; const at = k => FGSTD[(h + k) % FGSTD.length]; while (i < FGSTD.length && used.includes(at(i))) i++; return at(i); };
+const figStd = (n, used) => { // nach dem Namen, möglichst eine, die noch niemand hat: erst die Crew, dann die Tiere
+  let h = 7; for (const z of String(n).normalize('NFC').trim().toLowerCase()) h = (h * 31 + z.codePointAt(0)) >>> 0;
+  for (const L of [FGCREW, FGSTD.slice(10)]) for (let i = 0; i < L.length; i++) { const k = L[(h + i) % L.length]; if (!used.includes(k)) return k; }
+  return FGSTD[h % FGSTD.length];
+};
 function figSet(names, sel) { // Figuren für ein Spiel: die ausgesuchte, sonst eine nach dem Namen; keine doppelt, solange es reicht
   const r = names.map((n, i) => fgLv(n) ? FGCREW[fgLv(n) - 1] : figOk((sel || [])[i]) ? sel[i] : '');
   names.forEach((n, i) => { if (!r[i]) r[i] = figStd(n, r); }); return r;

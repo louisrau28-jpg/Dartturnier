@@ -9,19 +9,21 @@ Quellteile:
   src/online.js         Online-Spieler: Profile, Herausfordern, Spiel zwischen zwei Orten
   src/brett.js/.css     Dartboard mit den Treffern (Turnierseite und Dartcounter)
   src/figur.js          Figuren der Spieler und Dartbots (Turnierseite und Dartcounter)
+  src/figuren/*.webp    Bilder von Luigis Crew, liegen nur einmal in der Seite; der Dartcounter bekommt sie beim Öffnen
   src/urk.js            Urkunde zeichnen (Turnierseite und urkunde.html)
   src/urkunde.html      offene Seite für die Urkunden-QR-Codes
   src/dartcounter.html  Dartcounter (Scoreboard auf den Scheiben), als normale HTML-Datei
   src/vendor/qrcode.js  QR-Code-Bibliothek (MIT)
   src/fonts/*.woff2     Schriften (Source Sans Pro, Barlow Condensed, Oswald; Titelschriften t-*: OFL, Permanent Marker und Mountains of Christmas: Apache 2.0)
   src/assets/cvjm-logo.png  Standard-Logo
-Platzhalter:  /*@include datei*/  /*@string datei*/  /*@fonts name*/  /*@fontstring name*/  /*@dataurl datei*/  /*@name*/
+Platzhalter:  /*@include datei*/  /*@string datei*/  /*@fonts name*/  /*@fontstring name*/  /*@dataurl datei*/  /*@name*/  /*@figuren*/
 """
 import base64, json, os, re, sys
 NAME = 'Luigi 180'  # So heißt die App. Nur hier ändern, dann python build.py
 ROOT = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(ROOT, 'src')
 rd = lambda p: open(os.path.join(SRC, p), encoding='utf-8').read()
 b64 = lambda p: base64.b64encode(open(os.path.join(SRC, p), 'rb').read()).decode()
+FIGS = json.dumps({f[:-5]: 'data:image/webp;base64,' + b64('figuren/' + f) for f in sorted(os.listdir(os.path.join(SRC, 'figuren'))) if f.endswith('.webp')})
 FONTS = {
   'source-sans': ('Source Sans Pro', 'font-style:normal;', (400, 600, 700, 900)),
   'barlow': ('Barlow Condensed', '', (500, 600, 700, 800)),
@@ -45,7 +47,7 @@ def expand(text):
         if kind == 'fonts': return '\n'.join(fontcss(arg))
         if kind == 'fontstring': return "'" + ''.join(fontcss(arg)) + "'"
         if kind == 'dataurl': return '"data:image/png;base64,' + b64(arg) + '"'
-    return re.sub(r'/\*@(include|string|fonts|fontstring|dataurl) ([^*]+)\*/', rep, text).replace('/*@name*/', NAME)
+    return re.sub(r'/\*@(include|string|fonts|fontstring|dataurl) ([^*]+)\*/', rep, text).replace('/*@name*/', NAME).replace('/*@figuren*/', FIGS)
 for src, dst in (('index.html', 'dart-turnier.html'), ('urkunde.html', 'urkunde.html')):
     out = expand(rd(src))
     open(os.path.join(ROOT, dst), 'w', encoding='utf-8', newline='').write(out)

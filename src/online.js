@@ -135,7 +135,7 @@ async function netFlush() { // letzten Stand senden und bei Ausfall wiederholen
 function netClose(bye) { const n = NETR; if (!n) return; NETR = null; clearInterval(n.t); if (n.es) n.es.close(); if (bye) rput(n.room, 'bye', {t: 'bye', me: n.me}); }
 function onlineClick(a, b) {
   const v = b.dataset.v;
-  if (a === 'prof') { PD = PR ? {n: PR.n, e: PR.e, c: PR.c} : {n: '', e: FGPL[Math.random() * FGPL.length | 0], c: PCOL[Math.random() * PCOL.length | 0]}; OV = {k: 'prof'}; drawModal(); }
+  if (a === 'prof') { PD = PR ? {n: PR.n, e: PR.e, c: PR.c} : {n: '', e: FGCREW[Math.random() * 10 | 0], c: PCOL[Math.random() * PCOL.length | 0]}; OV = {k: 'prof'}; drawModal(); }
   else if (a === 'emo' || a === 'pcol') { PD[a === 'emo' ? 'e' : 'c'] = v; if (document.activeElement) document.activeElement.blur(); drawModal(); }
   else if (a === 'profok') { const n = (PD.n || '').trim().replace(/\s+/g, ' ').slice(0, 16); if (n.length < 2) { alert('Bitte einen Spitznamen mit mindestens 2 Zeichen eingeben.'); return true; } if (/^Dartbot \d+$/i.test(n)) { alert('Dieser Name ist für den Dartbot reserviert.'); return true; }
     PR = Object.assign(PR || {id: Array.from(crypto.getRandomValues(new Uint8Array(10)), x => (x % 36).toString(36)).join(''), g: 0, w: 0, t: 0, d: 0}, {n, e: PD.e, c: PD.c}); prSave(); OV = null; lobOpen(); lobBeat(); render(); }

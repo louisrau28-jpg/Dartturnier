@@ -365,8 +365,8 @@ button,.dgrid,.fbtn{touch-action:manipulation;-webkit-user-select:none;user-sele
 html,body,button,.card,.dgrid,.fbtn,.kpad,#players{touch-action:manipulation}
 .kpad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.kpad button{min-height:52px;font:800 1.5rem "Barlow Condensed",sans-serif}
 #pts[readonly]{caret-color:transparent;-moz-appearance:textfield}#pts::-webkit-inner-spin-button,#pts::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-html.botturn #game>.card{pointer-events:none;opacity:.45;filter:grayscale(.6)}
-html.botturn #undo{pointer-events:none;opacity:.45}html.net.botturn #undo{pointer-events:auto;opacity:1}html.net :is(#newg,#rem,#wun){display:none!important}
+@media (max-width:600px){#fbtn button[data-f='0']{font-size:1.15rem;padding-left:2px;padding-right:2px}}html.botturn :is(#game>.card,#fbtn,#fmult){pointer-events:none;opacity:.45;filter:grayscale(.6)}
+html.net :is(#newg,#rem,#wun){display:none!important}
 #netchip{display:inline-block;margin:0 6px 6px 0;padding:3px 10px;border-radius:99px;font-size:14px;font-weight:700;color:#fff;background:#1d4ed8}#netchip.off{background:#b45309}
 @media (min-width:900px) and (max-height:760px){html.fit .sb.n2 .rw{width:min(100%,24vh)}}
 /* Anzeige am Raspberry Pi: nur der Spielstand, groß; bei Maus oder Finger kommen die Tasten zurück */
@@ -448,6 +448,8 @@ html:not(.kio) .wrap{padding-top:64px}html.fit:not(.kio) .wrap{padding-top:60px}
 html.kio,html.kio *{cursor:none!important}
 /* eine Schrift für alles */
 body,button,input{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif}body{font-size:18px}.back,#undo,#imode button,.setp button{font-size:1.15rem;font-weight:600}
+/* groß zu sehen: die ganze Figur statt nur der Kopf */
+.fn:is(.wk .fig,.wh .fig,.o180>.fig){background-size:100% 100%!important;background-position:0 0!important}
 /* Ausbullen mit den Kameras */
 .bull .bo{max-width:1000px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(16px,3vw,44px);align-items:center;text-align:left;padding:clamp(16px,2.6vw,36px)}
 .bob svg{display:block;width:100%;border-radius:50%;border:clamp(4px,.7vw,10px) solid #3b3a35;box-sizing:border-box}.bob text{font-family:"Barlow Condensed",sans-serif}
@@ -796,7 +798,8 @@ $('ok').onclick=manual;
 $('pts').onkeydown=e=>{if(e.key==='Enter')manual()};
 [0,26,41,45,60,81,100,140,180].forEach(v=>{const b=document.createElement('button');b.textContent=v;b.onclick=()=>submit(v);$('quick').appendChild(b)});
 $('undo').onclick=()=>{
-  unpend();if(DB.length&&!netWait()){DB.pop();renderDarts();say('Letzter Dart zurückgenommen.','');return}
+  unpend();if(botDran()&&DB.length){DB=[];renderDarts();botCheck()} // der Dartbot wirft gerade: seine Darts zählen nicht, zurück geht es zum letzten Spieler
+  if(DB.length&&!netWait()){DB.pop();renderDarts();say('Letzter Dart zurückgenommen.','');return}
   if(boCan()){boAgain();return}
   if(!hist.length){say('Es gibt nichts zurückzunehmen.','');return}
   const au=ADU&&ADU.h===hist.length?ADU.d:null;ADU=null;
@@ -853,10 +856,10 @@ function funInit(){
   if(!F){HB=[];F={gm:FUN,cur:0,d:0,r:1,done:null,bo:0,p:DCFG.names.map(n=>({name:n,t:1,s:0,m:{},rs:[]}))};fsave()}
   frender();if(!F.bo&&F.done===null)funBull();
 }
-const funBull=()=>bullOff(F.p.map(p=>p.name),i=>{F.bo=1;F.cur=F.st=i;fsave();frender();try{callout([[F.p[i].name+' to throw first.',0.8,0.85],['Game on!',0.6,1.1]])}catch(e){}});
+const funBull=()=>bullOff(F.p.map(p=>p.name),i=>{F.bo=1;F.cur=F.st=i;fsave();frender();try{callout([[figName(F.p[i].name)+' to throw first.',0.8,0.85],['Game on!',0.6,1.1]])}catch(e){}});
 const fclosed=(p,n)=>(p.m[n]||0)>=3;
 function fdart(n,m,q){ // n: Zahl (0 = daneben), m: 1-3, q: Treffer von der Kamera
-  if(!F||F.done!==null)return;FH.push(JSON.stringify(F));if(FH.length>400)FH.shift();
+  if(!F||F.done!==null||(botDran()&&!BOTGO))return;FH.push(JSON.stringify(F));if(FH.length>400)FH.shift();
   if(q||n){hbPut(F.cur,q||brTok(mk(n,m).k),!F.hf);F.hf=1}else if(!F.hf)F.hw=null; // von Hand „Daneben“ heißt nur: nicht das Ziel
   const p=F.p[F.cur],t0=p.t;let win=false;p.n=(p.n||0)+1;if(F.gm==='atc'?n&&n===(t0>20?25:t0):F.gm==='cricket'?CN.includes(n):n===F.r)p.h=(p.h||0)+1;
   if(F.gm==='atc'){if(n&&n===(p.t>20?25:p.t)){p.t++;if(p.t>21)win=true}}
@@ -864,20 +867,20 @@ function fdart(n,m,q){ // n: Zahl (0 = daneben), m: 1-3, q: Treffer von der Kame
     if(CN.every(c=>fclosed(p,c))&&F.p.every(q=>q===p||q.s<=p.s))win=true}
   else{if(n===F.r){p.s+=n*m;p.rs.push(m)}if(new Set(p.rs).size===3)win=true} // Shanghai: Single, Double und Triple in einer Runde
   F.d++;
-  if(win){F.done=F.cur;fsave();frender();gameShot(F.done);try{callout([['Game shot!',0.62,1.05],['and the match!',0.55,1.1],[p.name+'!',0.75,0.9]])}catch(e){}return}
+  if(win){F.done=F.cur;fsave();frender();gameShot(F.done);try{callout([['Game shot!',0.62,1.05],['and the match!',0.55,1.1],[figName(p.name)+'!',0.75,0.9]])}catch(e){}return}
   if(F.d>=3)fnext();fsave();frender();
 }
 function fnext(){F.d=0;F.hf=0;F.p[F.cur].rs=[];F.cur=(F.cur+1)%F.p.length;
   if(F.cur===(F.st||0)&&F.gm==='shanghai'){F.r++;if(F.r>7){const mx=Math.max(...F.p.map(q=>q.s));F.done=F.p.findIndex(q=>q.s===mx);F.r=7;gameShot(F.done)}}}
 function frender(){
-  sendView();lbDraw();
+  sendView();lbDraw();botCheck();
   const g=F,p=g.p[g.cur];$('fmode').textContent=FNAME[g.gm]+(g.gm==='shanghai'?', Runde '+g.r+' von 7':'');
-  $('ftg').textContent=g.done!==null?g.p[g.done].name:g.gm==='atc'?'Ziel: '+(p.t>20?'Bull':p.t):g.gm==='shanghai'?'Ziel: '+g.r:p.name;
-  $('fwho').textContent=g.done!==null?'gewinnt das Spiel':g.gm==='cricket'?'ist dran':p.name+' ist dran';
+  $('ftg').textContent=g.done!==null?figName(g.p[g.done].name):g.gm==='atc'?'Ziel: '+(p.t>20?'Bull':p.t):g.gm==='shanghai'?'Ziel: '+g.r:figName(p.name);
+  $('fwho').textContent=g.done!==null?'gewinnt das Spiel':g.gm==='cricket'?'ist dran':figName(p.name)+' ist dran';
   $('fdots').innerHTML=[0,1,2].map(i=>'<i class="'+(i<g.d?'on':'')+'"></i>').join('');
   const mk=k=>k>=3?'Ⓧ':k===2?'✕':k===1?'╱':'';
-  if(g.gm==='cricket')$('ftab').innerHTML='<tr><th></th>'+CN.map(c=>'<th>'+(c===25?'Bull':c)+'</th>').join('')+'<th>Punkte</th></tr>'+g.p.map((q,i)=>'<tr class="'+(i===g.cur&&g.done===null?'cur':'')+'"><td>'+figI(i)+esc(q.name)+'</td>'+CN.map(c=>'<td class="'+(fclosed(q,c)?'cl':'')+'">'+mk(q.m[c]||0)+'</td>').join('')+'<td>'+q.s+'</td></tr>').join('');
-  else $('ftab').innerHTML=g.p.map((q,i)=>'<tr class="'+(i===g.cur&&g.done===null?'cur':'')+'"><td>'+figI(i)+esc(q.name)+'</td><td>'+(g.gm==='atc'?(q.t>21?'✔':q.t>20?'Bull':q.t):q.s+' Pkt')+'</td></tr>').join('');
+  if(g.gm==='cricket')$('ftab').innerHTML='<tr><th></th>'+CN.map(c=>'<th>'+(c===25?'Bull':c)+'</th>').join('')+'<th>Punkte</th></tr>'+g.p.map((q,i)=>'<tr class="'+(i===g.cur&&g.done===null?'cur':'')+'"><td>'+figI(i)+nam(q.name)+'</td>'+CN.map(c=>'<td class="'+(fclosed(q,c)?'cl':'')+'">'+mk(q.m[c]||0)+'</td>').join('')+'<td>'+q.s+'</td></tr>').join('');
+  else $('ftab').innerHTML=g.p.map((q,i)=>'<tr class="'+(i===g.cur&&g.done===null?'cur':'')+'"><td>'+figI(i)+nam(q.name)+'</td><td>'+(g.gm==='atc'?(q.t>21?'✔':q.t>20?'Bull':q.t):q.s+' Pkt')+'</td></tr>').join('');
   const B=$('fbtn'),ms=$('fmult');
   if(g.done!==null){ms.innerHTML='';B.innerHTML='<button class="wide" id="fst">Statistik ansehen</button><button class="pri wide" id="fnx">Nächstes Spiel ➜</button>';$('fst').onclick=showSt;$('fnx').onclick=()=>{try{(window.opener||parent).postMessage({dc:'next'},'*')}catch(e){}};
     if(!g.sent){g.sent=1;fsave();const ls=g.p.map((q,i)=>i===g.done?1:0);try{(window.opener||parent).postMessage({dc:'done',a:ls[0],b:ls[1],ls,gm:FUN,fs:g.p.map(q=>({d:q.n||0,h:q.h||0,s:q.s})),hb:hbAll()},'*')}catch(e){}}return}
@@ -895,35 +898,37 @@ if(FUN)$('fback').onclick=()=>{
   const host=window.opener||(parent!==window?parent:null);
   if(host){$('fun').style.display='none';$('opick').hidden=false;$('olist').innerHTML='<p class="meta">Lade offene Spiele …</p>';try{host.postMessage({dc:'back'},'*')}catch(e){}}else funInit();
 };
-if(FUN)$('fundo').onclick=()=>{if(boCan()){boAgain();return}if(!FH.length)return;F=JSON.parse(FH.pop());hbCut();fsave();frender()};
+if(FUN)$('fundo').onclick=()=>{if(boCan()){boAgain();return}if(!FH.length)return;do F=JSON.parse(FH.pop());while(FH.length&&botDran()&&F.p.some(q=>!BOTLV(q.name)));hbCut();fsave();frender()};
 
-/* Dartbot: Stufe 1 (Ø ca. 25-30) bis Stufe 10 (Ø ca. 90+) */
-const BOTLV=fgLv;
-const BAVG=lv=>[0,41,47,54,61,68,75,82,90,98,106][lv];
-let BOTT=0;
+/* Dartbot: Er zielt wie ein Spieler und trifft je nach Stufe genauer (BOTSG: Streuung in mm). Die Werte sind so eingestellt, dass der Schnitt bei 501 zur Anzeige passt (27 bis 87) */
+const BOTLV=fgLv,BOTSG=[0,32,24.2,20.2,17.2,14.9,13,11.6,10.1,9.4,8.1];
+let BOTT=0,BOTGO=0,BOTMS=2650; // BOTMS: Zeit je Dart, drei Darts dauern also rund 8 Sekunden
+const botDran=()=>FUN?!!F&&BOTLV(F.p[F.cur].name):!!G&&BOTLV(G.p[G.cur].name);
 function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
-function botMove(p,lv){ // liefert [Punkte, {dbl, n}]
-  const r=p.rem,d=G.c.dout,canCO=d?!!checkout(r):r<=180,A=BAVG(lv);
-  if(canCO){
-    const P=Math.min(.95,(.06+lv*.05)*(r>100?.35:r>60?.6:r>40?.85:1));
-    if(Math.random()<P){const n=1+(Math.random()*3|0);return [r,{dbl:true,n,da:r<=40||r===50?n:1}]}
-    if(r>40){const lv2=[40,32,36,24,16,20,8],L=lv2[Math.random()*lv2.length|0];
-      if(r-L>0&&r-L<=180&&Math.random()<.35+lv*.05)return [r-L,{n:3}];
-      let s=Math.round(Math.random()*Math.min(60,r-2));if(d&&(r-s)%2)s=Math.max(0,s-1);return [s,{n:3}]}
-    if(Math.random()<.5||r<4)return [0,{n:3,da:3}];
-    return r%2?[1,{n:3}]:[r/2%2===0||r/2===2?r/2:0,{n:3}];
-  }
-  let s=Math.random()<Math.max(0,(lv-4)*.006)?180:Math.round(A+gauss()*A*.38);s=Math.max(0,Math.min(180,s));
-  if(s>=170&&s<180)s=[171,174,177][Math.random()*3|0];if(s>180||s===179||s===178||s===176||s===175||s===173||s===172)s=171;
-  if(d&&r-s<2){s=r-40>0?r-40:Math.max(0,r-32)}else if(!d&&r-s<0)s=r;
-  if(d&&(r-s)%2&&r-s<41)s=Math.max(0,s-1);
-  return [s,{n:3}];
+function botWurf(z,sg){ // z: Ziel wie T20, S5, D16, Bull. Ergebnis: Stelle in mm ab Bull-Mitte
+  const n=+z.slice(1),b=!(n>=1&&n<=20),w=BRN.indexOf(n)*Math.PI/10,r=b?0:z[0]==='T'?103:z[0]==='D'?166:134;
+  return [r*Math.sin(w)+gauss()*sg,r*Math.cos(w)+gauss()*sg];
 }
-function botPlay(){const p=G.p[G.cur],lv=BOTLV(p.name);if(!lv||G.done!==null)return;const [s,o]=botMove(p,lv);BOTGO=1;try{submit(s,o)}finally{BOTGO=0}}
-let BOTGO=0;
+function botZielX(r,n,d){ // Rest r, noch n Darts, d: Double-Out
+  if(!d){if(r<=20)return 'S'+r;if(r<=40&&r%2===0)return 'D'+r/2;if(r<=60&&r%3===0)return 'T'+r/3;if(r===50)return 'Bull';return r<=60?'S20':'T20'}
+  const c=checkout(r,n).split(' ')[0];if(c)return /^\d/.test(c)?'S'+c:c;
+  if(r<=40)return 'S'+(r%2?coOdd(r)[0]:1);
+  return r<=60?'S'+(r-40):r<=80?'S20':r===180||r>62?'T20':'S20'; // sonst ein gutes Doppel stellen
+}
+function botZielF(){ // Spaßmodi
+  const p=F.p[F.cur];if(F.gm==='atc')return p.t>20?'Bull':'S'+p.t;if(F.gm==='shanghai')return 'T'+F.r;
+  const o=F.p.filter(q=>q!==p),z=n=>n===25?'Bull':'T'+n,offen=CN.filter(n=>!fclosed(p,n)),pkt=CN.filter(n=>fclosed(p,n)&&o.some(q=>!fclosed(q,n)));
+  return z(pkt.length&&(!offen.length||o.some(q=>q.s>p.s))?pkt[0]:offen.length?offen[0]:20); // Cricket: hinten erst Punkte holen, sonst die nächste Zahl zumachen
+}
+function botPlay(){ // ein Dart
+  BOTT=0;const lv=botDran();if(!lv||BO||(FUN?F.done!==null||!F.bo:G.done!==null||!G.bo))return;
+  const q=botWurf(FUN?botZielF():botZielX(G.p[G.cur].rem-DB.reduce((a,x)=>a+x.p,0),3-DB.length,G.c.dout),BOTSG[lv]),k=brFeld(q[0],q[1]),n=+k.slice(1),m=n?'SDT'.indexOf(k[0])+1:1,x=mk(n,m);
+  x.q=brTok(x.k,q);BOTGO=1;try{if(FUN)fdart(n,m,x.q);else addDart(x)}finally{BOTGO=0}
+  if(!BOTT)botCheck();
+}
 function botCheck(){
-  const nw=netWait(),bt=!!(G&&G.done===null&&G.bo&&(nw||BOTLV(G.p[G.cur].name)));document.documentElement.classList.toggle('botturn',bt);
-  clearTimeout(BOTT);if(nw)say(G.p[G.cur].name+' ist dran und wirft …','');if(!bt||nw)return;say(figName(G.p[G.cur].name)+' wirft …','');BOTT=setTimeout(botPlay,1900);
+  const nw=!FUN&&netWait(),bt=FUN?!!(F&&F.done===null&&F.bo&&botDran()):!!(G&&G.done===null&&G.bo&&(nw||botDran()));document.documentElement.classList.toggle('botturn',bt);
+  clearTimeout(BOTT);BOTT=0;if(nw)say(G.p[G.cur].name+' ist dran und wirft …','');if(!bt||nw)return;if(!FUN&&!DB.length)say(figName(G.p[G.cur].name)+' wirft …','');BOTT=setTimeout(botPlay,BOTMS);
 }
 
 /* Spracheingabe */
@@ -1229,7 +1234,7 @@ function renderDarts(){
   $('dtxt').innerHTML=[0,1,2].map(i=>'<i class="dsl'+(DB[i]?' on':i===DB.length?' nx':'')+'">'+(DB[i]?DB[i].l:i+1)+'</i>').join('')+'<em>'+(DB.length?s:'')+'</em>';
 }
 function addDart(d){
-  if(!G||G.done!==null||BOTLV(G.p[G.cur].name)||netWait())return;
+  if(!G||G.done!==null||(BOTLV(G.p[G.cur].name)&&!BOTGO)||netWait())return;
   unpend();if(!d.q)d.q=brTok(d.k);DB.push(d);
   const p=G.p[G.cur],s=DB.reduce((a,x)=>a+x.p,0),r=p.rem-s;
   if(DB.length>=3||r<=0||(G.c.dout&&r===1)){let rr=p.rem,da=0;if(G.c.dout)DB.forEach(x=>{if(rr===50||(rr>=2&&rr<=40&&rr%2===0))da++;rr-=x.p});submit(s,{dbl:d.d,n:DB.length,da});return} // 3 Darts, Checkout oder Bust: Spieler wechselt
@@ -1286,7 +1291,7 @@ function adRun(){
   if(ADN){ADN=false;let s=0;for(const v of q)if(v.a+since>=(Date.now()-AD0)/1000-1)s=Math.max(s,v.s);adLock(run,s)} // was schon vor diesem Spiel geworfen wurde, zählt nicht (z. B. bei Revanche)
   if(BO){boRun(q,run,since);return}
   if((FUN?F.done:G.done)!==null){if(top&&(ADL.run!==run||ADL.s<top))adLock(run,top);return} // Spielende: diese Darts zählen nicht
-  if(!FUN&&BOTLV(G.p[G.cur].name))return; // Bot ist dran: danach weiter
+  if(botDran())return; // Bot ist dran: danach weiter
   if(netWait()){const c=q.filter(v=>v.e).pop();if(c&&(ADL.run!==run||ADL.s<c.s))adLock(run,c.s);return} // Gegner ist dran: Übungswürfe hier zählen nicht
   if(!$('ask').hidden)return;
   for(const v of q){
@@ -1298,7 +1303,7 @@ function adRun(){
     if(!same&&!FUN){ // ein Dart wurde nachträglich verbessert: nur übernehmen, wenn niemand von Hand geändert hat
       if(DB.map(x=>x.l).join()===ADC.map(x=>adDart(x).l).join()){DB=[];ADC=[];renderDarts()}else ADC=d.slice(0,ADC.length)}
     while(ADC.length<d.length&&adTurn()===t){const l=d[ADC.length];ADC.push(l);ADX=1;try{adPut(l,(v.p||[])[ADC.length-1])}finally{ADX=0}}
-    if(adTurn()!==t){adLock(run,v.s);if(FUN||!BOTLV(G.p[G.cur].name))continue;return}
+    if(adTurn()!==t){adLock(run,v.s);if(!botDran())continue;return}
     if(v.e){ // Darts gezogen, aber keine drei erkannt: der Rest ging daneben
       if(v.e===1){let k=3;while(k--&&(FUN?F.d:DB.length)&&adTurn()===t){ADX=1;try{FUN?fdart(0,1):addDart(mk(0,1))}finally{ADX=0}}}
       adLock(run,v.s);
@@ -1306,8 +1311,8 @@ function adRun(){
   }
 }
 function adLate(){ // Die Stelle kam erst nach dem Feld an: nachtragen
-  const v=(ADM.q||[]).filter(v=>ADM.run+v.s===(!FUN&&DB.length?ADV:HBV)).pop(),X=hbX(),f=(t,k)=>{const q=adPos(v.p[k]),d=v.d[k];return q&&d&&t===brTok(adDart(d).k)?brTok(adDart(d).k,q):t};
-  if(!v||!v.p||!v.d||!X)return;if(!FUN&&DB.length){DB.forEach((x,k)=>{x.q=f(x.q,k)});return}
+  const v=(ADM.q||[]).filter(v=>ADM.run+v.s===(!FUN&&DB.length&&!botDran()?ADV:HBV)).pop(),X=hbX(),f=(t,k)=>{const q=adPos(v.p[k]),d=v.d[k];return q&&d&&t===brTok(adDart(d).k)?brTok(adDart(d).k,q):t};
+  if(!v||!v.p||!v.d||!X)return;if(!FUN&&DB.length&&!botDran()){DB.forEach((x,k)=>{x.q=f(x.q,k)});return}
   if(X.hw!=null&&HB[X.hw]){const a=HB[X.hw].split('|'),z=a.pop(),c=z[0]==='!'?1:0;let k=0;a.push(z.slice(0,c)+z.slice(c).replace(/.{4}/g,t=>f(t,k++)));HB[X.hw]=a.join('|')}
 }
 function adEnd(){const q=ADM.q||[],v=q[q.length-1];if(v&&!v.e&&ADV===ADM.run+v.s&&(ADL.run!==ADM.run||ADL.s<v.s))adLock(ADM.run,v.s)} // von Hand fertig eingetragen: Rest dieser Aufnahme nicht mehr zählen

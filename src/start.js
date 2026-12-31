@@ -62,7 +62,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.ma
 const bstrHTML = () => Object.entries(SES).map(([c, x]) => { const s = bstate(x), run = alive(x) && (x.st === 'run' || x.run); return `<div class="bstr ${s.c}">${dot(s.c)}<span><b>${esc(x.name)}</b> ${esc(alive(x) && !run ? adOn(x) && x.aw ? 'erst alle Darts herausziehen' : 'bereit' + (adOn(x) ? ', Automatik an' : '') : s.t)}</span>${run ? `<button data-d="rc" data-c="${c}">Fernbedienung</button>` : ''}</div>${adHint(c, x)}`; }).join('')
   || `<div class="bstr wait">${dot('wait')}<span>Ohne Scheibe öffnet sich das Spiel hier auf diesem Gerät.</span><button data-d="brd">Scheibe verbinden</button></div>`;
 function drawSingle() {
-  const f = S.sf, gm = f.gm || 'x01', x01 = gm === 'x01', BL = x01 ? f.bot || 0 : 0, max = 99 - (BL ? 1 : 0), busy = busyNames();
+  const f = S.sf, gm = f.gm || 'x01', x01 = gm === 'x01', BL = f.bot || 0, max = 99 - (BL ? 1 : 0), busy = busyNames();
   $('sbrd').innerHTML = bstrHTML();
   $('sh').innerHTML = `Offline-Spieler <b>${S.sel.length + (BL ? 1 : 0)}</b>`;
   $('spick').innerHTML = S.players.map((p, i) => {
@@ -73,7 +73,7 @@ function drawSingle() {
   const seg = (k, t, vals, cur, lab) => `<div class="tseg"><span>${t}</span><div>${vals.map(v => `<button type="button" data-sf="${k}" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${lab ? lab(v) : v}</button>`).join('')}</div></div>`;
   $('sfmt').innerHTML = `<div class="tgm">${[['x01', 'X01', '301, 501 oder 701 auf null'], ['atc', GMN.atc, 'Alle Zahlen der Reihe nach'], ['cricket', GMN.cricket, '15 bis 20 und Bull zumachen'], ['shanghai', GMN.shanghai, 'Jede Runde eine neue Zahl']].map(([k, n, t]) => `<button type="button" data-sf="gm" data-v="${k}" aria-pressed="${gm === k}"><b>${n}</b><small>${t}</small></button>`).join('')}</div>` + (!x01 ? '' : fmtSegs(seg, f))
     + seg('bo', 'Wer beginnt?', ['bull', 'seq', 'rnd'], f.bo || 'bull', v => ({bull: 'Ausbullen', seq: 'Spieler 1', rnd: 'Zufall'})[v])
-    + (!x01 ? '' : `<div class="crew"><h3>Luigis Crew</h3><p>${BL ? `<b>${FGF[FGCREW[BL - 1]][0]}</b>, Stufe ${BL}, wirft im Schnitt etwa ${BOTAVG[BL]}. ${FGSPR[BL - 1]}` : 'Keiner zum Spielen da? Tippe einen Dartbot an, dann wirft er mit. Von links nach rechts werden sie besser.'}</p><div>${FGCREW.map((k, i) => `<button type="button" data-sf="bot" data-v="${i + 1}" aria-pressed="${BL === i + 1}" aria-label="${FGF[k][0]}, Stufe ${i + 1}">${figSVG(k)}<span><i>${i + 1}</i> ${FGF[k][0]}</span></button>`).join('')}</div></div>`);
+    + (`<div class="crew"><h3>Luigis Crew</h3><p>${BL ? `<b>${FGF[FGCREW[BL - 1]][0]}</b>, Stufe ${BL}${x01 ? `, wirft im Schnitt etwa ${BOTAVG[BL]}` : ''}. ${FGSPR[BL - 1]}` : 'Keiner zum Spielen da? Tippe einen Dartbot an, dann wirft er mit. Von links nach rechts werden sie besser.'}</p><div>${FGCREW.map((k, i) => `<button type="button" data-sf="bot" data-v="${i + 1}" aria-pressed="${BL === i + 1}" aria-label="${FGF[k][0]}, Stufe ${i + 1}">${figSVG(k)}<span><i>${i + 1}</i> ${FGF[k][0]}</span></button>`).join('')}</div></div>`);
   const nn = S.sel.length + (BL ? 1 : 0), ok = nn >= 2 && S.sel.length >= 1;
   $('sgo').disabled = !ok; $('shint').textContent = ok ? sfmt({...f, gm}) : BL ? `Wähle mindestens 1 Spieler gegen ${FGF[FGCREW[BL - 1]][0]}.` : 'Wähle mindestens 2 Spieler oder einen Dartbot.';
   const done = Object.entries(S.sgs).filter(([, g]) => g.done && g.ls).sort((a, b) => b[0] - a[0]);
@@ -99,7 +99,7 @@ function sadd() { // neuer Name: gleich mit ausgewählt
 }
 $('sadd').onclick = sadd; $('sname').onkeydown = e => { if (e.key === 'Enter') sadd(); };
 $('sgo').onclick = () => {
-  const key = String(Date.now()), f = S.sf, gm = f.gm || 'x01', bl = gm === 'x01' ? f.bot || 0 : 0, names = S.sel.map(i => S.players[i]).concat(bl ? ['Dartbot ' + bl] : []);
+  const key = String(Date.now()), f = S.sf, gm = f.gm || 'x01', bl = f.bot || 0, names = S.sel.map(i => S.players[i]).concat(bl ? ['Dartbot ' + bl] : []);
   S.sgs[key] = {names, start: f.start, dout: f.dout, legs: f.legs, sets: f.sets || 1, gm, done: false, ...(f.bo === 'seq' ? {first: 0} : f.bo === 'rnd' ? {first: Math.random() * names.length | 0} : {})};
   S.sel = []; save(); askStart('s', key); render();
 };

@@ -570,11 +570,11 @@ function matchInfo(isG, key) {
   return {a, b, isG, key, rk, id: (isG ? 'g:' : 'k:') + key,
     cfg: {names: [a, b], start: rc.start, legs, dout: rc.dout, ...emoCfg([a, b]), key: ['dc', S.tid, isG ? 'g' : 'k', key, rc.start, legs, rc.dout ? 'd' : 's', a, b].join('|')}};
 }
-const emoCfg = (names, e) => ({emo: names.map((n, i) => e && figOk(e[i]) ? e[i] : figOf(n))});
+const emoCfg = (names, e) => { const B = names.filter(fgLv).map(figOf); return {emo: names.map((n, i) => { if (e && figOk(e[i])) return e[i]; const k = figOf(n); return !fgLv(n) && B.includes(k) && (S.emt || {})[nkey(n)] === 1 ? '' : k; })}; }; // spielt der Dartbot mit derselben Figur mit, bekommt der Spieler für dieses Spiel eine andere, außer er hat sie selbst ausgesucht
 const SBFONT = /*@fontstring barlow*/;
 (() => { const st = document.createElement('style'); st.textContent = SBFONT; document.head.appendChild(st); })();
 function dcDoc(cfg, title) {
-  return DC_HTML.replace('/*__CFG__*/', () => 'const DCFG=' + JSON.stringify(cfg).replace(/</g, '\\u003c') + ';')
+  return DC_HTML.replace('/*__CFG__*/', () => 'const FGW=' + JSON.stringify(FGW) + ',DCFG=' + JSON.stringify(cfg).replace(/</g, '\\u003c') + ';')
     .replace(/<title>.*?<\/title>/, () => '<title>' + esc(title) + '</title>')
     .replace('<title>', () => '<style>' + SBFONT + '.rem,.lg,.nm,#meta,#turn,.badge,.co,.st{font-family:"Barlow Condensed","Arial Narrow",sans-serif!important}.rem{font-weight:800!important;letter-spacing:.01em}.nm{text-transform:uppercase;font-weight:700;letter-spacing:.04em}.lg{font-weight:800}</style><title>');
 }
@@ -1146,7 +1146,7 @@ function syCode() { try { return syLoad().k || S.bk || ''; } catch (e) { return 
 function syTrack(M) { // was hat sich auf diesem Gerät an der Namensliste geändert?
   if (S.demo) return; // Testlauf-Namen nicht verteilen
   const t = Date.now(); S.players.forEach(p => { if (!M.l.includes(p)) M.n[p] = [t, 1]; });
-  if (SP().counter) S.players.forEach(p => { const k = nkey(p); M.n['fig,' + k] = [(S.emt || {})[k] || 0, 0, figOf(p)]; }); // Figuren reisen in der Namensliste mit, als „nicht da“, damit ältere Versionen sie überlesen. Ein Komma kommt in keinem Namen vor
+  if (SP().counter) S.players.forEach(p => { const k = nkey(p), f = figOf(p); M.n['fig,' + k] = [(S.emt || {})[k] || 0, 0, f]; }); // Figuren reisen in der Namensliste mit, als „nicht da“, damit ältere Versionen sie überlesen. Ein Komma kommt in keinem Namen vor
   M.l.forEach(p => { if (!S.players.includes(p)) M.n[p] = [t, 0]; }); M.l = S.players.slice();
 }
 const syPick = (x, y, t) => { // gleiches Spiel auf zwei Geräten: auf allen Geräten gewinnt derselbe Stand
@@ -1730,12 +1730,12 @@ function arcSlim(g) { // Trefferbilder brauchen Platz: nur die neuesten behalten
 const hbGood = (hb, p) => Array.isArray(hb) && hb.length === p.length && hb.some(brOk) && hb.every(x => x === '' || brOk(x) && x.length < 2e4); // Trefferbilder aus dem Dartcounter
 // Gleicher Name = gleicher Spieler, auch bei anderer Groß-/Kleinschreibung oder Leerzeichen
 const nkey = n => String(n).normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
-// Figuren: jeder Spieler hat eine, ohne Auswahl ein Tier nach dem Namen. S.emo: Name -> Figur, S.emt: Name -> wann ausgesucht (für den Abgleich mit anderen Laptops)
+// Figuren: jeder Spieler hat eine, ohne Auswahl eine aus der Crew nach dem Namen. S.emo: Name -> Figur, S.emt: Name -> wann ausgesucht (für den Abgleich mit anderen Laptops)
 function figOf(n) {
   const v = fgLv(n); if (v) return FGCREW[v - 1];
-  const E = S.emo || (S.emo = {}), k = nkey(n); if (figOk(E[k])) return E[k];
-  const A = Object.values(E); // möglichst eine, die noch niemand hat
-  return E[k] = figStd(n, FGSTD.every(x => A.includes(x)) ? S.players.map(p => E[nkey(p)]) : A);
+  const E = S.emo || (S.emo = {}), k = nkey(n), T = S.emt || (S.emt = {}); if (figOk(E[k]) && (T[k] || FGCREW.includes(E[k]))) return E[k]; // T fehlt: vor den neuen Bildern automatisch vergeben, dann neu vergeben
+  T[k] = 1; // 1 = automatisch, zählt im Abgleich mehr als die alten Figuren und weniger als jede ausgesuchte
+  return E[k] = figStd(n, S.players.filter(p => nkey(p) !== k).map(p => E[nkey(p)]));
 }
 const badge = () => `<div class="badge" aria-hidden="true">${boardSVG()}${figCut('luigi')}</div>`; // Zeichen der App: Luigi vor der Scheibe
 const fig = (n, cls) => figSVG(figOf(n), cls), nam = n => esc(figName(n)); // nam: Name zum Anzeigen, Dartbots heißen wie ihre Figur

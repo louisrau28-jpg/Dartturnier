@@ -9,8 +9,8 @@ try{
 const p=await open(390,844);
 console.log('\nZeichnungen');
 const z=await p.evaluate(()=>FGALL.map(k=>{const d=new DOMParser().parseFromString(figSVG(k).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '),'image/svg+xml'),r=new XMLSerializer().serializeToString(d);return {k,n:FGF[k][0],e:!!d.querySelector('parsererror')||/NaN|undefined/.test(r),i:FGF[k][1]}}));
-ok(z.length+' Figuren ohne Fehler',z.length>=44&&!z.some(x=>x.e),z.filter(x=>x.e).map(x=>x.k));ok('jede hat einen eigenen Namen und ein eigenes Bild',new Set(z.map(x=>x.n)).size===z.length&&new Set(z.map(x=>x.i)).size===z.length);
-ok('10 Dartbots und keine davon frei wählbar',await p.evaluate(()=>FGCREW.length===10&&FGSPR.length===10&&!FGPL.some(k=>FGCREW.includes(k))&&FGCREW[9]==='luigi'));
+ok(z.length+' Figuren ohne Fehler',z.length>=44&&!z.some(x=>x.e),z.filter(x=>x.e).map(x=>x.k));ok('jede hat einen eigenen Namen und ein eigenes Bild',new Set(z.map(x=>x.n)).size===z.length&&new Set(z.map(x=>x.i||x.k)).size===z.length);
+ok('10 Dartbots und sie stehen beim Aussuchen vorn',await p.evaluate(()=>FGCREW.length===10&&FGSPR.length===10&&FGPL.slice(0,10).join()===FGCREW.join()&&FGCREW[9]==='luigi'));
 
 console.log('\nVorgabe nach dem Namen');
 await p.evaluate(()=>{openSport('dart');toTab('play')});await p.fill('#sname','Anna, Ben, Cleo, David, Emil, Frieda, Gustav, Hanna');await p.click('#sadd');
@@ -22,7 +22,7 @@ ok('100 Spieler gehen auch',await p.evaluate(()=>{const e={...S.emo},r=Array.fro
 
 console.log('\nAussuchen');
 await p.evaluate(()=>{openSport('dart');toTab('play')});await p.click('#figb');await shot(p,'g1-spieler');await p.click('.figp [data-i="1"]');await shot(p,'g2-figuren');
-ok('34 Figuren zur Auswahl',await p.locator('.figg button').count()===34);ok('die jetzige ist markiert',await p.locator('.figg [aria-pressed="true"]').count()===1);
+ok('44 Figuren zur Auswahl',await p.locator('.figg button').count()===44);ok('die jetzige ist markiert',await p.locator('.figg [aria-pressed="true"]').count()===1);
 await p.click('.figg [data-v="pirat"]');ok('zurück in der Liste mit neuer Figur',await p.locator('.figp [data-i="1"] .fig[aria-label="Piratin"]').count()===1);await p.click('[data-d="ovclose"]');
 ok('steht in der Auswahl',await p.locator('#spick .fig[aria-label="Piratin"]').count()===1);await p.evaluate(()=>{S.sel=[];save();render()});await p.check('[data-sp="0"]');await p.check('[data-sp="1"]');ok('Spieler lassen sich über die Figur anhaken',await p.evaluate(()=>S.sel.length===2));await shot(p,'g3-auswahl');
 await p.evaluate(()=>figPick('Ben','<img>'));ok('ungültige Figur wird abgelehnt',await p.evaluate(()=>figOf('Ben')==='pirat'));
@@ -61,7 +61,7 @@ ok('altes Profil mit Emoji: aus 🦊 wird der Fuchs',await r.evaluate(()=>PR.e==
 ok('anderes Gerät mit altem Emoji',await r.evaluate(()=>onFig('🦉','X')==='eule'&&figOk(onFig('🦄','X'))&&figOk(onFig(undefined,'X'))&&figOk(onFig('toString','X'))&&figOk(onFig('__proto__','X'))));
 await r.click('[data-d="prof"]');await r.click('[data-d="emo"][data-v="wiki"]');await shot(r,'g5-profil');await r.click('[data-d="profok"]');ok('Figur im Profil geändert',await r.evaluate(()=>PR.e==='wiki'&&JSON.parse(localStorage.getItem(PRK)).e==='wiki'));
 const s=await open(390,844,{ls:await p.evaluate(()=>{const o={};for(const k of Object.keys(localStorage)){let v=localStorage.getItem(k);try{const d=JSON.parse(v);if(d&&d.players&&d.sel){d.emo={anna:'🦊',ben:'constructor'};delete d.emt;v=JSON.stringify(d)}}catch(e){}o[k]=v}return o})});
-await s.evaluate(()=>{openSport('dart');toTab('play')});ok('alter Spielstand mit Emoji lädt',await s.evaluate(()=>S.players.length===8&&S.players.every(n=>figOk(figOf(n)))&&$('spick').querySelectorAll('.fig').length===8),await s.evaluate(()=>S.emo));
+await s.evaluate(()=>{openSport('dart');toTab('play')});ok('früher automatisch vergebene Tiere werden zu neuen Figuren, ausgesuchte bleiben',await s.evaluate(()=>{const x=JSON.stringify([S.emo,S.emt]);S.emo={anna:'fuchs',ben:'fuchs'};S.emt={ben:5};const r=FGCREW.includes(figOf('Anna'))&&figOf('Ben')==='fuchs'&&figOf('Anna')===figOf('Anna');[S.emo,S.emt]=JSON.parse(x);return r}));ok('alter Spielstand mit Emoji lädt',await s.evaluate(()=>S.players.length===8&&S.players.every(n=>figOk(figOf(n)))&&$('spick').querySelectorAll('.fig').length===8),await s.evaluate(()=>S.emo));
 
 console.log('\nName der App');
 const L=await b.newPage();await L.route(/firebasedatabase/,x=>x.abort());await L.goto(U);await L.waitForTimeout(300);const nm=/NAME = '([^']+)'/.exec(fs.readFileSync(path.join(__dirname,'../build.py'),'utf8'))[1];
