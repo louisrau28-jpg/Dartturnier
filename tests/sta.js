@@ -10,7 +10,7 @@ const h=await ctx.newPage();await h.goto(url);await h.evaluate(()=>localStorage.
 await h.locator('[data-sp=dart]').first().click(); await h.evaluate(() => toTab('tour'));
 for(const n of ['Louis','Max','Anna']){await h.locator('input[placeholder="Name des Spielers"]').fill(n);await h.locator('button',{hasText:/^Hinzufü/}).first().click();}
 await h.evaluate(() => toTab('play'));
-const start=async(sel,gm,bot)=>{await h.click(`[data-sf="gm"][data-v="${gm}"]`);if(bot!=null)await h.selectOption('[data-sf="bot"]',String(bot));for(const i of sel)await h.check(`[data-sp="${i}"]`);
+const start=async(sel,gm,bot)=>{await h.click(`[data-sf="gm"][data-v="${gm}"]`);if(bot!=null){const on=h.locator('[data-sf="bot"][aria-pressed="true"]'),v=await on.count()?await on.getAttribute('data-v'):'0';if(v!==String(bot))await h.click(`[data-sf="bot"][data-v="${bot||v}"]`);}for(const i of sel)await h.check(`[data-sp="${i}"]`);
   const [p]=await Promise.all([ctx.waitForEvent('page'),h.click('#sgo')]);await p.waitForSelector('#bull [data-b]');await p.click('#bull [data-b="0"]');return p};
 // gegen den Dartbot
 await h.click('[data-sf="legs"][data-v="1"]');
@@ -19,10 +19,10 @@ await p.evaluate(()=>{callout=()=>{};document.getElementById('walk').hidden=true
 await p.waitForFunction(()=>G.cur===0&&G.p[1].turns===1);await p.evaluate(()=>submit(180,{n:3}));
 await p.waitForFunction(()=>G.cur===0&&G.p[1].turns===2);await p.evaluate(()=>submit(141,{n:3,dbl:true,da:1}));
 await p.waitForSelector('#wst',{state:'visible'});await p.waitForTimeout(4300);await p.click('#wst');
-const t=await p.textContent('#stv');ok('Bot-Spiel: Statistik direkt nach dem Spiel',/Louis/.test(t)&&/Dartbot 3/.test(t)&&/167\.0/.test(t));
+const t=await p.textContent('#stv');ok('Bot-Spiel: Statistik direkt nach dem Spiel',/Louis/.test(t)&&/Gina/.test(t)&&/167\.0/.test(t));
 if(OUT)await p.screenshot({path:OUT+'/sta1.png'});await p.click('#stx');ok('Schließen',!(await p.isVisible('#stv')));await p.close();
 ok('Archiv enthält das Bot-Spiel',await h.evaluate(()=>Object.keys(arcGet().g).length===1));
-await h.click('#shist [data-ms]');let m=await h.textContent('#mstat');ok('Bot-Spiel: Statistik später in der Liste',/Dartbot 3/.test(m)&&/167\.0/.test(m)&&/141/.test(m));
+await h.click('#shist [data-ms]');let m=await h.textContent('#mstat');ok('Bot-Spiel: Statistik später in der Liste',/Gina/.test(m)&&/167\.0/.test(m)&&/141/.test(m));
 if(OUT)await h.screenshot({path:OUT+'/sta2.png'});await h.click('#mstat [data-x="1"]');
 await h.reload();if(await h.evaluate(()=>H.view==='hub'))await h.locator('[data-sp=dart]').first().click();await h.evaluate(()=>toTab('play'));
 await h.click('#shist [data-ms]');ok('nach dem Neuladen noch da',await h.isVisible('#mstat'));
@@ -36,7 +36,7 @@ for(const gm of ['shanghai','cricket','atc']){p=await start([0,1],gm);await p.ev
   await h.locator('#shist [data-ms]').first().click();ok(gm+': Statistik später',/100 %/.test(await h.textContent('#mstat')));await h.click('#mstat [data-x="1"]');}
 // große Statistik
 await h.evaluate(()=>showStats());ok('Große Statistik: einzelne Spiele',await h.locator('#statp .mslist [data-ms]').count()===5);
-ok('Dartbot nicht in der Spielerliste',!/Dartbot/.test(await h.textContent('#statp .stt')));
+ok('Dartbot nicht in der Spielerliste',!/Dartbot|Gina/.test(await h.textContent('#statp .stt')));
 await h.selectOption('#statp [data-st="tr"]','bot');ok('Filter gegen den Dartbot',await h.locator('#statp .mslist [data-ms]').count()===1);
 await h.click('#statp .mslist [data-ms]');ok('Einzelspiel über der großen Statistik',await h.evaluate(()=>!!document.elementFromPoint(590,410).closest('#mstat')));
 await h.click('#mstat [data-x="1"]');await h.evaluate(()=>document.getElementById('statp').remove());
@@ -51,6 +51,6 @@ const s=await ctx.newPage();await s.goto(url+'#board');
 await s.evaluate(()=>{BR={code:'1234',cur:{id:'s:1',tid:1,p:['Louis','Dartbot 3']}};rsafe=()=>{};BL={title:'x',items:[]};BVIEW='game';
   const f=document.getElementById('bfr'),send=x=>window.dispatchEvent(new MessageEvent('message',{data:x,source:f.contentWindow}));
   send({dc:'done',a:1,b:0,ls:[1,0],st:[{t:501,n:3,d:9,ca:1,ch:1},{t:90,n:2,d:6}]});window._t=BTIMER;send({dc:'stats'});send({dc:'next'})});
-await s.click('#blist .bhist [data-ms]');ok('Scheibe: letzte Spiele mit Statistik',/Dartbot 3/.test(await s.textContent('#mstat'))&&/167\.0/.test(await s.textContent('#mstat')));
+await s.click('#blist .bhist [data-ms]');ok('Scheibe: letzte Spiele mit Statistik',/Gina/.test(await s.textContent('#mstat'))&&/167\.0/.test(await s.textContent('#mstat')));
 if(OUT)await s.screenshot({path:OUT+'/sta4.png'});
 ok('keine Fehler',!errs.length,errs.join('|'));console.log(bad?'FEHLER':'Alles OK');await b.close();process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(1)});

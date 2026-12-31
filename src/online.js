@@ -1,10 +1,11 @@
-// ---------- Online-Spieler: Profile mit Emoji, Herausfordern, Spiel zwischen zwei Orten ----------
+// ---------- Online-Spieler: Profile mit Figur, Herausfordern, Spiel zwischen zwei Orten ----------
 // Alles läuft über die vorhandene Datenbank. Unter dem festen Code 0000 liegen Profile (p-<id>), Einladungen (i-<id>) und Antworten (a-<id>).
 // Ein Online-Spiel bekommt einen eigenen Code; dort legt jedes Gerät seinen letzten Spielstand ab (s0, s1) und sein Lebenszeichen (h0, h1).
 const LOB = '0000', PRK = 'cvjm-prof';
-const EMO = ['🎯', '🦊', '🐻', '🐼', '🐯', '🦁', '🐸', '🐵', '🦉', '🦅', '🦈', '🐙', '🐲', '🦄', '🐺', '🐝', '🐢', '🦖', '👑', '🤠', '🥷', '🧙', '🤖', '👻', '👽', '🎃', '⚡', '🔥', '❄️', '🌵', '🍕', '🍩', '🚀', '⚽', '🎸', '🎲', '💎', '🏹', '🛹', '🌈'];
+const EMO = {'🦊': 'fuchs', '🐻': 'baer', '🐼': 'panda', '🦁': 'loewe', '🐯': 'loewe', '🐸': 'frosch', '🦉': 'eule', '🦈': 'hai', '👑': 'king', '🤠': 'cowboy', '🥷': 'ninja', '🧙': 'zauber', '🤖': 'robo', '👽': 'alien'}; // früher hatten Profile ein Emoji
 const PCOL = ['#1767ec', '#cf1f2c', '#0b8646', '#7a35e0', '#c2540a', '#07838c', '#cf2384', '#94690c'];
-let PR = null; try { PR = JSON.parse(localStorage.getItem(PRK)); if (!PR || !PR.id || !PR.n) PR = null; } catch (e) {}
+const onFig = (e, n) => figOk(e) ? e : figOk(EMO[e]) ? EMO[e] : figStd(n, []);
+let PR = null; try { PR = JSON.parse(localStorage.getItem(PRK)); if (!PR || !PR.id || !PR.n) PR = null; else PR.e = onFig(PR.e, PR.n); } catch (e) {}
 let ON = {}, LES = null, PD = null, INV = null, NFM = null;
 const prSave = () => { try { if (PR) localStorage.setItem(PRK, JSON.stringify(PR)); else localStorage.removeItem(PRK); } catch (e) {} };
 const onlineNow = () => Object.values(ON).filter(o => Date.now() - o.at < ALIVE && (!PR || o.id !== PR.id)).sort((a, b) => a.n.localeCompare(b.n));
@@ -26,19 +27,19 @@ function onLob(m) {
   const k = m._k, id = k.slice(2);
   if (k.startsWith('p-') && m.t === 'prof') {
     const n = String(m.n || '').trim().slice(0, 16); if (!n || !/^[a-z0-9]{6,16}$/.test(id) || m._age > 60 * 864e5) return;
-    ON[id] = {id, n, e: EMO.includes(m.e) ? m.e : EMO[0], c: PCOL.includes(m.c) ? m.c : PCOL[0], g: num(m.g), w: num(m.w), t: num(m.pt), d: num(m.d), b: !!m.b, at: Date.now() - Math.max(0, m._age)}; lobDraw(); return;
+    ON[id] = {id, n, e: onFig(m.e, n), c: PCOL.includes(m.c) ? m.c : PCOL[0], g: num(m.g), w: num(m.w), t: num(m.pt), d: num(m.d), b: !!m.b, at: Date.now() - Math.max(0, m._age)}; lobDraw(); return;
   }
   if (!PR || id !== PR.id || H.view !== 'sport' || !SP().counter) return;
   if (k.startsWith('i-') && m.t === 'inv') { // jemand fordert mich heraus
     if (m.x) { if (INV && INV.in && INV.id === m.id) { INV = null; if (OV && OV.k === 'inv') OV = null; drawModal(); } return; }
     if (m._age > 75000 || !/^[1-9]\d{3}$/.test(m.room) || document.getElementById('netw')) return;
     if (INV && !INV.in && INV.st === 'wait') return;
-    INV = {in: 1, st: 'ask', id: String(m.id), by: String(m.by), n: String(m.n || '?').slice(0, 16), e: EMO.includes(m.e) ? m.e : EMO[0], room: m.room, start: [301, 501, 701].includes(m.start) ? m.start : 501, legs: Math.min(7, Math.max(1, m.legs | 0)), sets: Math.min(7, Math.max(1, m.sets | 0)), dout: !!m.dout, first: m.first ? 1 : 0};
+    INV = {in: 1, st: 'ask', id: String(m.id), by: String(m.by), n: String(m.n || '?').slice(0, 16), e: onFig(m.e, String(m.n || '?').slice(0, 16)), room: m.room, start: [301, 501, 701].includes(m.start) ? m.start : 501, legs: Math.min(7, Math.max(1, m.legs | 0)), sets: Math.min(7, Math.max(1, m.sets | 0)), dout: !!m.dout, first: m.first ? 1 : 0};
     MD = null; OV = {k: 'inv'}; drawModal(); return;
   }
   if (k.startsWith('a-') && m.t === 'ans' && INV && !INV.in && INV.id === m.id) { INV.st = m.ok ? 'yes' : 'no'; clearTimeout(INV.to); rput(LOB, 'a-' + PR.id, null); OV = {k: 'inv'}; drawModal(); lobBeat(); }
 }
-const ava = (o, cls) => `<span class="ava ${cls || ''}" style="--pc:${o.c || PCOL[0]}" aria-hidden="true">${esc(o.e)}</span>`;
+const ava = (o, cls) => `<span class="ava ${cls || ''}" style="--pc:${o.c || PCOL[0]}">${figSVG(o.e)}</span>`;
 function oRow(o) {
   const on = Date.now() - o.at < ALIVE, d = new Date(o.at), av = prAvg(o);
   return `<div class="orow${on ? ' on' : ''}">${ava(o)}<span><b>${esc(o.n)}</b><small>${on ? o.b ? 'spielt gerade' : 'online' : 'zuletzt ' + d.toLocaleDateString('de-DE', {day: 'numeric', month: 'short'})}${o.g ? ` · ${o.w} von ${o.g} gewonnen` : ''}${av ? ` · Ø ${av.toFixed(1)}` : ''}</small></span>${on && !o.b ? `<button class="red" data-d="chal" data-id="${o.id}">Herausfordern</button>` : ''}</div>`;
@@ -47,15 +48,15 @@ function drawOnline() {
   const all = Object.values(ON).filter(o => !PR || o.id !== PR.id).sort((a, b) => (Date.now() - b.at < ALIVE) - (Date.now() - a.at < ALIVE) || b.at - a.at), n = onlineNow().length;
   const open = Object.entries(S.sgs).filter(([k, g]) => g.net && !g.done && !g.quit && Date.now() - k < 3 * 3600e3).pop();
   $('online').innerHTML = (open ? `<button class="sban" data-d="netgo" data-key="${open[0]}">${ico('online')}<span><b>${open[1].names.map(esc).join(' gegen ')}</b><small>Dieses Online-Spiel ist noch nicht fertig.</small></span><em>Weiterspielen</em></button>` : '')
-    + `<div class="onl"><div class="sp"><h2>Mein Profil</h2>${PR ? `<div class="me">${ava(PR, 'xl')}<b>${esc(PR.n)}</b><button data-d="prof">Bearbeiten</button></div><dl class="mes"><div><dt>Spiele</dt><dd>${PR.g || 0}</dd></div><div><dt>Siege</dt><dd>${PR.w || 0}</dd></div><div><dt>Schnitt</dt><dd>${prAvg(PR) ? prAvg(PR).toFixed(1) : '–'}</dd></div></dl>` : '<p class="leer">Mit einem Profil sehen dich andere und können dich herausfordern. Du brauchst nur einen Spitznamen und ein Emoji.</p><button class="red" data-d="prof">Profil anlegen</button>'}</div>
+    + `<div class="onl"><div class="sp"><h2>Mein Profil</h2>${PR ? `<div class="me">${ava(PR, 'xl')}<b>${esc(PR.n)}</b><button data-d="prof">Bearbeiten</button></div><dl class="mes"><div><dt>Spiele</dt><dd>${PR.g || 0}</dd></div><div><dt>Siege</dt><dd>${PR.w || 0}</dd></div><div><dt>Schnitt</dt><dd>${prAvg(PR) ? prAvg(PR).toFixed(1) : '–'}</dd></div></dl>` : '<p class="leer">Mit einem Profil sehen dich andere und können dich herausfordern. Du brauchst nur einen Spitznamen und eine Figur.</p><button class="red" data-d="prof">Profil anlegen</button>'}</div>
       <div class="sp"><h2>Online-Spieler <b>${n}</b></h2>${all.length ? `<div class="olist">${all.slice(0, 60).map(o => oRow(o)).join('')}</div>` : '<p class="leer">Noch hat niemand ein Profil. Leg deins an und schick den anderen die Adresse dieser Seite.</p>'}</div>
       <div class="sp"><h2>So läuft es</h2><ol class="how"><li><b>Herausfordern</b>Der andere muss die Seite gerade offen haben.</li><li><b>Jeder wirft an seiner Scheibe</b>Mit automatischer Erkennung oder von Hand eingetippt.</li><li><b>Beide sehen denselben Stand</b>Eintragen kann immer nur, wer dran ist.</li></ol></div></div>`;
 }
 function profHTML() {
   const d = PD;
   return `<h3>${PR ? 'Profil bearbeiten' : 'Profil anlegen'}</h3><div class="ovb prof"><div class="me">${ava(d, 'xl')}<label>Spitzname<input id="prn" type="text" maxlength="16" value="${esc(d.n)}" placeholder="z. B. Triple-Tom" autocomplete="off"></label></div>
-    <b class="osec">Emoji</b><div class="emos">${EMO.map(e => `<button data-d="emo" data-v="${e}" aria-pressed="${e === d.e}">${e}</button>`).join('')}</div>
-    <b class="osec">Farbe</b><div class="cols">${PCOL.map((c, i) => `<button data-d="pcol" data-v="${c}" style="background:${c}" aria-pressed="${c === d.c}" aria-label="Farbe ${i + 1}"></button>`).join('')}</div>
+    <b class="osec">Figur</b>${figGrid(d.e, 'emo')}
+    <b class="osec">Farbe vom Rahmen</b><div class="cols">${PCOL.map((c, i) => `<button data-d="pcol" data-v="${c}" style="background:${c}" aria-pressed="${c === d.c}" aria-label="Farbe ${i + 1}"></button>`).join('')}</div>
     <p class="osmall">Bitte nur einen Spitznamen, nicht den vollen Namen. Die Liste kann jeder lesen, der die Seite kennt.</p>
     <div class="ovbtn"><button class="red" data-d="profok">Speichern</button><button data-d="ovclose">Abbrechen</button>${PR ? '<button class="weg" data-d="profx">Profil löschen</button>' : ''}</div></div>`;
 }
@@ -134,7 +135,7 @@ async function netFlush() { // letzten Stand senden und bei Ausfall wiederholen
 function netClose(bye) { const n = NETR; if (!n) return; NETR = null; clearInterval(n.t); if (n.es) n.es.close(); if (bye) rput(n.room, 'bye', {t: 'bye', me: n.me}); }
 function onlineClick(a, b) {
   const v = b.dataset.v;
-  if (a === 'prof') { PD = PR ? {n: PR.n, e: PR.e, c: PR.c} : {n: '', e: EMO[Math.random() * EMO.length | 0], c: PCOL[Math.random() * PCOL.length | 0]}; OV = {k: 'prof'}; drawModal(); }
+  if (a === 'prof') { PD = PR ? {n: PR.n, e: PR.e, c: PR.c} : {n: '', e: FGPL[Math.random() * FGPL.length | 0], c: PCOL[Math.random() * PCOL.length | 0]}; OV = {k: 'prof'}; drawModal(); }
   else if (a === 'emo' || a === 'pcol') { PD[a === 'emo' ? 'e' : 'c'] = v; if (document.activeElement) document.activeElement.blur(); drawModal(); }
   else if (a === 'profok') { const n = (PD.n || '').trim().replace(/\s+/g, ' ').slice(0, 16); if (n.length < 2) { alert('Bitte einen Spitznamen mit mindestens 2 Zeichen eingeben.'); return true; } if (/^Dartbot \d+$/i.test(n)) { alert('Dieser Name ist für den Dartbot reserviert.'); return true; }
     PR = Object.assign(PR || {id: Array.from(crypto.getRandomValues(new Uint8Array(10)), x => (x % 36).toString(36)).join(''), g: 0, w: 0, t: 0, d: 0}, {n, e: PD.e, c: PD.c}); prSave(); OV = null; lobOpen(); lobBeat(); render(); }

@@ -80,9 +80,9 @@ const pwc = async c => { c = await c; await c.addInitScript(() => sessionStorage
   ok('Turnier beenden: zurück zur Spielerliste, Spieler bleiben', await p.evaluate(() => S.phase === 'setup' && S.players.length >= 3 && !Object.keys(S.gres).length && !$('clear').hidden), await p.evaluate(() => S.phase + ' ' + S.players.length));
   await p.click('#clear'); await p.waitForTimeout(300);
   ok('Alle Spieler mit einem Klick entfernt', await p.evaluate(() => S.players.length === 0));
-  const dc = await p.evaluate(() => DC_HTML); const q = await ctx.newPage(); q.on('pageerror', e => { if (!/DCFG/.test(e.message)) { console.log('DCERR', e.message); f++; } }); // DCFG fehlt nur, weil der Counter hier ohne Rahmen läuft
-  await q.setContent(dc); await q.evaluate(() => show180('Anna Bauer')); await q.waitForTimeout(900);
-  ok('180-Show erscheint', await q.evaluate(() => !!document.querySelector('.o180 .num') && document.querySelector('.o180 .who').textContent === 'Anna Bauer'));
+  const dc = await p.evaluate(() => dcDoc({names: ['Anna Bauer', 'Ben Klein'], start: 501, legs: 2, dout: true, first: 0, key: 'cer'}, 'Anna Bauer gegen Ben Klein')); const q = await ctx.newPage(); q.on('pageerror', e => { console.log('DCERR', e.message); f++; });
+  await q.setContent(dc); await q.evaluate(() => show180(0)); await q.waitForTimeout(900);
+  ok('180-Show erscheint', await q.evaluate(() => !!document.querySelector('.o180 .num') && document.querySelector('.o180 .who').textContent === 'Anna Bauer' && !!document.querySelector('.o180 .fig')));
   if (OUT) await q.screenshot({path: OUT + '/180.png'});
   await q.waitForTimeout(2600); ok('180-Show verschwindet', await q.evaluate(() => !document.querySelector('.o180')));
   await b.close(); srv.kill(); console.log(f ? f + ' Fehler' : 'Alles OK'); process.exit(f ? 1 : 0);

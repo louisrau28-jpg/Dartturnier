@@ -10,11 +10,11 @@ await h.locator('input[placeholder="Name des Spielers"]').fill('Louis');await h.
 await h.evaluate(() => toTab('play'));
 
 await h.check('[data-sp="0"]');ok('ohne Bot gesperrt',await h.isDisabled('#sgo'));
-await h.selectOption('[data-sf="bot"]','3');ok('mit Bot Stufe 3 startklar',!(await h.isDisabled('#sgo')));
+await h.click('[data-sf="bot"][data-v="3"]');ok('mit Bot Stufe 3 startklar',!(await h.isDisabled('#sgo')));
 await h.evaluate(()=>{window.askStart=()=>{}});await h.click('#sgo');
 const doc=await h.evaluate(()=>dcDoc(matchInfo('s',Object.keys(S.sgs)[0]).cfg,'x'));
 const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.setContent(doc);
-ok('Bot im Spiel',(await p.textContent('#players')).includes('Dartbot 3'));
+ok('Bot im Spiel',(await p.textContent('#players')).includes('Gina'));
 await p.click('#bull [data-b="1"]');await p.evaluate(()=>{document.getElementById('walk').hidden=true;callout=()=>{}});
 ok('Bot beginnt und Eingabe gesperrt',await p.evaluate(()=>document.documentElement.classList.contains('botturn')));
 await p.waitForTimeout(2600);ok('Bot hat geworfen',await p.evaluate(()=>G.p[1].turns===1&&G.cur===0),await p.evaluate(()=>G.p[1].rem));

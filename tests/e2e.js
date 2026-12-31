@@ -71,9 +71,9 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
   let F = await frame(B);
   ok('Ausbullen erscheint vor dem Spiel', BULLSEEN);
   ok('Scoreboard mit 2 Spielern', (await F.locator('.sbp').count()) === 2);
-  ok('Walk-on: Namen mit Flagge und GAME ON!', await F.evaluate(() => !document.getElementById('walk').hidden && /GAME ON/.test(document.getElementById('walk').textContent) && document.querySelectorAll('#walk .flag').length === 2));
+  ok('Walk-on: Namen mit Figur und GAME ON!', await F.evaluate(() => !document.getElementById('walk').hidden && /GAME ON/.test(document.getElementById('walk').textContent) && document.querySelectorAll('#walk .fig').length === 2));
   ok('Walk-on verschwindet wieder', await until(() => F.evaluate(() => document.getElementById('walk').hidden), 6000));
-  ok('Flaggen zufällig gesetzt', await F.evaluate(() => Array.isArray(G.fl) && G.fl.length === 2 && G.fl[0] !== G.fl[1]), await F.evaluate(() => JSON.stringify(G.fl)));
+  ok('zwei verschiedene Figuren', await F.evaluate(() => (figI(0), FGC.v.length === 2 && FGC.v.every(figOk) && FGC.v[0] !== FGC.v[1])), await F.evaluate(() => JSON.stringify(FGC.v)));
   ok('Sprechen-Knopf liegt in den Einstellungen', await F.evaluate(() => !!document.querySelector('#set #mic') && !document.querySelector('.row #mic')));
   ok('Schwarzer Hintergrund, weiße Schrift', await F.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(14, 14, 13)' && getComputedStyle(document.body).color === 'rgb(255, 255, 255)'));
 

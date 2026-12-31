@@ -15,7 +15,7 @@ const sl=ms=>new Promise(r=>setTimeout(r,ms));
 const thr=(...d)=>{st.darts=d.map(mkT);st.n_darts=d.length;push('throw_detected')};
 const close=(ev,reason)=>{if(st.darts.length)recent.push({visit:st.visit,n_darts:st.n_darts,darts:st.darts,reason});st.visit='visit_'+(++vn);st.darts=[];st.n_darts=0;st.status='throw';push(ev)};
 const pull=async()=>{st.status='takeout';push('takeout_started');await sl(450);close('visit_complete','takeout');await sl(450)};
-const dir=fs.mkdtempSync(path.join(os.tmpdir(),'box-'));fs.copyFileSync(path.join(__dirname,'../scheibenbox/box.py'),path.join(dir,'box.py'));
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'box-'));fs.copyFileSync(process.env.BOX||path.join(__dirname,'../scheibenbox/box.py'),path.join(dir,'box.py'));
 const b=await pw.chromium.launch();let box;
 try{
 const ctx=await b.newContext({viewport:{width:1180,height:820}});await ctx.addInitScript(()=>{try{sessionStorage.setItem('cvjm-pw','c6f476b9f0ff469c3b107f73957f5b4724b1be73ea9aebf2868c25be79aff172')}catch(e){}});

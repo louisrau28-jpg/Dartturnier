@@ -6,13 +6,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="CVJM Dart">
+<meta name="apple-mobile-web-app-title" content="/*@name*/">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<title>CVJM Dettingen Dartturnier</title>
+<title>/*@name*/ · CVJM Dettingen</title>
 <style>
+/*@include brett.css*/
 /*@include app.css*/
 </style>
 </head>
@@ -32,7 +33,7 @@
 </div>
 <header>
   <div class="board" id="logo" aria-hidden="true"></div>
-  <h1><span class="club">CVJM Dettingen an der Erms</span><span id="tname">Dartturnier</span></h1>
+  <h1><span class="club">CVJM Dettingen an der Erms</span><span id="tname">/*@name*/</span></h1>
   <nav id="dnav" class="dnav noprint" aria-label="Bereiche" hidden></nav>
   <div class="tools noprint" id="tools"><button id="home" class="ghost">← Startseite</button><button id="fsb" class="ghost ic" data-d="fs" title="Vollbild" aria-label="Vollbild" hidden>⛶</button><button id="setb" class="ghost" data-d="set" hidden>Einstellungen</button><button id="dsb" class="ghost" data-d="design" title="Schrift, Farben und Dartscheibe ändern">Design</button><button id="save" class="ghost" title="Turnier als Datei speichern">Speichern</button><button id="load" class="ghost" title="Gespeichertes Turnier laden">Laden</button><input id="lf" type="file" accept=".json,application/json" hidden></div>
   <a class="cvmark" href="https://www.cvjm-dettingen.de" target="_blank" rel="noopener" title="cvjm-dettingen.de"><img class="logo" data-logo alt="CVJM Logo"><span class="lt"><b>CVJM Dettingen</b><small>an der Erms</small></span></a>
@@ -42,7 +43,7 @@
   <div id="tbar" class="tbar noprint" hidden></div>
   <section id="hub" class="noprint">
     <div class="hero">
-      <h2>CVJM Turnier</h2>
+      <h2>/*@name*/</h2>
       <p>Darts spielen, online oder an der eigenen Scheibe, und Turniere in sechs Sportarten planen. Jede Sportart wird getrennt gespeichert.</p>
     </div>
     <div id="hubgrid" class="hubgrid"></div>
@@ -104,6 +105,7 @@
       <div class="sp"><h2 id="sh">Offline-Spieler</h2>
         <div class="add"><input id="sname" type="text" placeholder="Name" autocomplete="off" maxlength="60" aria-label="Neuer Spieler"><button id="sadd">Hinzufügen</button></div>
         <div id="spick" class="tpl"></div>
+        <button class="lnk" data-d="figs" id="figb">Figuren ändern</button>
         <p class="hint">Offline-Spieler werfen hier an derselben Scheibe. Der Gegner ist woanders? <button class="lnk" data-d="tab" data-tab="online">Online spielen</button></p></div>
       <div class="sp"><h2>Spielart</h2><div id="sfmt"></div></div>
       <div class="tgo"><span id="shint"></span><button id="sgo" class="red" disabled>Spiel starten</button></div>
@@ -148,7 +150,7 @@
   <div id="bguide" class="bguide" hidden><div class="bgc">
     <h2>Festes Vollbild am iPad/iPhone</h2>
     <p>Safari lässt Webseiten nicht dauerhaft im Vollbild. So geht es fest, ohne Leisten und ohne Rausfallen:</p>
-    <ol><li>Unten bzw. oben auf <b>Teilen</b> <span class="shr">⬆︎</span> tippen.</li><li><b>„Zum Home-Bildschirm“</b> wählen und <b>Hinzufügen</b>.</li><li>Die App <b>„CVJM Dart“</b> vom Home-Bildschirm öffnen. Sie startet direkt mit dieser Scheibe im Vollbild.</li></ol>
+    <ol><li>Unten bzw. oben auf <b>Teilen</b> <span class="shr">⬆︎</span> tippen.</li><li><b>„Zum Home-Bildschirm“</b> wählen und <b>Hinzufügen</b>.</li><li>Die App <b>„/*@name*/“</b> vom Home-Bildschirm öffnen. Sie startet direkt mit dieser Scheibe im Vollbild.</li></ol>
     <p class="bgt">Damit niemand die App verlassen kann: Einstellungen › Bedienungshilfen › <b>Geführter Zugriff</b> an, in der App dreimal die Seitentaste drücken.</p>
     <button class="red" data-gx="1">Verstanden</button></div></div>
   <div class="bbar"><i id="bdot" class="dot wait" aria-hidden="true"></i><b id="bst">Scheibe verbinden</b><button id="bfs" class="ghost">Vollbild</button><button id="bdis" class="ghost" hidden>Trennen</button></div>
@@ -180,6 +182,8 @@
 /*@include vendor/qrcode.js*/
 </script>
 <script>
+/*@include brett.js*/
+/*@include figur.js*/
 /*@include app.js*/
 </script>
 </body>

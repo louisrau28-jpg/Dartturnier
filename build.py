@@ -5,15 +5,20 @@ Quellteile:
   src/index.html        Grundgerüst (Kopf + Seitenaufbau), bindet die Teile unten ein
   src/app.css           Aussehen der Turnierseite
   src/app.js            Programm der Turnierseite (Dashboard, Scheiben, Firebase)
+  src/start.js          Startseite, Spielauswahl, Fernbedienung, Wartebild der festen Scheibe
+  src/online.js         Online-Spieler: Profile, Herausfordern, Spiel zwischen zwei Orten
+  src/brett.js/.css     Dartboard mit den Treffern (Turnierseite und Dartcounter)
+  src/figur.js          Figuren der Spieler und Dartbots (Turnierseite und Dartcounter)
   src/urk.js            Urkunde zeichnen (Turnierseite und urkunde.html)
   src/urkunde.html      offene Seite für die Urkunden-QR-Codes
   src/dartcounter.html  Dartcounter (Scoreboard auf den Scheiben), als normale HTML-Datei
   src/vendor/qrcode.js  QR-Code-Bibliothek (MIT)
   src/fonts/*.woff2     Schriften (Source Sans Pro, Barlow Condensed, Oswald; Titelschriften t-*: OFL, Permanent Marker und Mountains of Christmas: Apache 2.0)
   src/assets/cvjm-logo.png  Standard-Logo
-Platzhalter:  /*@include datei*/  /*@string datei*/  /*@fonts name*/  /*@fontstring name*/  /*@dataurl datei*/
+Platzhalter:  /*@include datei*/  /*@string datei*/  /*@fonts name*/  /*@fontstring name*/  /*@dataurl datei*/  /*@name*/
 """
 import base64, json, os, re, sys
+NAME = 'Luigi 180'  # So heißt die App. Nur hier ändern, dann python build.py
 ROOT = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(ROOT, 'src')
 rd = lambda p: open(os.path.join(SRC, p), encoding='utf-8').read()
 b64 = lambda p: base64.b64encode(open(os.path.join(SRC, p), 'rb').read()).decode()
@@ -40,8 +45,14 @@ def expand(text):
         if kind == 'fonts': return '\n'.join(fontcss(arg))
         if kind == 'fontstring': return "'" + ''.join(fontcss(arg)) + "'"
         if kind == 'dataurl': return '"data:image/png;base64,' + b64(arg) + '"'
-    return re.sub(r'/\*@(include|string|fonts|fontstring|dataurl) ([^*]+)\*/', rep, text)
+    return re.sub(r'/\*@(include|string|fonts|fontstring|dataurl) ([^*]+)\*/', rep, text).replace('/*@name*/', NAME)
 for src, dst in (('index.html', 'dart-turnier.html'), ('urkunde.html', 'urkunde.html')):
     out = expand(rd(src))
     open(os.path.join(ROOT, dst), 'w', encoding='utf-8', newline='').write(out)
     print(dst, 'gebaut:', len(out.encode('utf-8')) // 1024, 'KB')
+for f, r in (('manifest.webmanifest', r'("(?:short_)?name": ")[^"]*'), ('manifest-handy.webmanifest', r'("(?:short_)?name": ")[^"]*'), ('functions/_middleware.js', r'(<h1>)[^<]*'),
+             ('pi-paket/box.py', r"(?m)^(NAME = ')[^']*"), ('scheibenbox/box.py', r"(?m)^(NAME = ')[^']*")):  # Dateien außerhalb von src, in denen der Name steht
+    p = os.path.join(ROOT, f)
+    if not os.path.exists(p): continue  # das Pi-Paket liegt nicht auf GitHub
+    a = open(p, encoding='utf-8', newline='').read(); b = re.sub(r, lambda m: m.group(1) + NAME, a)
+    if a != b: open(p, 'w', encoding='utf-8', newline='').write(b)

@@ -1,6 +1,6 @@
-# CVJM Dettingen – Turnier-App (Dart & mehr)
+# Luigi 180 – Dart und Turniere beim CVJM Dettingen
 
-Eine einzige HTML-Datei (`index.html`) für Turniere des CVJM Dettingen an der Erms:
+Eine einzige HTML-Datei (`index.html`) für Spiele und Turniere des CVJM Dettingen an der Erms:
 Dart, Fußball, Tischtennis, Volleyball, Tischkicker und andere Spiele. Mit Gruppenphase,
 zufälligen Gegnern, KO-Runde, Statistiken und eingebautem **Dartcounter**.
 Dartscheiben-iPads werden per **QR-Code** verbunden.
@@ -102,8 +102,9 @@ Eine Webseite darf das iPad nicht selbst „sperren“. Für echten Kiosk-Betrie
 - Die App nutzt nur die REST-Schnittstelle von Firebase (kein Firebase-SDK, kein API-Schlüssel nötig).
 - Beim Trennen einer Scheibe wird `/r/<code>` gelöscht.
 - **Fester Code:** Codes `0001` bis `0999` gehören fest zu einer Scheibenbox auf dem Raspberry Pi (`box.py --fest` aus dem Pi-Paket, das liegt nicht in diesem Repo). Der Eintrag `fest` hält den Code besetzt. Die Seite vergibt solche Codes nie selbst.
-- **Fernbedienung:** Die Scheibe meldet jeden Wurf als `view` (Stand, Spieler, laufende Darts). Handys schicken `cmd` (Ausbullen, Dart zurück, Dart eintippen, abbrechen). Ergebnisse liegen zusätzlich unter `done-…`, damit sie auch ankommen, wenn das Handy kurz aus war.
-- **Online-Spieler:** Unter dem Code `0000` liegen Profile (`p-<id>`: Spitzname, Emoji, Farbe, Bilanz), Einladungen (`i-<id>`) und Antworten (`a-<id>`). Jedes Online-Spiel hat einen eigenen Code, dort liegen die Spielstände beider Seiten (`s0`, `s1`), Lebenszeichen (`h0`, `h1`) und `bye`.
+- **Fernbedienung:** Die Scheibe meldet jeden Wurf als `view` (Stand, Spieler, laufende Darts, in `v.h` die Trefferstellen der letzten Aufnahme). Handys schicken `cmd` (Ausbullen, Dart zurück, Dart eintippen, abbrechen). Ergebnisse liegen zusätzlich unter `done-…`, damit sie auch ankommen, wenn das Handy kurz aus war. In `hb` stehen dort die Trefferbilder der Spieler, der Aufbau ist in `src/brett.js` erklärt.
+- **Scheibenbox:** Sie meldet die Darts als `ad`. Neuere Boxen (`v` ab 2) schicken je Aufnahme die Stellen auf der Scheibe mit (`p`, Millimeter ab Bull) und seit wie vielen Sekunden sie auf das Herausziehen warten (`w`). Mit `adr` bittet das Handy die Box, die Scheibe als leer anzusehen.
+- **Online-Spieler:** Unter dem Code `0000` liegen Profile (`p-<id>`: Spitzname, Figur, Farbe, Bilanz), Einladungen (`i-<id>`) und Antworten (`a-<id>`). Jedes Online-Spiel hat einen eigenen Code, dort liegen die Spielstände beider Seiten (`s0`, `s1`), Lebenszeichen (`h0`, `h1`) und `bye`.
 - Profile und Online-Spiele kann jeder lesen, der die Datenbank-Adresse kennt. Deshalb nur Spitznamen eintragen.
 - In der Datenbank stehen nur Spielernamen, Spielstände und Statistiken der laufenden Spiele.
 
@@ -156,7 +157,7 @@ Im Ordner mit der Datei: `python -m http.server 8765`, dann
 
 ## Dartcounter auf der Scheibe (Stand Dezember 2026)
 
-- **Scoreboard wie bei Bühnenspielen:** Flagge, Name (rot = ist dran, gelber Punkt = hat Anwurf), Restpunkte im Ring (der Ring schrumpft mit), in der Mitte „First to …“ und Legs. Die Flaggen werden pro Spiel zufällig gewählt.
+- **Scoreboard wie bei Bühnenspielen:** Figur, Name (hell hinterlegt = ist dran), Restpunkte im Ring (der Ring schrumpft mit), in der Mitte „First to …“ und Legs.
 - **Animationen:** Punkte zählen herunter, eingeworfene Punkte fliegen kurz auf, Bust lässt den Ring wackeln, große Einblendung bei 140+, 180, Leg und Game Shot.
 - **← Anderes Spiel:** Falsches Spiel gewählt? Oben links tippen. Das Spiel wird wieder freigegeben, und direkt im Dartcounter erscheint die Liste der offenen Spiele zum Auswählen (bei bereits eingetragenen Würfen kommt vorher eine Rückfrage). Das Dashboard bleibt unverändert.
 - **Stimme:**
@@ -167,7 +168,7 @@ Im Ordner mit der Datei: `python -m http.server 8765`, dann
 - **Dartcounter-Design:** schwarzer Hintergrund, weiße Schrift wie bei den Bühnen-Anzeigen.
 - **Caller:** Die Ansage ist in Teile zerlegt, damit Pausen und Dehnung wie bei Russ Bray entstehen („One hundred … and … eightyyy!“, „Game shot! … and the first leg!“, „Game on!“ zum Spielbeginn).
 - **Vollbild auf der Scheibe:** „⛶ Vollbild“ ist ein Schalter, er bleibt an (auch nach Neuladen), bis er wieder gedrückt wird. Solange er an ist, passt der Dartcounter auf einen Bildschirm und Wischen scrollt nicht.
-- **Festes Vollbild am iPad/iPhone (empfohlen):** Safari lässt Webseiten nicht dauerhaft im Vollbild. Deshalb die Scheiben-Seite als App installieren: QR-Code scannen → Teilen ⬆ → „Zum Home-Bildschirm“ → App „CVJM Dart“ öffnen. Als App läuft sie immer im Vollbild ohne Browserleisten, mit dieser Scheibe. Zusätzlich Geführter Zugriff (Einstellungen › Bedienungshilfen), damit niemand die App verlässt. Beim Einschalten von Vollbild auf iPad/iPhone erklärt die Seite das selbst. Dazu gehören `manifest.webmanifest` und die Icons `icon-180.png`, `icon-192.png`, `icon-512.png` im Repo.
+- **Festes Vollbild am iPad/iPhone (empfohlen):** Safari lässt Webseiten nicht dauerhaft im Vollbild. Deshalb die Scheiben-Seite als App installieren: QR-Code scannen → Teilen ⬆ → „Zum Home-Bildschirm“ → App „Luigi 180“ öffnen. Als App läuft sie immer im Vollbild ohne Browserleisten, mit dieser Scheibe. Zusätzlich Geführter Zugriff (Einstellungen › Bedienungshilfen), damit niemand die App verlässt. Beim Einschalten von Vollbild auf iPad/iPhone erklärt die Seite das selbst. Dazu gehören `manifest.webmanifest` und die Icons `icon-180.png`, `icon-192.png`, `icon-512.png` im Repo.
 - **Spracheingabe:** Der Knopf „Sprechen“ liegt in den Einstellungen des Dartcounters (Zahnrad). Das Statusfeld erscheint nur, wenn das Mikro aktiv ist.
 - **Animationen im Dartcounter:** Glanz über dem Namen des Spielers am Zug, Wischer beim Spielerwechsel, pulsierender Ring, leuchtender Finish-Weg, Tasten federn beim Antippen.
 - **Stimme:** Browser erlauben Sprache erst nach einem Antippen. Der Dartcounter schaltet die Stimme beim ersten Tippen frei; in den Einstellungen gibt es „Ansage testen“. Am iPhone muss der Stumm-Schalter aus sein, sonst bleibt die Ansage still.
@@ -183,11 +184,11 @@ npx playwright install chromium webkit
 node e2e.js
 ```
 
-Er braucht `dart-turnier.html` im Ordner darüber (startet selbst einen lokalen Server auf Port 8765). `node icons.js` erzeugt die App-Icons neu.
+Er braucht `dart-turnier.html` im Ordner darüber (startet selbst einen lokalen Server auf Port 8765). `node icons.js` zeichnet die App-Symbole neu (Luigi vor der Scheibe, aus der fertigen Seite).
 
 ## Walk-on und Live-Statistik
 
-- **Walk-on:** Beim Start jedes Matches fliegen beide Namen mit Flagge auf dunklem Grund rein, dazu „VS“ und „Game on!“ (ca. 3 Sekunden, antippen überspringt).
+- **Walk-on:** Beim Start jedes Matches fliegen beide Namen mit ihrer Figur auf dunklem Grund rein, dazu „VS“ und „Game on!“ (ca. 3 Sekunden, antippen überspringt).
 - **Live-Statistik** unter dem Scoreboard, Werte links und rechts wie bei der PDC-Einblendung, der bessere Wert gelb: 3-Dart-Schnitt, 180, 140+, 100+, High Finish, Best Leg (Darts), Darts im laufenden Leg. Bei „Einzelne Darts“ zählen die echten Darts, bei „Summe pro Aufnahme“ 3 Darts pro Aufnahme. Auf dem Handy im Vollbild ausgeblendet (Platz).
 
 ## Cloud-Sicherung
@@ -201,6 +202,7 @@ Er braucht `dart-turnier.html` im Ordner darüber (startet selbst einen lokalen 
 - Spielernamen, Trainingsspiele und das Statistik-Archiv werden zwischen Laptops mit demselben Code abgeglichen (Firebase `/r/<code>/sync`). Das laufende Turnier wird nicht abgeglichen.
 - Einmal pro Laptop: Spielerliste → „Mit anderem Laptop verbinden“ → Code des ersten Laptops eingeben. Der Code steht dort unter der Spielerliste und in den Einstellungen bei „Andere Laptops“.
 - Gelöschte Namen und Umbenennungen gelten auf allen verbundenen Laptops. Test: `tests/sync.js`.
+- Die Figuren reisen in der Namensliste mit, als Eintrag `fig,<name>` mit dem Vermerk „nicht da“. Ältere Versionen der Seite überlesen ihn, ohne ihn zu löschen. Ausgesuchte Figuren haben eine Zeit, die neueste gewinnt.
 
 ## Aufbau des Codes (für Änderungen)
 
@@ -214,15 +216,19 @@ Die veröffentlichte Seite ist weiterhin **eine einzige Datei** (funktioniert au
 | `src/start.js` | Dartseite: Startseite, Spielen, Fernbedienung, Wartebild an der Scheibe |
 | `src/online.js` | Online-Spieler: Profile, Herausfordern, Spiel zwischen zwei Orten |
 | `src/dartcounter.html` | Dartcounter/Scoreboard auf den Scheiben (normale HTML-Datei) |
+| `src/brett.js`, `src/brett.css` | Dartboard mit den Treffern, Streuung und Trefferquote (Seite und Dartcounter) |
+| `src/figur.js` | Figuren der Spieler und Dartbots, gezeichnet als SVG (Seite und Dartcounter) |
 | `src/vendor/qrcode.js` | QR-Code-Bibliothek (MIT) |
 | `src/fonts/` | Source Sans Pro, Barlow Condensed (OFL) |
 | `src/assets/cvjm-logo.png` | Standard-Logo |
-| `build.py` | baut daraus `dart-turnier.html` (= `index.html` im Repo) |
+| `build.py` | baut daraus `dart-turnier.html` (= `index.html` im Repo). Hier steht auch der **Name der App** (`NAME`) |
+
+**Anderer Name?** In `build.py` nur `NAME` ändern und `python build.py` ausführen. Das setzt Kopfzeile, Titel, Anmeldung, beide Manifest-Dateien und die Scheibenbox. Eine Zahl am Ende wird rot. Die Internet-Adresse und die Schlüssel im Browser (`cvjm-…`) bleiben absichtlich, sonst gehen QR-Codes und gespeicherte Spiele verloren.
 
 Ablauf: in `src/` ändern → `python build.py` → `cd tests && node e2e.js` → `dart-turnier.html` als `index.html` hochladen.
 
 ## Siegerehrung, Urkunden und 180-Show
-- Bei jeder 180 läuft im Dartcounter eine Show mit Scheinwerfern, Blitzen und Konfetti.
+- Bei jeder 180 erscheint im Dartcounter groß die Figur des Spielers.
 - Sobald das Finale entschieden ist, erscheint neben „… gewinnt das Turnier!“ der Knopf **Siegerehrung**. Er zeigt das Podest für die Plätze 1–3 und die Turnier-Highlights.
 - Unter **Einstellungen › Siegerehrung & Urkunden** gibt es eine Urkunde für jeden Spieler als PNG-Bild, einzeln oder alle auf einmal. Dort lassen sich die Urkunden auch direkt drucken (A4 quer).
 - Platzierung: Die beiden Verlierer der Halbfinals werden gemeinsam Dritte. Wer im Viertelfinale ausscheidet, wird Fünfter, und so weiter. Spieler, die in den Gruppen ausgeschieden sind, folgen nach ihrem Gruppenplatz.
@@ -257,7 +263,20 @@ Ablauf: in `src/` ändern → `python build.py` → `cd tests && node e2e.js` �
 - **Spielen:** Offline-Spieler auswählen, Spielart, starten. Ist eine Scheibe verbunden, läuft das Spiel dort, und auf dem Handy öffnet sich die Fernbedienung.
 - **Anzeige am Pi:** `#board=<Code>&kiosk`. Zeigt nur den Spielstand, ohne Tasten. Sobald Maus oder Finger benutzt werden, erscheinen die Tasten für 25 Sekunden.
 - `manifest-handy.webmanifest` gehört zur Handy-App (Zum Startbildschirm hinzufügen) und muss mit hochgeladen werden.
-- Tests: `node tests/fest.js <Bilderordner>` (Box, Anzeige, Handy, Online-Spiel über die echte Datenbank, räumt danach auf; braucht das Pi-Paket und liegt deshalb nicht im Repo), `node tests/breit.js` (nichts ragt seitlich heraus), `node tests/seh.js <Bilderordner>` (Bilder aller Ansichten).
+- **Ausbullen mit den Kameras:** Mit der neuen Scheibenbox aus dem Pi-Paket misst die Seite selbst, wer näher am Bull ist. Ohne sie wird wie bisher angetippt.
+- Tests: `node tests/fest.js <Bilderordner>` (Box, Anzeige, Handy, Online-Spiel über die echte Datenbank, räumt danach auf) und `node tests/bull.js` (Ausbullen, Knopf „Scheibe ist leer“) brauchen das Pi-Paket und liegen deshalb nicht im Repo, `node tests/breit.js` (nichts ragt seitlich heraus), `node tests/seh.js <Bilderordner>` (Bilder aller Ansichten).
+
+## Figuren und Luigis Crew
+
+- Jeder Spieler hat eine Figur. Ohne Auswahl bekommt er eine neutrale, passend zum Namen und möglichst keine doppelt. Aussuchen: **Spielen › Figuren ändern** oder **Einstellungen › Figuren ändern**. Online-Profile haben ihre eigene Figur.
+- Die zehn Dartbots heißen in der Anzeige wie ihre Figur: Nonna Rosa (Stufe 1), Beppo, Gina, Toni, Carla, Enzo, Sofia, Rocco, Bella, Luigi (Stufe 10). Gespeichert wird weiter „Dartbot 1“ bis „Dartbot 10“, damit alte Statistiken passen. Diese Namen sind für Spieler gesperrt.
+- Neue Figur: in `src/figur.js` einen Eintrag in `FGF` ergänzen und den Schlüssel in `FGPL` aufnehmen. Test: `node tests/figur.js <Bilderordner>`.
+
+## Trefferbild
+
+- Zählen die Kameras mit, zeigt ein Dartboard, wo die Darts stecken: laufend neben dem Spielstand und in der Fernbedienung, nach dem Spiel auf der Siegerkarte und in der Statistik, beim Spieler auch über die letzten Spiele zusammen.
+- **Streuung:** So weit liegen zwei Darts einer Aufnahme meistens auseinander. **T20 getroffen:** Anteil der Darts auf die 20, die im Triple landen. Beides zählt nur, solange mehr als 170 Rest sind.
+- Die genaue Stelle liefert nur die neue Scheibenbox. Mit einer älteren Box oder von Hand eingetippt ist nur das Feld bekannt. Test: `node tests/treffer.js`.
 
 ## Automatische Dart-Erkennung (Scheibenbox)
 
