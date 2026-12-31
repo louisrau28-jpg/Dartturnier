@@ -11,9 +11,9 @@ const pwc = async c => { c = await c; await c.addInitScript(() => sessionStorage
   const b = await chromium.launch(); const ctx = await pwc(b.newContext({viewport: {width: 1366, height: 900}, acceptDownloads: true})); const p = await ctx.newPage();
   p.on('pageerror', e => { console.log('PAGEERR', e.message); f++; });
   await p.goto('http://localhost:8766/dart-turnier.html'); await p.evaluate(() => localStorage.clear()); await p.reload();
-  await p.locator('button', {hasText: 'Dartturnier'}).first().click();
+  await p.locator('[data-sp=dart]').first().click(); await p.evaluate(() => toTab('tour'));
   const inp = p.locator('input[placeholder="Name des Spielers"]');
-  for (const n of ['Anna Bauer', 'Ben Klein', 'Carla Maier', 'David Roth', 'Emil Haas', 'Frieda Lang', 'Gustav Hof', 'Hanna Weiß']) { await inp.fill(n); await p.locator('button', {hasText: /^Hinzufügen$/}).click(); }
+  for (const n of ['Anna Bauer', 'Ben Klein', 'Carla Maier', 'David Roth', 'Emil Haas', 'Frieda Lang', 'Gustav Hof', 'Hanna Weiß']) { await inp.fill(n); await p.locator('#setup button', {hasText: /^Hinzufügen$/}).click(); }
   await p.locator('button:visible', {hasText: 'Gruppenphase starten'}).first().click();
   await p.evaluate(() => { S.groups.forEach((g, gi) => fixes(gi).forEach(([i, j]) => { S.mst['g:' + gi + ':' + i + ':' + j] = {p: [g[i], g[j]], st: [{t: 900 + i * 50, n: 15, m: i, h: 60 + i * 20, l: 15 + j}, {t: 700, n: 15, m: 0, h: 40, l: 0}]}; setRes(true, gi + ':' + i + ':' + j, i < j ? 3 : 1, i < j ? 1 : 3); })); });
   await p.evaluate(() => $('kostart').click());

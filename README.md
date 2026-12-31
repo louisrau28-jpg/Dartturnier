@@ -16,18 +16,18 @@ Dartscheiben-iPads werden per **QR-Code** verbunden.
 1. **Turnier-Rechner** (Laptop am Beamer o. Ä.): Seite öffnen → „Dartturnier“ wählen →
    Spieler eintragen → Modus wählen → starten.
 2. **Vollbild:** oben rechts auf das Symbol **⛶**. Beenden mit `Esc` oder nochmal aufs Symbol.
-3. **Scheiben verbinden:** oben rechts **⚙ Einstellungen** → **📱 Scheibe verbinden**.
+3. **Scheiben verbinden:** oben rechts **Einstellungen** → **Scheibe verbinden**.
    Es erscheint ein QR-Code mit 4-stelligem Code.
 
 **Ansicht während des Turniers (Dashboard):** bewusst nur das Nötigste.
 - Alle Gruppen (bzw. der KO-Baum) auf einer Seite, **automatisch so groß wie der Bildschirm** es erlaubt.
 - Leiste oben: alle Scheiben (grün = verbunden, „frei“ oder „spielt A : B“), wie viele Spiele fertig sind,
   **Nächstes Spiel ▸** und – sobald alle Gruppenspiele fertig sind – **KO-Phase starten ▸**.
-- Fertige Spiele grün hinterlegt (Sieger fett), laufende Spiele gelb mit 🎯.
+- Fertige Spiele grün hinterlegt (Sieger fett), laufende Spiele gelb.
 - Klick auf eine freie Scheibe in der Leiste wählt direkt ein Spiel für diese Scheibe.
 - Gleichstand-Hinweise erscheinen erst, wenn alle Spiele einer Gruppe fertig sind.
 
-**Alles andere steckt in ⚙ Einstellungen:** Scheiben verbinden/trennen, Spieler nachmelden oder
+**Alles andere steckt in Einstellungen:** Scheiben verbinden/trennen, Spieler nachmelden oder
 ausscheiden, Ergebnisse von Hand eintragen, Statistiken, Regeln, Speichern/Laden, Drucken,
 Zurück zur Spielerliste/zu den Gruppen, Startseite, Vollbild.
 4. **Am iPad:** QR-Code mit der Kamera scannen → Seite öffnet sich → einmal auf **⛶ Vollbild** tippen.
@@ -63,7 +63,7 @@ Am Turnier-Rechner kann man ein Spiel auch selbst starten (auf ein Ergebnisfeld 
   „Hier im Fenster spielen“.
 
 ### Sicherung
-Unter **⚙ Einstellungen → 💾 Speichern** lädt das Turnier als `.json`-Datei herunter, **📂 Laden** holt es zurück.
+Unter **Einstellungen → Speichern** lädt das Turnier als `.json`-Datei herunter, **Laden** holt es zurück.
 Vor dem Turnier und zwischendurch einmal speichern schadet nicht.
 
 ---
@@ -101,6 +101,10 @@ Eine Webseite darf das iPad nicht selbst „sperren“. Für echten Kiosk-Betrie
 - Scheibe → Turnier-Rechner: `join`, `pick` (Spiel gewählt), `done` (Ergebnis + Statistik), `hb_b` (Lebenszeichen alle 25 s).
 - Die App nutzt nur die REST-Schnittstelle von Firebase (kein Firebase-SDK, kein API-Schlüssel nötig).
 - Beim Trennen einer Scheibe wird `/r/<code>` gelöscht.
+- **Fester Code:** Codes `0001` bis `0999` gehören fest zu einer Scheibenbox auf dem Raspberry Pi (`box.py --fest` aus dem Pi-Paket, das liegt nicht in diesem Repo). Der Eintrag `fest` hält den Code besetzt. Die Seite vergibt solche Codes nie selbst.
+- **Fernbedienung:** Die Scheibe meldet jeden Wurf als `view` (Stand, Spieler, laufende Darts). Handys schicken `cmd` (Ausbullen, Dart zurück, Dart eintippen, abbrechen). Ergebnisse liegen zusätzlich unter `done-…`, damit sie auch ankommen, wenn das Handy kurz aus war.
+- **Online-Spieler:** Unter dem Code `0000` liegen Profile (`p-<id>`: Spitzname, Emoji, Farbe, Bilanz), Einladungen (`i-<id>`) und Antworten (`a-<id>`). Jedes Online-Spiel hat einen eigenen Code, dort liegen die Spielstände beider Seiten (`s0`, `s1`), Lebenszeichen (`h0`, `h1`) und `bye`.
+- Profile und Online-Spiele kann jeder lesen, der die Datenbank-Adresse kennt. Deshalb nur Spitznamen eintragen.
 - In der Datenbank stehen nur Spielernamen, Spielstände und Statistiken der laufenden Spiele.
 
 ### Sicherheitsregeln (Firebase → Realtime Database → Regeln)
@@ -143,6 +147,7 @@ Im Ordner mit der Datei: `python -m http.server 8765`, dann
 | `cvjm-ipad-ses` | verbundene Scheiben (Turnier-Rechner) |
 | `cvjm-board-code` | zuletzt benutzter Code (iPad) |
 | `cvjm-logo` | eigenes Logo |
+| `cvjm-prof` | eigenes Online-Profil |
 
 ### Fremdcode
 - QR-Code-Erzeugung: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 von Kazuhiko Arase, MIT-Lizenz (in `index.html` eingebettet).
@@ -155,17 +160,17 @@ Im Ordner mit der Datei: `python -m http.server 8765`, dann
 - **Animationen:** Punkte zählen herunter, eingeworfene Punkte fliegen kurz auf, Bust lässt den Ring wackeln, große Einblendung bei 140+, 180, Leg und Game Shot.
 - **← Anderes Spiel:** Falsches Spiel gewählt? Oben links tippen. Das Spiel wird wieder freigegeben, und direkt im Dartcounter erscheint die Liste der offenen Spiele zum Auswählen (bei bereits eingetragenen Würfen kommt vorher eine Rückfrage). Das Dashboard bleibt unverändert.
 - **Stimme:**
-  - Ansage (Caller) auf Englisch im Stil von Russ Bray: „One hundred and eighty!“ (langgezogen), „No score!“ bei 0 und Bust, „Game shot! And the second leg!“, „Anna, you require 40.“ und „… to throw first. Game on!“. Abschaltbar im ⚙ des Dartcounters. Genommen wird die beste britische Männerstimme des Geräts (auf dem iPad unter Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Englisch (UK) z. B. „Daniel (Erweitert)“ laden).
+  - Ansage (Caller) auf Englisch im Stil von Russ Bray: „One hundred and eighty!“ (langgezogen), „No score!“ bei 0 und Bust, „Game shot! And the second leg!“, „Anna, you require 40.“ und „… to throw first. Game on!“. Abschaltbar in den Einstellungen des Dartcounters (Zahnrad). Genommen wird die beste britische Männerstimme des Geräts (auf dem iPad unter Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Englisch (UK) z. B. „Daniel (Erweitert)“ laden).
   - Spracheingabe: Das Feld unter den Tasten zeigt live, was gehört wird, und danach eindeutig „✓ Erkannt: …“ oder „Nicht verstanden“. Im Hallen-Modus läuft ein Balken ab, bevor eingetragen wird. Während der Ansage hört das Mikro nicht zu.
-- **Ein iPad pro Code:** Jede Scheibe merkt sich das iPad, das sie zuerst verbunden hat. Scannt ein zweites iPad denselben QR-Code, wird es abgewiesen. Ist ein iPad verbunden, zeigt der QR-Dialog statt des Codes einen Haken und „📱 Nächste Scheibe verbinden“.
+- **Ein iPad pro Code:** Jede Scheibe merkt sich das iPad, das sie zuerst verbunden hat. Scannt ein zweites iPad denselben QR-Code, wird es abgewiesen. Ist ein iPad verbunden, zeigt der QR-Dialog statt des Codes einen Haken und „Nächste Scheibe verbinden“.
 - **Spiel starten ohne Rückfrage:** Ein Klick auf ein Spiel im Dashboard schickt es sofort auf die erste freie verbundene Scheibe. Ist keine frei, öffnet sich der Dartcounter direkt am Rechner.
 - **Dartcounter-Design:** schwarzer Hintergrund, weiße Schrift wie bei den Bühnen-Anzeigen.
 - **Caller:** Die Ansage ist in Teile zerlegt, damit Pausen und Dehnung wie bei Russ Bray entstehen („One hundred … and … eightyyy!“, „Game shot! … and the first leg!“, „Game on!“ zum Spielbeginn).
 - **Vollbild auf der Scheibe:** „⛶ Vollbild“ ist ein Schalter, er bleibt an (auch nach Neuladen), bis er wieder gedrückt wird. Solange er an ist, passt der Dartcounter auf einen Bildschirm und Wischen scrollt nicht.
 - **Festes Vollbild am iPad/iPhone (empfohlen):** Safari lässt Webseiten nicht dauerhaft im Vollbild. Deshalb die Scheiben-Seite als App installieren: QR-Code scannen → Teilen ⬆ → „Zum Home-Bildschirm“ → App „CVJM Dart“ öffnen. Als App läuft sie immer im Vollbild ohne Browserleisten, mit dieser Scheibe. Zusätzlich Geführter Zugriff (Einstellungen › Bedienungshilfen), damit niemand die App verlässt. Beim Einschalten von Vollbild auf iPad/iPhone erklärt die Seite das selbst. Dazu gehören `manifest.webmanifest` und die Icons `icon-180.png`, `icon-192.png`, `icon-512.png` im Repo.
-- **Spracheingabe:** Der Knopf „🎤 Sprechen“ liegt im ⚙ des Dartcounters. Das Statusfeld erscheint nur, wenn das Mikro aktiv ist.
+- **Spracheingabe:** Der Knopf „Sprechen“ liegt in den Einstellungen des Dartcounters (Zahnrad). Das Statusfeld erscheint nur, wenn das Mikro aktiv ist.
 - **Animationen im Dartcounter:** Glanz über dem Namen des Spielers am Zug, Wischer beim Spielerwechsel, pulsierender Ring, leuchtender Finish-Weg, Tasten federn beim Antippen.
-- **Stimme:** Browser erlauben Sprache erst nach einem Antippen. Der Dartcounter schaltet die Stimme beim ersten Tippen frei; im ⚙ gibt es „🔊 Ansage testen“. Am iPhone muss der Stumm-Schalter aus sein, sonst bleibt die Ansage still.
+- **Stimme:** Browser erlauben Sprache erst nach einem Antippen. Der Dartcounter schaltet die Stimme beim ersten Tippen frei; in den Einstellungen gibt es „Ansage testen“. Am iPhone muss der Stumm-Schalter aus sein, sonst bleibt die Ansage still.
 
 ## Automatischer Gesamttest
 
@@ -182,13 +187,13 @@ Er braucht `dart-turnier.html` im Ordner darüber (startet selbst einen lokalen 
 
 ## Walk-on und Live-Statistik
 
-- **Walk-on:** Beim Start jedes Matches fliegen beide Namen mit Flagge auf schwarz-rotem Grund rein, dazu „VS“ und „GAME ON!“ (ca. 3 Sekunden, antippen überspringt).
+- **Walk-on:** Beim Start jedes Matches fliegen beide Namen mit Flagge auf dunklem Grund rein, dazu „VS“ und „Game on!“ (ca. 3 Sekunden, antippen überspringt).
 - **Live-Statistik** unter dem Scoreboard, Werte links und rechts wie bei der PDC-Einblendung, der bessere Wert gelb: 3-Dart-Schnitt, 180, 140+, 100+, High Finish, Best Leg (Darts), Darts im laufenden Leg. Bei „Einzelne Darts“ zählen die echten Darts, bei „Summe pro Aufnahme“ 3 Darts pro Aufnahme. Auf dem Handy im Vollbild ausgeblendet (Platz).
 
 ## Cloud-Sicherung
 
-- Der Turnierstand wird nach jeder Änderung automatisch in Firebase gesichert, unter einem eigenen 4-stelligen Code. Der Code steht im ⚙ Einstellungsmenü unter „Cloud-Sicherung“, mit grünem Punkt und Uhrzeit der letzten Sicherung. Ohne Internet wird alle 30 s neu versucht.
-- **Wiederherstellen** (z. B. Rechner abgestürzt): auf irgendeinem Rechner die Seite öffnen → Dartturnier → ⚙ → „☁ Aus Cloud laden …“ → Code eingeben. Laufende Scheiben einfach neu verbinden.
+- Der Turnierstand wird nach jeder Änderung automatisch in Firebase gesichert, unter einem eigenen 4-stelligen Code. Der Code steht im Einstellungsmenü unter „Cloud-Sicherung“, mit grünem Punkt und Uhrzeit der letzten Sicherung. Ohne Internet wird alle 30 s neu versucht.
+- **Wiederherstellen** (z. B. Rechner abgestürzt): auf irgendeinem Rechner die Seite öffnen → Dartturnier → Einstellungen → „Aus Cloud laden …“ → Code eingeben. Laufende Scheiben einfach neu verbinden.
 - Hinweis: Wer den 4-stelligen Code kennt, kann die Sicherung lesen (Spielernamen und Ergebnisse). Keine weiteren persönlichen Daten.
 
 ## Abgleich zwischen Laptops
@@ -206,6 +211,8 @@ Die veröffentlichte Seite ist weiterhin **eine einzige Datei** (funktioniert au
 | `src/index.html` | Grundgerüst der Seite |
 | `src/app.css` | Aussehen Turnierseite / Dashboard |
 | `src/app.js` | Programm: Turnier, Dashboard, Scheiben, Firebase, Cloud-Sicherung |
+| `src/start.js` | Dartseite: Startseite, Spielen, Fernbedienung, Wartebild an der Scheibe |
+| `src/online.js` | Online-Spieler: Profile, Herausfordern, Spiel zwischen zwei Orten |
 | `src/dartcounter.html` | Dartcounter/Scoreboard auf den Scheiben (normale HTML-Datei) |
 | `src/vendor/qrcode.js` | QR-Code-Bibliothek (MIT) |
 | `src/fonts/` | Source Sans Pro, Barlow Condensed (OFL) |
@@ -217,20 +224,20 @@ Ablauf: in `src/` ändern → `python build.py` → `cd tests && node e2e.js` �
 ## Siegerehrung, Urkunden und 180-Show
 - Bei jeder 180 läuft im Dartcounter eine Show mit Scheinwerfern, Blitzen und Konfetti.
 - Sobald das Finale entschieden ist, erscheint neben „… gewinnt das Turnier!“ der Knopf **Siegerehrung**. Er zeigt das Podest für die Plätze 1–3 und die Turnier-Highlights.
-- Unter **⚙ › Siegerehrung & Urkunden** gibt es eine Urkunde für jeden Spieler als PNG-Bild, einzeln oder alle auf einmal. Dort lassen sich die Urkunden auch direkt drucken (A4 quer).
+- Unter **Einstellungen › Siegerehrung & Urkunden** gibt es eine Urkunde für jeden Spieler als PNG-Bild, einzeln oder alle auf einmal. Dort lassen sich die Urkunden auch direkt drucken (A4 quer).
 - Platzierung: Die beiden Verlierer der Halbfinals werden gemeinsam Dritte. Wer im Viertelfinale ausscheidet, wird Fünfter, und so weiter. Spieler, die in den Gruppen ausgeschieden sind, folgen nach ihrem Gruppenplatz.
 
 ## Platzierung, Gleichstand, Auswertung mit QR-Code, Testlauf
-- **⚙ › Platzierung und Gleichstand:** Hier legst du die Reihenfolge der Kriterien fest. Standard ist Siege, dann Legdifferenz, dann Schnitt. Die Kriterien gelten nach den Punkten in der Gruppentabelle. Sie gelten auch für die Endplatzierung aller Spieler, die in derselben Runde ausgeschieden sind.
+- **Einstellungen › Platzierung und Gleichstand:** Hier legst du die Reihenfolge der Kriterien fest. Standard ist Siege, dann Legdifferenz, dann Schnitt. Die Kriterien gelten nach den Punkten in der Gruppentabelle. Sie gelten auch für die Endplatzierung aller Spieler, die in derselben Runde ausgeschieden sind.
 - Ist alles gleich, bekommen die Spieler denselben Platz. Liegt dieser Gleichstand genau an der Weiterkommen-Grenze, wartet der KO-Start auf das Stechen. Alternativ kann das Los automatisch entscheiden.
 - **Auswertung mit QR-Code:** Diese Seite zeigt alle Spieler mit Platz und einem QR-Code. Wer den Code scannt, bekommt die eigene Urkunde aufs Handy und kann sie speichern.
 - Wird ein Ergebnis von Hand eingetragen, gibt das die Scheibe frei, auf der dieses Spiel gerade läuft.
-- **⚙ › Testlauf simulieren:** Spielt das Turnier mit Zufallsergebnissen durch, wahlweise bis zur Gruppenphase, bis Viertel- oder Halbfinale oder komplett. Dabei lassen sich eine Höchstzahl an Spielen und das Tempo einstellen.
+- **Einstellungen › Testlauf simulieren:** Spielt das Turnier mit Zufallsergebnissen durch, wahlweise bis zur Gruppenphase, bis Viertel- oder Halbfinale oder komplett. Dabei lassen sich eine Höchstzahl an Spielen und das Tempo einstellen.
 
 ## Passwort, Live-Schnitt, Turnierfinale
 - Das Dashboard fragt beim Öffnen nach dem Passwort, einmal pro Browser-Sitzung. In der Seite steht nur ein Hash davon (in `src/app.js` die Konstante `PWH`). iPads (`#board`) und Urkunden-Links (`#urk`) fragen nicht nach dem Passwort.
 - Der Schnitt (Ø) aktualisiert sich live während des Spiels, in den Gruppen und in der KO-Ansicht.
-- Platzierung in der KO-Phase: Wer in derselben Runde ausscheidet, wird standardmäßig nach dem Average platziert. Die Reihenfolge lässt sich unter ⚙ einstellen.
+- Platzierung in der KO-Phase: Wer in derselben Runde ausscheidet, wird standardmäßig nach dem Average platziert. Die Reihenfolge lässt sich unter Einstellungen einstellen.
 - Am Turnierende erscheint zuerst groß der Turniersieger mit Konfetti. Danach folgt automatisch die Siegerehrung, danach die Urkunden-Auswahl mit QR-Codes.
 
 ## Offene Urkunden-Seite und Passwortschutz auf dem Server
@@ -239,10 +246,18 @@ Ablauf: in `src/` ändern → `python build.py` → `cd tests && node e2e.js` �
 - Einrichtung: siehe `ANLEITUNG-CLOUDFLARE.md`. Test: `node tests/schutz.js <Adresse> <Testpasswort>`.
 
 ## Design ändern
-- **🎨 Design** (bei der Einrichtung oben, sonst unter ⚙ Einstellungen › Anzeige). Reiter: Vorlagen, Name, Farben, Hintergrund, Scheibe, Karten. Änderungen gelten sofort und werden pro Gerät gespeichert.
-- 12 fertige Vorlagen, Zufall und eigene Designs zum Merken. Dazu eigene Farben und ein eigenes Hintergrundbild, das nur im Browser liegt und nicht hochgeladen wird. „Standard“ setzt alles zurück.
+- **Design** (unter Einstellungen › Anzeige). Reiter: Vorlagen, Name, Farben, Hintergrund, Scheibe, Karten. Änderungen gelten sofort und werden pro Gerät gespeichert.
+- „Standard“ benutzt die Farben der Dartscheibe (Schwarz, Creme, Rot, Grün) mit klaren Flächen. Das frühere Blau heißt „Nachtblau“. Insgesamt 13 fertige Vorlagen, Zufall und eigene Designs zum Merken. Dazu eigene Farben und ein eigenes Hintergrundbild, das nur im Browser liegt und nicht hochgeladen wird. Der Knopf „Standard“ setzt alles zurück.
 - Speicher im Browser: `cvjm-design` (Auswahl), `cvjm-design-fav` (gemerkte Designs), `cvjm-bgimg` (Bild). Im Code: `DZ` (Optionen), `DTABS` (Reiter), `DVOR` (Vorlagen) in `src/app.js`. Test: `node tests/des.js`.
 - Titelschriften `src/fonts/t-*.woff2`: Bebas Neue, Anton, Russo One, Racing Sans One, Teko, Bangers, Orbitron, Black Ops One (OFL), Permanent Marker, Mountains of Christmas (Apache 2.0).
+
+## Dartseite: Startseite, Handy, Anzeige
+
+- Bereiche oben, am Handy unten: **Start, Spielen, Online, Turnier, Statistik**. `#start` öffnet direkt die Startseite, `#start=<Code>` verbindet dabei die Scheibe (QR-Code am Wartebild).
+- **Spielen:** Offline-Spieler auswählen, Spielart, starten. Ist eine Scheibe verbunden, läuft das Spiel dort, und auf dem Handy öffnet sich die Fernbedienung.
+- **Anzeige am Pi:** `#board=<Code>&kiosk`. Zeigt nur den Spielstand, ohne Tasten. Sobald Maus oder Finger benutzt werden, erscheinen die Tasten für 25 Sekunden.
+- `manifest-handy.webmanifest` gehört zur Handy-App (Zum Startbildschirm hinzufügen) und muss mit hochgeladen werden.
+- Tests: `node tests/fest.js <Bilderordner>` (Box, Anzeige, Handy, Online-Spiel über die echte Datenbank, räumt danach auf; braucht das Pi-Paket und liegt deshalb nicht im Repo), `node tests/breit.js` (nichts ragt seitlich heraus), `node tests/seh.js <Bilderordner>` (Bilder aller Ansichten).
 
 ## Automatische Dart-Erkennung (Scheibenbox)
 

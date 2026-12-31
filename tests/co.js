@@ -5,10 +5,10 @@ await ctx.addInitScript(()=>sessionStorage.setItem('cvjm-pw','c6f476b9f0ff469c3b
 let bad=0;const ok=(n,c,x)=>{console.log((c?'  ✓ ':'  ✗ ')+n+(x?' '+x:''));if(!c)bad++};
 const h=await ctx.newPage();const errs=[];h.on('pageerror',e=>errs.push(e.message));
 await h.goto('file:///'+path.resolve(__dirname,'../dart-turnier.html').replace(/\\/g,'/'));await h.evaluate(()=>localStorage.clear());await h.reload();
-await h.locator('button',{hasText:'Dartturnier'}).first().click();
+await h.locator('[data-sp=dart]').first().click(); await h.evaluate(() => toTab('tour'));
 await h.locator('input[placeholder="Name des Spielers"]').fill('Louis');await h.locator('button',{hasText:/^Hinzufü/}).first().click();
-await h.check('input[name=mode][value=free]');
-ok('Start mit 1 Spieler möglich',!(await h.locator('#go').isDisabled()));await h.click('#go');
+await h.evaluate(() => toTab('play'));
+
 await h.check('[data-sp="0"]');ok('ohne Bot gesperrt',await h.isDisabled('#sgo'));
 await h.selectOption('[data-sf="bot"]','3');ok('mit Bot Stufe 3 startklar',!(await h.isDisabled('#sgo')));
 await h.evaluate(()=>{window.askStart=()=>{}});await h.click('#sgo');

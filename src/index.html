@@ -33,7 +33,8 @@
 <header>
   <div class="board" id="logo" aria-hidden="true"></div>
   <h1><span class="club">CVJM Dettingen an der Erms</span><span id="tname">Dartturnier</span></h1>
-  <div class="tools noprint" id="tools"><button id="home" class="ghost">← Startseite</button><button id="fsb" class="ghost ic" data-d="fs" title="Vollbild" aria-label="Vollbild" hidden>⛶</button><button id="setb" class="ghost" data-d="set" hidden>⚙ Einstellungen</button><button id="dsb" class="ghost" data-d="design" title="Schrift, Farben und Dartscheibe ändern">🎨 Design</button><button id="save" class="ghost" title="Turnier als Datei speichern">💾 Speichern</button><button id="load" class="ghost" title="Gespeichertes Turnier laden">📂 Laden</button><input id="lf" type="file" accept=".json,application/json" hidden></div>
+  <nav id="dnav" class="dnav noprint" aria-label="Bereiche" hidden></nav>
+  <div class="tools noprint" id="tools"><button id="home" class="ghost">← Startseite</button><button id="fsb" class="ghost ic" data-d="fs" title="Vollbild" aria-label="Vollbild" hidden>⛶</button><button id="setb" class="ghost" data-d="set" hidden>Einstellungen</button><button id="dsb" class="ghost" data-d="design" title="Schrift, Farben und Dartscheibe ändern">Design</button><button id="save" class="ghost" title="Turnier als Datei speichern">Speichern</button><button id="load" class="ghost" title="Gespeichertes Turnier laden">Laden</button><input id="lf" type="file" accept=".json,application/json" hidden></div>
   <a class="cvmark" href="https://www.cvjm-dettingen.de" target="_blank" rel="noopener" title="cvjm-dettingen.de"><img class="logo" data-logo alt="CVJM Logo"><span class="lt"><b>CVJM Dettingen</b><small>an der Erms</small></span></a>
 </header>
 
@@ -42,10 +43,13 @@
   <section id="hub" class="noprint">
     <div class="hero">
       <h2>CVJM Turnier</h2>
-      <p>Die Übersicht aller Turniere des CVJM Dettingen. Wähle ein Turnier aus, trage Spieler ein und verwalte Gruppen, Spiele und Ergebnisse. Jedes Turnier wird getrennt gespeichert.</p>
+      <p>Darts spielen, online oder an der eigenen Scheibe, und Turniere in sechs Sportarten planen. Jede Sportart wird getrennt gespeichert.</p>
     </div>
     <div id="hubgrid" class="hubgrid"></div>
   </section>
+
+  <section id="start" class="noprint" hidden></section>
+  <section id="online" class="noprint" hidden></section>
 
   <section id="setup" class="noprint">
     <div class="sp stour"><h2>Turnier</h2>
@@ -53,11 +57,9 @@
     <div class="modes" role="radiogroup" aria-label="Turniermodus">
       <label class="mode"><input type="radio" name="mode" value="groups"><span><b>Gruppenphase</b>Gruppen mit höchstens 5 Spielern, jeder gegen jeden. Danach KO-Runde.</span></label>
       <label class="mode"><input type="radio" name="mode" value="league"><span><b>Zufällige Gegner</b>Jeder Spieler bekommt zufällige Gegner, standardmäßig 2 Spiele pro Spieler. Die Besten der Tabelle (4, 8 oder 16) spielen die KO-Runde.</span></label>
-      <label class="mode dmode"><input type="radio" name="mode" value="duel"><span><b>Eins gegen Eins</b>Ein einzelnes Spiel zwischen zwei Spielern, ohne Tabelle und KO-Runde.</span></label>
-      <label class="mode dmode"><input type="radio" name="mode" value="free"><span><b>Trainingsmodus</b>Beliebig viele Spieler oder gegen den Dartbot, X01 mit Legs und Sets oder Spaßmodi (Around the Clock, Cricket, Shanghai), ganz ohne Turnier.</span></label>
     </div>
     </div>
-    <div class="sp splay"><h2>Spieler <b id="pcount">0</b></h2>
+    <div class="sp splay"><h2><span id="plab">Spieler</span> <b id="pcount">0</b></h2>
     <div class="add">
       <input id="name" type="text" placeholder="Name des Spielers" autocomplete="off" aria-label="Name des Spielers">
       <button id="add" class="red">Hinzufügen</button>
@@ -80,7 +82,7 @@
       <table class="dct"><thead><tr><th></th><th>Punkte</th><th>Ausspielen</th><th>Best of (Legs)</th></tr></thead><tbody id="dcrows"></tbody></table>
     </div>
     </div>
-    <div class="sgo"><button id="clear">🗑 Alle Spieler entfernen</button><p id="info" class="hint"></p><button id="go" class="red" disabled>Gruppenphase starten</button></div>
+    <div class="sgo"><button id="clear">Alle Spieler entfernen</button><p id="info" class="hint"></p><button id="go" class="red" disabled>Gruppenphase starten</button></div>
   </section>
 
   <section id="assign-sec" hidden class="noprint">
@@ -97,10 +99,13 @@
   </section>
 
   <section id="single" hidden>
-    <div class="bar noprint"><button id="sback" class="ghost">Zurück zur Spielerliste</button></div>
+    <div id="sbrd" class="sbrd noprint"></div>
     <div class="tr">
-      <div class="sp"><h2 id="sh0">Trainingsmodus</h2><div id="sfmt"></div></div>
-      <div class="sp"><h2 id="sh">Spieler wählen</h2><div id="spick" class="tpl"></div></div>
+      <div class="sp"><h2 id="sh">Offline-Spieler</h2>
+        <div class="add"><input id="sname" type="text" placeholder="Name" autocomplete="off" maxlength="60" aria-label="Neuer Spieler"><button id="sadd">Hinzufügen</button></div>
+        <div id="spick" class="tpl"></div>
+        <p class="hint">Offline-Spieler werfen hier an derselben Scheibe. Der Gegner ist woanders? <button class="lnk" data-d="tab" data-tab="online">Online spielen</button></p></div>
+      <div class="sp"><h2>Spielart</h2><div id="sfmt"></div></div>
       <div class="tgo"><span id="shint"></span><button id="sgo" class="red" disabled>Spiel starten</button></div>
       <div class="sp trh"><h2>Gespielte Spiele</h2><div id="shist" class="tli"></div></div>
     </div>
@@ -146,11 +151,11 @@
     <ol><li>Unten bzw. oben auf <b>Teilen</b> <span class="shr">⬆︎</span> tippen.</li><li><b>„Zum Home-Bildschirm“</b> wählen und <b>Hinzufügen</b>.</li><li>Die App <b>„CVJM Dart“</b> vom Home-Bildschirm öffnen. Sie startet direkt mit dieser Scheibe im Vollbild.</li></ol>
     <p class="bgt">Damit niemand die App verlassen kann: Einstellungen › Bedienungshilfen › <b>Geführter Zugriff</b> an, in der App dreimal die Seitentaste drücken.</p>
     <button class="red" data-gx="1">Verstanden</button></div></div>
-  <div class="bbar"><i id="bdot" class="dot wait" aria-hidden="true"></i><b id="bst">Scheibe verbinden</b><button id="bfs" class="ghost">⛶ Vollbild</button><button id="bdis" class="ghost" hidden>Trennen</button></div>
+  <div class="bbar"><i id="bdot" class="dot wait" aria-hidden="true"></i><b id="bst">Scheibe verbinden</b><button id="bfs" class="ghost">Vollbild</button><button id="bdis" class="ghost" hidden>Trennen</button></div>
   <p id="bmsg" class="bmsg" hidden></p>
   <div id="bcon" class="bcon">
     <h2>Scheibe verbinden</h2>
-    <p style="margin:0">Den QR-Code am Turnier-Rechner scannen (Einstellungen → Scheibe verbinden) oder den Code eingeben.</p>
+    <p style="margin:0">Den QR-Code am Turnier-Rechner scannen (Einstellungen, dann „Scheibe verbinden“) oder den Code eingeben.</p>
     <label>Code vom Turnier-Rechner (4 Ziffern)<input id="brc" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="0000"></label>
     <button id="bgo" class="red">Verbinden</button>
   </div>

@@ -20,7 +20,7 @@ const b=await pw.chromium.launch();let box;
 try{
 const ctx=await b.newContext({viewport:{width:1180,height:820}});await ctx.addInitScript(()=>{try{sessionStorage.setItem('cvjm-pw','c6f476b9f0ff469c3b107f73957f5b4724b1be73ea9aebf2868c25be79aff172')}catch(e){}});
 const U='file:///'+path.resolve(__dirname,'../dart-turnier.html').replace(/\\/g,'/');const errs=[];
-const h=await ctx.newPage();h.on('pageerror',e=>errs.push(e.message));await h.goto(U);await h.locator('button',{hasText:'Dartturnier'}).first().click();
+const h=await ctx.newPage();h.on('pageerror',e=>errs.push(e.message));await h.goto(U);await h.locator('[data-sp=dart]').first().click(); await h.evaluate(() => toTab('tour'));
 const code=await h.evaluate(()=>newBoard());await sl(1500);
 const c2=await b.newContext({viewport:{width:1180,height:820}});const p=await c2.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(U+'#board='+code);
 await h.waitForFunction(c=>alive(SES[c]),code,{timeout:20000});await h.evaluate(c=>rput(c,'hb_h',{t:'hb'}),code);
@@ -68,7 +68,7 @@ thr('T1');await w('Wurf vor dem Reset',()=>DB.length===1);const v0=await f.evalu
 await start('t2',{gm:'atc',key:'auto-atc'+code});await fr();await f.click('#bull [data-b="0"]');await f.evaluate(()=>{callout=()=>{}});await sl(900);
 thr('S1');await w('Around the Clock: 1 getroffen',()=>F.p[0].t===2);thr('S1','D2','S9');await w('Doppel 2 zählt, Ben dran',()=>F.p[0].t===3&&F.cur===1);await sl(800);ok('nichts doppelt',await f.evaluate(()=>F.p[1].t===1&&F.d===0));await pull();
 thr('S1');await w('Ben trifft 1',()=>F.p[1].t===2);await pull();await w('gezogen: Anna dran',()=>F.cur===0&&F.d===0);
-await h.evaluate(()=>openSet());ok('Turnier-Rechner zeigt Automatik',(await h.textContent('#ovl')).includes('🎯 Automatik'));
+await h.evaluate(()=>openSet());ok('Turnier-Rechner zeigt Automatik',(await h.textContent('#ovl')).includes('Automatik'));
 await h.evaluate(c=>removeBoard(c),code);await sl(5000);
 ok('keine Fehler',!errs.length,errs);
 }finally{if(box)box.kill();await b.close();socks.forEach(s=>s.destroy());srv.close();fs.rmSync(dir,{recursive:true,force:true})}

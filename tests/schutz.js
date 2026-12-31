@@ -23,7 +23,7 @@ const [,, BASE, PW, OUT] = process.argv;
   p.on('pageerror', e => { console.log('PAGEERR', e.message); f++; });
   await p.goto(BASE + '/'); if (OUT) await p.screenshot({path: OUT + '/anmeldung.png'});
   await p.fill('#pw', 'falsch'); await p.click('#b'); await p.waitForFunction(() => /Falsches/.test(document.getElementById('err').textContent)); ok('Browser: Fehlermeldung', true);
-  await p.fill('#pw', PW); await p.click('#b'); await p.locator('button', {hasText: 'Dartturnier'}).first().waitFor();
+  await p.fill('#pw', PW); await p.click('#b'); await p.locator('[data-sp=dart]').first().waitFor();
   ok('Browser: nur einmal Passwort, Startseite da', await p.evaluate(() => !document.getElementById('pwgate')));
   const url = await p.evaluate(() => urkURL({t: 'Testturnier', n: 'Jörg Weiß', pl: 2, a: 55.5, m: 1, h: 100, l: 18, d: '1.1.2026', x: 1}));
   const ph = await (await b.newContext({viewport: {width: 390, height: 844}})).newPage(); ph.on('pageerror', e => { console.log('URKERR', e.message); f++; });

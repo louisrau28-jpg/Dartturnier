@@ -88,9 +88,9 @@ Unter Linux: im Ordner `scheibenbox` den Befehl `bash install.sh` ausführen, da
 Vorher muss die neue Version der Turnier-Seite online sein.
 
 1. Am Turnier-Rechner **Scheibe verbinden** und den QR-Code wie immer mit dem iPad scannen.
-2. Den **4-stelligen Code** dieser Scheibe ablesen (Turnier-Rechner: ⚙ Einstellungen).
+2. Den **4-stelligen Code** dieser Scheibe ablesen (Turnier-Rechner: Einstellungen).
 3. Auf der Box-Seite `http://localhost:8090` den Code eintragen und **Verbinden** drücken.
-4. Spiel starten. Auf dem iPad steht **🎯 Automatik an**.
+4. Spiel starten. Auf dem iPad steht **Automatik an**.
 
 Wird die Scheibe neu verbunden, gibt es einen neuen Code. Dann Punkt 2 und 3 wiederholen.
 
@@ -102,7 +102,7 @@ Wird die Scheibe neu verbunden, gibt es einen neuen Code. Dann Punkt 2 und 3 wie
 - [ ] OpenDarts: **Start** gedrückt
 - [ ] Box-Seite: **✅ erkennt Würfe**
 - [ ] Code der Scheibe eingetragen
-- [ ] iPad zeigt **🎯 Automatik an**
+- [ ] iPad zeigt **Automatik an**
 - [ ] Ein paar Probewürfe gemacht
 
 ## So zählt die Automatik

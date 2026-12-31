@@ -25,9 +25,9 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
   console.log('\nDashboard');
   const host = await (await pwc(cr.newContext({viewport: {width: 1366, height: 768}}))).newPage(); watch(host, 'Dashboard');
   await host.goto(BASE); await host.evaluate(() => localStorage.clear()); await host.reload();
-  await host.locator('button', {hasText: 'Dartturnier'}).first().click();
+  await host.locator('[data-sp=dart]').first().click(); await host.evaluate(() => toTab('tour'));
   const inp = host.locator('input[placeholder="Name des Spielers"]');
-  for (const n of ['Anna Bauer', 'Ben Klein', 'Carla Maier', 'David Roth', 'Emil Haas', 'Frieda Lang', 'Gustav Hof', 'Hanna Weiß']) { await inp.fill(n); await host.locator('button', {hasText: /^Hinzufügen$/}).click(); }
+  for (const n of ['Anna Bauer', 'Ben Klein', 'Carla Maier', 'David Roth', 'Emil Haas', 'Frieda Lang', 'Gustav Hof', 'Hanna Weiß']) { await inp.fill(n); await host.locator('#setup button', {hasText: /^Hinzufügen$/}).click(); }
   await host.locator('button:visible', {hasText: 'Gruppenphase starten'}).first().click();
   ok('Gruppenphase startet im Dashboard-Modus', await until(() => host.evaluate(() => document.body.classList.contains('tmode'))));
   ok('Zwei Gruppen sichtbar', await until(() => host.evaluate(() => S.groups.length === 2 && [...document.querySelectorAll('.gcard h3')].filter(h => /Gruppe [AB]/.test(h.textContent)).length === 2)));
@@ -75,7 +75,7 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
   ok('Walk-on verschwindet wieder', await until(() => F.evaluate(() => document.getElementById('walk').hidden), 6000));
   ok('Flaggen zufällig gesetzt', await F.evaluate(() => Array.isArray(G.fl) && G.fl.length === 2 && G.fl[0] !== G.fl[1]), await F.evaluate(() => JSON.stringify(G.fl)));
   ok('Sprechen-Knopf liegt in den Einstellungen', await F.evaluate(() => !!document.querySelector('#set #mic') && !document.querySelector('.row #mic')));
-  ok('Schwarzer Hintergrund, weiße Schrift', await F.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)' && getComputedStyle(document.body).color === 'rgb(255, 255, 255)'));
+  ok('Schwarzer Hintergrund, weiße Schrift', await F.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(14, 14, 13)' && getComputedStyle(document.body).color === 'rgb(255, 255, 255)'));
 
   console.log('\nFalsches Spiel / anderes Spiel');
   await F.evaluate(() => { window.confirm = () => true; document.getElementById('back').click(); });
@@ -120,7 +120,7 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
   ok('Statistik: 180er gezählt (2 : 0)', st[3][0] === '2' && st[3][1] === '0', JSON.stringify(st));
   ok('Statistik: 100+ gezählt (0 : 1)', st[5][0] === '0' && st[5][1] === '1');
   ok('Statistik: High Finish 141', st[6][0] === '141');
-  ok('Statistik: Best Leg 12 Darts', st[7][0] === '12 D');
+  ok('Statistik: Best Leg 12 Darts', st[7][0] === '12 Darts');
   ok('Statistik: 3-Dart-Schnitt', st[0][0] === (501 / 12 * 3).toFixed(1), st[0][0]);
   ok('Statistik: First 9 und Checkout-Quote', st[1][0] !== '–' && /%/.test(st[2][0]), JSON.stringify(st[1].concat(st[2])));
   for (const v of [180, 0, 180, 0, 141]) t = await thr(v);
@@ -144,7 +144,7 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
 
   console.log('\nDashboard neu laden');
   await host.reload(); await sleep(800);
-  if (await host.evaluate(() => H.view === 'hub')) await host.locator('button', {hasText: 'Dartturnier'}).first().click();
+  if (await host.evaluate(() => H.view === 'hub')) await host.locator('[data-sp=dart]').first().click(); await host.evaluate(() => toTab('tour'));
   ok('Scheiben nach Neuladen wieder da', await until(() => host.evaluate(cs => cs.every(c => SES[c]), [c1, c2, c3])));
   ok('Laufende Spiele bleiben zugeordnet', await host.evaluate(cs => SES[cs[0]].st === 'run' && SES[cs[1]].st === 'run', [c1, c2]));
 
@@ -152,7 +152,7 @@ const up = () => new Promise(r => http.get(BASE, res => { res.resume(); r(res.st
   ok('Ergebnis auch in der Cloud', await until(() => host.evaluate(async c => { const d = await (await fetch(FB + c + '/backup.json')).json(); return Object.keys(JSON.parse(d.s).gres).length >= 1; }, bk)));
   const N = await (await pwc(cr.newContext({viewport: {width: 1366, height: 768}}))).newPage(); watch(N, 'Neuer Rechner');
   N.on('dialog', d => d.type() === 'prompt' ? d.accept(bk) : d.accept());
-  await N.goto(BASE); await N.locator('button', {hasText: 'Dartturnier'}).first().click();
+  await N.goto(BASE); await N.locator('[data-sp=dart]').first().click(); await N.evaluate(() => toTab('tour'));
   await N.evaluate(() => cloudLoad());
   ok('Turnier aus der Cloud geladen (Spieler, Phase, Ergebnisse)', await until(() => N.evaluate(c => S.players.length === 8 && S.phase === 'groups' && Object.keys(S.gres).length >= 1 && S.bk === c, bk)));
   ok('Geladenes Turnier wird angezeigt', await N.evaluate(() => document.body.classList.contains('tmode')));

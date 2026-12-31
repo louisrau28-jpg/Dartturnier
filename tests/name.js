@@ -4,7 +4,7 @@ const {chromium}=require('playwright');const path=require('path');const OUT=proc
 await ctx.addInitScript(()=>{try{sessionStorage.setItem('cvjm-pw','c6f476b9f0ff469c3b107f73957f5b4724b1be73ea9aebf2868c25be79aff172')}catch(e){}});await ctx.route(/firebase/,r=>r.abort());
 let bad=0;const ok=(n,c,x)=>{console.log((c?'  ✓ ':'  ✗ ')+n+(x!=null?' '+x:''));if(!c)bad++};const errs=[];
 const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto('file:///'+path.resolve(__dirname,'../dart-turnier.html').replace(/\\/g,'/'));await p.evaluate(()=>localStorage.clear());await p.reload();
-await p.locator('button',{hasText:'Dartturnier'}).first().click();
+await p.locator('[data-sp=dart]').first().click(); await p.evaluate(() => toTab('tour'));
 const row=n=>p.evaluate(n=>{const {P,G}=arcStats(arcAll()),x=P[nkey(n)];return x?[G.length,x.n,x.sp,x.tr,x.w,Math.round(x.avg*10)/10].join(' '):''},n);
 await p.evaluate(()=>{const st=(t,d)=>({t,n:d/3,d});
   S.tid=1;S.players=['Louis1893','Max'];gameStats('s:100',['Louis1893','Max'],{ls:[2,0],st:[st(600,30),st(300,30)]});

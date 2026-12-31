@@ -5,7 +5,7 @@ await ctx.addInitScript(()=>sessionStorage.setItem('cvjm-pw','c6f476b9f0ff469c3b
 let bad=0;const ok=(n,c,x)=>{console.log((c?'  ✓ ':'  ✗ ')+n+(x?' '+x:''));if(!c)bad++};
 const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto('file:///'+path.resolve(__dirname,'../dart-turnier.html').replace(/\\/g,'/'));await p.evaluate(()=>localStorage.clear());await p.reload();
-await p.locator('button',{hasText:'Dartturnier'}).first().click();
+await p.locator('[data-sp=dart]').first().click(); await p.evaluate(() => toTab('tour'));
 for(const n of ['Anna','Ben','Carl','Dora','Emil','Finn']){await p.locator('input[placeholder="Name des Spielers"]').fill(n);await p.locator('button',{hasText:/^Hinzufü/}).first().click();}
 await p.evaluate(()=>{startGroups()});
 ok('Gruppen laufen',await p.evaluate(()=>S.phase==='groups'));

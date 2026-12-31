@@ -5,12 +5,12 @@ let bad=0;const ok=(n,c,x)=>{console.log((c?'  ✓ ':'  ✗ ')+n+(x?' '+x:''));i
 const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 const u='file:///'+path.resolve(__dirname,'../dart-turnier.html').replace(/\\/g,'/');
 await p.goto('about:blank');await p.goto(u);await p.evaluate(()=>localStorage.clear());await p.reload();
-await p.locator('button',{hasText:'Dartturnier'}).first().click();
+await p.locator('[data-sp=dart]').first().click(); await p.evaluate(() => toTab('tour'));
 ok('im Turnier',await p.evaluate(()=>H.view==='sport'));
 await p.locator('input[placeholder="Name des Spielers"]').fill('A');await p.locator('button',{hasText:/^Hinzufü/}).first().click();
-await p.check('input[name=mode][value=free]');await p.click('#go');
-ok('Trainingsmodus',await p.evaluate(()=>S.phase==='single'));
-await p.goBack();await p.waitForTimeout(300);ok('Zurück → Spielerliste',await p.evaluate(()=>S.phase==='setup'&&location.href.startsWith('file')));
+await p.evaluate(() => toTab('play'));
+ok('Bereich Spielen',await p.evaluate(()=>TAB()==='play'));
+await p.goBack();await p.waitForTimeout(300);ok('Zurück → Startseite der Darts',await p.evaluate(()=>TAB()==='home'&&H.view==='sport'&&location.href.startsWith('file')));
 await p.goBack();await p.waitForTimeout(300);ok('Zurück → Startseite',await p.evaluate(()=>H.view==='hub'));
 await p.goBack();await p.waitForTimeout(300);ok('Zurück auf Startseite bleibt',await p.evaluate(()=>location.href.startsWith('file')&&H.view==='hub'));
 ok('keine Fehler',!errs.filter(e=>!/sessionStorage/.test(e)).length,errs.join('|'));console.log(bad?'FEHLER':'Alles OK');await b.close()})();

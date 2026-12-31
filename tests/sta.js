@@ -7,9 +7,9 @@ const errs=[];ctx.on('page',q=>q.on('pageerror',e=>{if(!/sessionStorage/.test(e.
 const url='file:///'+path.resolve(__dirname,'../dart-turnier.html').replace(/\\/g,'/');
 await ctx.route(/firebase/,r=>r.abort());
 const h=await ctx.newPage();await h.goto(url);await h.evaluate(()=>localStorage.clear());await h.reload();
-await h.locator('button',{hasText:'Dartturnier'}).first().click();
+await h.locator('[data-sp=dart]').first().click(); await h.evaluate(() => toTab('tour'));
 for(const n of ['Louis','Max','Anna']){await h.locator('input[placeholder="Name des Spielers"]').fill(n);await h.locator('button',{hasText:/^Hinzufü/}).first().click();}
-await h.check('input[name=mode][value=free]');await h.click('#go');
+await h.evaluate(() => toTab('play'));
 const start=async(sel,gm,bot)=>{await h.click(`[data-sf="gm"][data-v="${gm}"]`);if(bot!=null)await h.selectOption('[data-sf="bot"]',String(bot));for(const i of sel)await h.check(`[data-sp="${i}"]`);
   const [p]=await Promise.all([ctx.waitForEvent('page'),h.click('#sgo')]);await p.waitForSelector('#bull [data-b]');await p.click('#bull [data-b="0"]');return p};
 // gegen den Dartbot
@@ -24,7 +24,7 @@ if(OUT)await p.screenshot({path:OUT+'/sta1.png'});await p.click('#stx');ok('Schl
 ok('Archiv enthält das Bot-Spiel',await h.evaluate(()=>Object.keys(arcGet().g).length===1));
 await h.click('#shist [data-ms]');let m=await h.textContent('#mstat');ok('Bot-Spiel: Statistik später in der Liste',/Dartbot 3/.test(m)&&/167\.0/.test(m)&&/141/.test(m));
 if(OUT)await h.screenshot({path:OUT+'/sta2.png'});await h.click('#mstat [data-x="1"]');
-await h.reload();if(!(await h.isVisible('#shist')))await h.locator('button',{hasText:'Dartturnier'}).first().click();
+await h.reload();if(await h.evaluate(()=>H.view==='hub'))await h.locator('[data-sp=dart]').first().click();await h.evaluate(()=>toTab('play'));
 await h.click('#shist [data-ms]');ok('nach dem Neuladen noch da',await h.isVisible('#mstat'));
 await h.goBack().catch(()=>{});ok('Browser-Zurück schließt nur die Statistik',await h.locator('#mstat').count()===0&&await h.isVisible('#shist'));
 // drei Spieler
@@ -41,7 +41,7 @@ await h.selectOption('#statp [data-st="tr"]','bot');ok('Filter gegen den Dartbot
 await h.click('#statp .mslist [data-ms]');ok('Einzelspiel über der großen Statistik',await h.evaluate(()=>!!document.elementFromPoint(590,410).closest('#mstat')));
 await h.click('#mstat [data-x="1"]');await h.evaluate(()=>document.getElementById('statp').remove());
 // Turnier
-await h.evaluate(()=>{const st=[{t:501,n:5,d:15,ca:2,ch:1,h:40,l:15},{t:400,n:5,d:15}];S.mode='groups';S.phase='groups';S.groups=[['Louis','Max','Anna']];S.mst={};S.gres={'0:0:1':{a:2,b:0}};gameStats('g:0:0:1',['Louis','Max'],{st,a:2,b:0});save();render()});
+await h.evaluate(()=>{const st=[{t:501,n:5,d:15,ca:2,ch:1,h:40,l:15},{t:400,n:5,d:15}];H.tab='tour';S.mode='groups';S.phase='groups';S.groups=[['Louis','Max','Anna']];S.mst={};S.gres={'0:0:1':{a:2,b:0}};gameStats('g:0:0:1',['Louis','Max'],{st,a:2,b:0});save();render()});
 await h.locator('.leg[data-key="0:0:1"]').first().click();m=await h.textContent('#mstat');ok('Turnier: Ergebnis antippen zeigt Statistik',/100\.2/.test(m)&&/korrigieren/.test(m));
 if(OUT)await h.screenshot({path:OUT+'/sta3.png'});
 const [q]=await Promise.all([ctx.waitForEvent('page'),h.click('#mstat [data-x="again"]')]);ok('Korrigieren öffnet das Spiel',!!q);await q.close();

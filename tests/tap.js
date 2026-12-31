@@ -3,7 +3,7 @@ const pw=require('playwright');const path=require('path');
 (async()=>{let bad=0;const ok=(n,c,x)=>{console.log((c?'  ✓ ':'  ✗ ')+n+(x!==undefined?' '+x:''));if(!c)bad++};
 for(const eng of ['chromium','webkit']){let b;try{b=await pw[eng].launch()}catch(e){console.log('  – '+eng+' nicht installiert');continue}console.log(eng);
 const ctx=await b.newContext({viewport:{width:1180,height:820},hasTouch:true});await ctx.addInitScript(()=>{try{sessionStorage.setItem('cvjm-pw','c6f476b9f0ff469c3b107f73957f5b4724b1be73ea9aebf2868c25be79aff172')}catch(e){}});await ctx.route('**firebasedatabase**',r=>r.abort());
-const h=await ctx.newPage();await h.goto('file:///'+path.resolve(__dirname,'../dart-turnier.html').replace(/\\/g,'/'));await h.locator('button',{hasText:'Dartturnier'}).first().click();
+const h=await ctx.newPage();await h.goto('file:///'+path.resolve(__dirname,'../dart-turnier.html').replace(/\\/g,'/'));await h.locator('[data-sp=dart]').first().click(); await h.evaluate(() => toTab('tour'));
 const doc=await h.evaluate(()=>dcDoc({names:['Louis','Max'],start:501,legs:2,dout:true,key:'tap'},'x'));
 const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));await p.setContent(doc);
 await p.evaluate(()=>{document.documentElement.classList.add('fit');callout=()=>{}});await p.tap('#bull [data-b="0"]');await p.evaluate(()=>{document.getElementById('walk').hidden=true});

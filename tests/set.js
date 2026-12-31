@@ -5,10 +5,10 @@ await ctx.addInitScript(()=>{try{sessionStorage.setItem('cvjm-pw','c6f476b9f0ff4
 let bad=0;const ok=(n,c,x)=>{console.log((c?'  ✓ ':'  ✗ ')+n+(x!=null?' '+x:''));if(!c)bad++};const errs=[];ctx.on('page',q=>q.on('pageerror',e=>errs.push(e.message)));
 await ctx.route(/firebase/,r=>r.abort());
 const h=await ctx.newPage();await h.goto('file:///'+path.resolve(__dirname,'../dart-turnier.html').replace(/\\/g,'/'));await h.evaluate(()=>localStorage.clear());await h.reload();
-await h.locator('button',{hasText:'Dartturnier'}).first().click();
+await h.locator('[data-sp=dart]').first().click(); await h.evaluate(() => toTab('tour'));
 for(const n of ['Louis','Max','Anna','Ben','Carla']){await h.fill('input[placeholder="Name des Spielers"]',n);await h.locator('button',{hasText:/^Hinzufü/}).first().click()}
-ok('heißt Trainingsmodus',!/Freies Spiel/.test(await h.evaluate(()=>document.body.innerText))&&/Trainingsmodus/.test(await h.evaluate(()=>document.body.innerText)));
-await h.check('input[name=mode][value=free]');await h.click('#go');
+ok('kein „Freies Spiel“ mehr',!/Freies Spiel/.test(await h.evaluate(()=>document.body.innerText)));
+await h.evaluate(() => toTab('play'));
 const pick=(k,v)=>h.click(`[data-sf="${k}"][data-v="${v}"]`);
 const start=async sel=>{for(const i of sel)await h.check(`[data-sp="${i}"]`);const [p]=await Promise.all([ctx.waitForEvent('page'),h.click('#sgo')]);await p.waitForSelector('#bull [data-b]');await p.evaluate(()=>{window._c=[];callout=P=>_c.push(P.map(x=>x[0]).join(' '))});await p.click('#bull [data-b="0"]');await p.evaluate(()=>{document.getElementById('walk').hidden=true;
   window.win=w=>{const l=G.p.map(q=>q.lt).join(),d=G.done;let i=0;while(G.done===null&&G.p.map(q=>q.lt).join()===l&&i++<99){const q=G.p[G.cur];G.cur===w?(q.rem>170?submit(q.rem>350?180:q.rem-141>180?180:q.rem-141,{n:3}):submit(q.rem,{n:3,dbl:true,da:1})):submit(1,{n:3})}}});return p};
@@ -30,7 +30,7 @@ if(await h.evaluate(()=>!Object.values(S.sgs)[0].done)){await p.close();const [q
   ok('Spielstand mit Sets bleibt erhalten',await st()==='3 1 0 1:1 0:0',await st());
   await p.evaluate(()=>{callout=()=>{};const f=()=>{let i=0;const n=G.leg;while(G.done===null&&G.leg===n&&i++<99){const q=G.p[G.cur];G.cur===0?submit(q.rem>170?Math.min(180,q.rem-141>180?180:q.rem-141):q.rem,q.rem>170?{n:3}:{n:3,dbl:true,da:1}):submit(1,{n:3})}};f();f()})}
 ok('Sieg',/Louis 2, Max 1 Sets · Legs 4 : 3/.test(await p.textContent('#ws')),await p.textContent('#ws'));
-await p.evaluate(()=>showSt());const t=await p.textContent('#stv');ok('Statistik im Zähler',/SETS21/.test(t)&&/LEGS43/.test(t));
+await p.evaluate(()=>showSt());const t=await p.textContent('#stv');ok('Statistik im Zähler',/Sets21/.test(t)&&/Legs43/.test(t));
 if(OUT){await p.waitForTimeout(4300);await p.screenshot({path:OUT+'/tr3.png'})}await p.close();
 const g=await h.evaluate(()=>{const g=Object.values(S.sgs)[0];return JSON.stringify([g.done,g.ls,g.st.map(x=>x.lg)])});ok('Ergebnis gespeichert',g==='[true,[2,1],[4,3]]',g);
 await h.click('#shist [data-ms]');const m=await h.textContent('#mstat');ok('Statistik später: Sets und Legs',/Sets21/.test(m)&&/Legs43/.test(m)&&/Best of 3 Sets/.test(m));if(OUT)await h.screenshot({path:OUT+'/tr4.png'});await h.click('#mstat [data-x="1"]');

@@ -9,9 +9,9 @@ const {chromium} = require('playwright'), path = require('path'); const OUT = pr
   const tab = k => p.evaluate(k => { DTAB = DTABS[k] ? k : Object.keys(DTABS).find(t => DTABS[t][1].includes(k)); drawDesign(); }, k);
   const pick = async (k, v) => { await tab(k); await p.click(`[data-ds="${k}"][data-v="${v}"]`); };
   const wide = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-  await p.goto(U); await p.locator('button', {hasText: 'Dartturnier'}).first().click();
+  await p.goto(U); await p.locator('[data-sp=dart]').first().click(); await p.evaluate(() => toTab('tour'));
   await p.evaluate(() => { S.name = 'Fußball Weihnachtsdartturnier'; S.players = 'Anna,Ben,Carla,David,Emil,Frieda,Gustav,Hanna'.split(','); save(); render(); });
-  await p.click('#dsb'); ok('Design öffnet sich', await p.isVisible('#dsgn')); await shot('vorlagen');
+  await p.evaluate(() => openSet()); await p.click('#ovlc [data-d=design]'); ok('Design öffnet sich', await p.isVisible('#dsgn')); await shot('vorlagen');
   ok('jede Option ist in genau einem Reiter', await p.evaluate(() => Object.keys(DZ).every(k => Object.values(DTABS).filter(t => t[1].includes(k)).length === 1 && DZ0[k] in DZ[k][1])));
   await p.evaluate(() => { DTAB = 'hg'; drawDesign(); }); const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-ds=bi][data-v=an]')]); await fc.setFiles(path.resolve(__dirname, '../icon-512.png'));
   await p.waitForFunction(() => DS.bi === 'an' && document.getElementById('bgimg') && localStorage.getItem('cvjm-bgimg')); ok('eigenes Bild gespeichert und sichtbar', true); await shot('bild');
