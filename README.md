@@ -157,7 +157,7 @@ Im Ordner mit der Datei: `python -m http.server 8765`, dann
 
 ## Dartcounter auf der Scheibe (Stand Dezember 2026)
 
-- **Scoreboard wie bei Bühnenspielen:** Figur, Name (hell hinterlegt = ist dran), Restpunkte im Ring (der Ring schrumpft mit), in der Mitte „First to …“ und Legs.
+- **Scoreboard wie bei Bühnenspielen:** Figur, Name (hell hinterlegt = ist dran), Restpunkte im Ring (der Ring schrumpft mit), in der Mitte „First to …“ und Legs. Unter dem Namen stehen die geworfenen Darts mit Summe. Ist der Spieler nicht dran, bleiben sie abgedunkelt stehen, bis er wieder wirft.
 - **Animationen:** Punkte zählen herunter, eingeworfene Punkte fliegen kurz auf, Bust lässt den Ring wackeln, große Einblendung bei 140+, 180, Leg und Game Shot.
 - **← Anderes Spiel:** Falsches Spiel gewählt? Oben links tippen. Das Spiel wird wieder freigegeben, und direkt im Dartcounter erscheint die Liste der offenen Spiele zum Auswählen (bei bereits eingetragenen Würfen kommt vorher eine Rückfrage). Das Dashboard bleibt unverändert.
 - **Stimme:**

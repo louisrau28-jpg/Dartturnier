@@ -463,6 +463,13 @@ html.kio .blist.b2 button,html.kio .blist.b3 button{font-size:min(3.8vh,2.2vw);m
 @media (max-aspect-ratio:1/1){html.kio .bull .bo{grid-template-columns:1fr;min-height:0}}
 #adchip,html.funm #adchip{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:0 0 6px;font-size:1.05rem}#adchip.out{color:var(--gd)}#fun #adchip{justify-content:center}
 /*@include brett.css*/
+/* Geworfene Darts unter dem Namen */
+.pds{display:flex;gap:4px;align-items:center;justify-content:center;width:100%;min-height:1.7em;font:700 1.05rem/1.2 "Barlow Condensed","Arial Narrow",sans-serif;transition:opacity .25s}
+.pds i{flex:0 1 2.7em;min-width:0;font-style:normal;text-align:center;padding:.12em 0;border-bottom:2px solid #4a4841;color:#6b685e}.pds i.nx{border-color:var(--cr);color:var(--cr)}.pds i.on{background:var(--cr);border-color:var(--cr);color:#151513}
+.pds b{min-width:2em;text-align:center;color:var(--gd);font-weight:800}.pds b:empty{display:none}.pds.alt{opacity:.38}
+@media (max-height:760px) and (max-width:600px){html.fit .pds{display:none}}
+html.kio .pds{font-size:min(4.4vh,2.6vw);gap:.5vw;min-height:6.6vh}html.kio .sb.nx .pds{font-size:min(3.8vh,calc(8.4vw/var(--n)))}html.kio #players.mb .sb.nx .pds{font-size:min(3.8vh,calc(6.4vw/var(--n)))}
+html.kio #dtxt{display:none!important}html.kio .sb.n2 .rw{width:min(100%,35vh)!important}
 /* Live-Board auf der großen Anzeige und Trefferbilder nach dem Spiel */
 #lb,#whb,.kiw{display:none}html.kio #lb{display:block}html.kio #lb.end{display:flex}
 #lb p{margin:.6vh 0 0;text-align:center;color:var(--mu);font:600 min(3vh,2vw)/1.2 "Barlow Condensed","Arial Narrow",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lb p b{color:var(--gd);font-weight:800;margin-left:.3em}
@@ -744,7 +751,7 @@ function submit(s,o){
   if(!o&&!BOTGO){const q=G.p[G.cur],rr=q.rem-s,fin=G.c.dout?!!checkout(q.rem):q.rem<=180,w=rr===0&&!(G.c.dout&&(q.rem>170||BOG.includes(q.rem)));
     if(w||(G.c.dout&&fin)){askCO(q,s,w,o2=>submit(s,o2));return}}
   ADU=ADX&&DB.length?{h:hist.length+1,d:DB.slice(0,-1)}:null;if(ADV&&ADM&&!ADX&&!BOTGO)adEnd();
-  const hb=DB.length&&DB.reduce((a,x)=>a+x.p,0)===s?DB.map(x=>x.q).join(''):'';DB=[];hist.push(JSON.stringify(G));if(hist.length>300)hist.shift();
+  const hb=DB.length&&DB.reduce((a,x)=>a+x.p,0)===s?DB.map(x=>x.q).join(''):'',dl=hb?DB.map(x=>x.l).join('|'):'';DB=[];hist.push(JSON.stringify(G));if(hist.length>300)hist.shift();
   if(hb)hbPut(G.cur,(G.p[G.cur].rem>170?'':'!')+hb,true);else G.hw=null;
   const p=G.p[G.cur],r=p.rem-s;FXQ={i:G.cur,s};let bust=false,win=false;
   if(r===0){if(G.c.dout&&(p.rem>170||BOG.includes(p.rem)||(o&&!o.dbl)))bust=true;else win=true}
@@ -752,6 +759,7 @@ function submit(s,o){
   const f9=(p.ld||0)<9,cot=G.c.dout?!!checkout(p.rem):p.rem<=180;if(cot)p.coa=(p.coa||0)+(o&&o.da!=null?o.da:1);
   p.turns++;const nd=(o&&o.n)||3;if(f9){p.f9t=(p.f9t||0)+(bust?0:s);p.f9d=(p.f9d||0)+nd}p.darts=(p.darts||0)+nd;p.ld=(p.ld||0)+nd;
   FXQ.bust=bust;FXQ.win=win;
+  p.ds=dl+'='+(bust?'Bust':s); // letzte Aufnahme, bleibt unter dem Namen stehen, bis der Spieler wieder dran ist
   if(bust){p.last='Bust';say(figName(p.name)+': Bust, die Aufnahme zählt nicht.','err')}
   else{p.tot+=s;p.rem=r;p.last=s;if(s===180)p.n180=(p.n180||0)+1;else if(s>=140)p.n140=(p.n140||0)+1;else if(s>=100)p.n100=(p.n100||0)+1;say(figName(p.name)+': '+s+' eingetragen.','ok')}
   if(win){
@@ -933,7 +941,7 @@ const SROWS=[['Schnitt (3 Darts)',p=>p.darts?AVG(p).toFixed(1):'–',AVG],['Erst
   ['Höchstes Finish',p=>p.hf||'–',p=>p.hf||0],['Bestes Leg',p=>p.bl?p.bl+' Darts':'–',p=>p.bl?1000-p.bl:0],['Darts im Leg',p=>p.ld||0,()=>0]];
 function sbBuild(g){
   const two=g.p.length===2,CH='';
-  const col=(p,i)=>'<div class="sbp" id="sp'+i+'"><div class="hd">'+figI(i)+'<div class="tab" style="--l:'+Math.max(8,figName(p.name).length)+'">'+nam(p.name)+'</div></div>'
+  const col=(p,i)=>'<div class="sbp" id="sp'+i+'"><div class="hd">'+figI(i)+'<div class="tab" style="--l:'+Math.max(8,figName(p.name).length)+'">'+nam(p.name)+'</div></div><div class="pds"></div>'
     +(two?'<div class="rw">'+(i?'':CH):'')+'<div class="ring"><svg viewBox="0 0 120 120"><circle class="rb" cx="60" cy="60" r="52"/><circle class="ra" cx="60" cy="60" r="52" stroke-dasharray="'+RC+'" stroke-dashoffset="'+RC+'"/></svg><b class="rem"></b><i class="dart">'+DART2+'</i></div>'
     +(two?(i?CH:'')+'</div><p class="cko no"></p>':'<div class="plg"></div><p class="co"></p><p class="st"></p>')+'</div>';
   return '<div class="sb '+(two?'n2':'nx')+'" style="--n:'+g.p.length+'">'+(two?col(g.p[0],0)+'<div class="sbm"><small id="sft"></small>'+(g.c.sets>1?'<div class="lgs sts"><b id="se0"></b><i>Sets</i><b id="se1"></b></div>':'')+'<div class="lgs"><b id="sl0"></b><i>Legs</i><b id="sl1"></b></div><small id="slg"></small></div>'+col(g.p[1],1)+'<div class="sbf" id="sbf"></div><div class="sbs">'+SROWS.map((x,k)=>'<span id="s'+k+'_0"></span><i>'+x[0]+'</i><span id="s'+k+'_1"></span>').join('')+'</div>':g.p.map(col).join(''))+'</div>';
@@ -946,12 +954,17 @@ function tween(el,v,ms){
   const st=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=Math.round(from+(v-from)*e);if(k<1)el._r=requestAnimationFrame(st)};el._r=requestAnimationFrame(st);
 }
 function setTxt(el,t){if(el.textContent!==String(t)){const up=el.textContent!=='';el.textContent=t;if(up&&!RM.matches){el.classList.remove('up');void el.offsetWidth;el.classList.add('up')}}}
+function dsHTML(p,cur){ // Darts unter dem Namen: wer dran ist, sieht die laufende Aufnahme, sonst bleibt die letzte abgedunkelt stehen
+  let l,sum;if(cur){l=DB.map(x=>x.l);sum=l.length?DB.reduce((a,x)=>a+x.p,0):''}else{const m=/^(.*)=(Bust|\d+)$/.exec(p.ds||'');if(!m)return '';l=m[1]?m[1].split('|').slice(0,3):[];sum=m[2]}
+  return (cur||l.length?[0,1,2].map(i=>'<i class="'+(l[i]!=null?'on':cur&&i===l.length?'nx':'')+'">'+(l[i]!=null?esc(l[i]):cur?i+1:'–')+'</i>').join(''):'')+'<b>'+sum+'</b>';
+}
 function sbRender(g){
   const box=$('players'),k=g.p.map(p=>p.name).join('|');
   if(box._cur!==undefined&&box._cur!==g.cur&&box.firstChild&&!RM.matches){const sb=box.firstChild;sb.classList.remove('swap');void sb.offsetWidth;sb.classList.add('swap')}box._cur=g.cur;
   if(box.dataset.k!==k){box.dataset.k=k;box.innerHTML=sbBuild(g);void box.offsetWidth}
   g.p.forEach((p,i)=>{
     const el=$('sp'+i);el.classList.toggle('cur',i===g.cur&&g.done===null);
+    const cu=i===g.cur&&g.done===null,ds=el.querySelector('.pds'),dh=dsHTML(p,cu);ds.classList.toggle('alt',!cu);if(ds._h!==dh){ds._h=dh;ds.innerHTML=dh}
     el.querySelector('.tab').classList.toggle('anw',i===g.starter);el.classList.toggle('anw',i===g.starter&&g.done===null);
     const on=i===g.cur&&g.done===null&&DB.length,rest=p.rem-(on?DB.reduce((a,x)=>a+x.p,0):0); // schon geworfene Darts sofort abziehen
     tween(el.querySelector('.rem'),rest,on?180:550);
@@ -1204,8 +1217,7 @@ function lbDraw(){
   const L=hbLast(),p=X.p[X.cur],z=X.done!==null||!FUN||FUN==='cricket'?0:FUN==='atc'?Math.min(p.t,21):X.r,end=FUN&&X.done!==null?hbCards():'',k=JSON.stringify([z,L,end]);
   if(b.dataset.k===k)return;b.dataset.k=k;b.classList.toggle('end',!!end);if(end){b.innerHTML=end;return}
   const D=L?brRead(L.t)[0]:[],f={};(z===21?['S25','D25']:z?['S'+z,'T'+z,'D'+z]:[]).forEach(x=>{f[x]='#ece6d8'});D.forEach(d=>{if(d.x==null)f[d.f]='#f0bd4a'});
-  const bust=L&&!FUN&&!DB.length&&X.p[L.i].last==='Bust';
-  b.innerHTML=brSVG({f,p:D.filter(d=>d.x!=null).map(d=>({x:d.x,y:d.y,r:8}))})+'<p>'+(L?nam(X.p[L.i].name)+(FUN?'':'<b>'+(bust?'Bust':D.reduce((a,d)=>a+brP(d.f),0))+'</b>'):'&nbsp;')+'</p>';
+  b.innerHTML=brSVG({f,p:D.filter(d=>d.x!=null).map(d=>({x:d.x,y:d.y,r:8}))})+(FUN?'<p>'+(L?nam(X.p[L.i].name):'&nbsp;')+'</p>':'');
 }
 function renderDarts(){
   if(G&&$('players').firstChild)sbRender(G);lbDraw();netPush();sendView();
@@ -1331,7 +1343,7 @@ window.addEventListener('message',e=>{const d=e.data;if(!d||d.dc!=='cmd'||e.sour
 const NET=DCFG.net&&!FUN?DCFG.net:null,NK=['rem','legs','sets','lt','tot','turns','darts','ld','f9t','f9d','coa','coh','n180','n140','n100','hf','bl'];
 let NQ=0,NS=null;try{NQ=+localStorage.getItem('cvjm-nq-'+DCFG.key)||0}catch(e){}
 function netWait(){return !!(NET&&G&&G.done===null&&G.cur!==NET.me)}
-const netG=()=>({set:G.set,leg:G.leg,starter:G.starter,cur:G.cur,done:G.done,p:G.p.map(p=>{const o={last:p.last};NK.forEach(k=>{if(p[k]!=null)o[k]=p[k]});return o})});
+const netG=()=>({set:G.set,leg:G.leg,starter:G.starter,cur:G.cur,done:G.done,p:G.p.map(p=>{const o={last:p.last,ds:p.ds};NK.forEach(k=>{if(p[k]!=null)o[k]=p[k]});return o})});
 const netKeep=q=>{NQ=q;try{localStorage.setItem('cvjm-nq-'+DCFG.key,q)}catch(e){}};
 let NF=null;
 function netSend(){toHost({dc:'net',q:NQ,s:JSON.stringify({g:netG(),d:DB.map(x=>x.k),t:DB.map(x=>x.q).join(''),h:(HB[NET.me]||'').length<12e3?HB[NET.me]||'':'',w:G.hw===NET.me?1:0,f:NF})})} // die Datenbank nimmt höchstens 20000 Zeichen
@@ -1345,7 +1357,7 @@ function netGet(m){ // Stand vom anderen Gerät: nur Zahlen übernehmen, Namen u
   if(by===NET.me&&q<=NQ)return;if(q<NQ){netSend();return}if(q===NQ&&by>NET.me)return;
   let x;try{x=JSON.parse(m.s)}catch(e){return}const g=x&&x.g,n=DCFG.names.length,int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
   if(!g||!Array.isArray(g.p)||g.p.length!==n||!int(g.cur,0,n-1)||!int(g.starter,0,n-1)||!int(g.leg,1,99)||!int(g.set,1,99)||!(g.done===null||int(g.done,0,n-1)))return;
-  G={c:G.c,bo:1,set:g.set,leg:g.leg,starter:g.starter,cur:g.cur,done:g.done,p:DCFG.names.map((name,i)=>{const o={name},p=g.p[i]||{};NK.forEach(k=>{if(p[k]!=null)o[k]=Math.max(0,+p[k]||0)});o.last=p.last==='Bust'?'Bust':p.last==null?null:+p.last||0;return o})};
+  G={c:G.c,bo:1,set:g.set,leg:g.leg,starter:g.starter,cur:g.cur,done:g.done,p:DCFG.names.map((name,i)=>{const o={name},p=g.p[i]||{};NK.forEach(k=>{if(p[k]!=null)o[k]=Math.max(0,+p[k]||0)});o.last=p.last==='Bust'?'Bust':p.last==null?null:+p.last||0;if(typeof p.ds==='string'&&p.ds.length<40)o.ds=p.ds;return o})};
   const tk=brOk(x.t)?x.t.match(/.{4}/g)||[]:[];DB=(Array.isArray(x.d)?x.d:[]).slice(0,2).map((k,i)=>{const z=adDart(String(k));z.q=tk[i]||brTok(z.k);return z});hist=[];
   if(by!==NET.me&&by<n&&brOk(x.h)&&x.h.length<2e4)HB[by]=x.h;G.hl=hbAll().map(z=>z.length);G.hw=x.w&&by<n?by:null;ADU=null;netKeep(q);NS=JSON.stringify([netG(),DB.map(z=>z.k)]);
   const f=x.f;FXQ=f&&int(f.i,0,n-1)&&int(f.s,0,180)?{i:f.i,s:f.s,bust:!!f.bust,win:!!f.win,leg:+f.leg||0,set:+f.set||0}:null;
